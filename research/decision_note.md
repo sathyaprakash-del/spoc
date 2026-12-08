@@ -64,6 +64,9 @@ What changed between the first model run and this one (our data, 150 pairs, one 
 | Prompt with definitions, steps and a reasoning field; cite music and amendment clauses | 99.3%, 99.3%, 1 wrongly cleared | 100.0%, 100.0%, 0 |
 | Plus three answers per pair (cleared only if all agree), cited clauses checked against the contract text, a cleared answer must cite a clause that names FAST, and an explicit conflict check | 99.3%, 99.3%, 0 | 99.3%, 99.3%, 0 |
 
+A fresh sample of 150 pairs (sample seed 2, not used to tune anything) gave: our data search 100.0% and
+whole contract 98.7%; other team's data search 100.0% and whole contract 100.0%; 0 wrongly cleared in all four.
+
 On the other team's folder the search step first scored 47.3%, because the clause filter dropped
 their licence-period clauses (they carry no territory or FAST word). Keeping any clause with a date,
 a right or the word period or territory fixed it (98.7%). The remaining errors in all runs are one or
