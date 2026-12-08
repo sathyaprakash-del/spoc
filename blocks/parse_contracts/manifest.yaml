@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: parse_contracts
+version: 1.0.0
+description: Reads licence contract documents into typed clauses (grant, exclusion, music exception, amendment) with rights, territories and dates. Unreadable FAST clauses are marked unknown, optionally read by a model.
+use_when:
+  - Rights decisions need structured terms from contract text.
+not_for:
+  - Scanned images of contracts; it expects text documents with numbered clauses.
+inputs: []
+outputs:
+  - name: clauses
+    type: list[ParsedClause]
+    description: One per clause, with ref "<contract_id> <label>".
+  - name: contracts
+    type: list[ParsedContract]
+    description: Contract id, the contract it amends, and the titles in its Schedule A.
+  - name: unknown_clauses
+    type: int
+  - name: model_read
+    type: int
+  - name: summary
+    type: str
+data_needed:
+  - documents contracts/*.md
+  - raw.contracts (contract_id, amends)
+  - raw.territories (territory_code, region)
+writes: []
+needs_approval: false
+settings:
+  folder:
+    default: contracts
+    description: The document folder with the contract files.
+  use_model:
+    default: false
+    description: Let the model read clauses the rules cannot (needs a configured model).
+  max_model_calls:
+    default: 40
+    description: Cap on model calls per run. Clauses beyond the cap stay unknown.
+  batch_size:
+    default: 20
+    description: Clauses read per model call.
+use_case_types:
+  - decision_intelligence

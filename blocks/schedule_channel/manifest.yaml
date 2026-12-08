@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: schedule_channel
+version: 1.0.0
+description: Builds a continuous 7-day schedule for each channel from its titles, with ad time in every slot, series in episode order and no title restarting within 24 hours. Channels whose titles fill under 24 hours get no schedule.
+use_when:
+  - A set of titles must be laid out as a gap-free linear schedule over a period.
+not_for:
+  - Choosing titles or checking rights.
+inputs:
+  - name: channels
+    type: list[ChannelIn]
+  - name: launch_start
+    type: date
+  - name: launch_end
+    type: date
+    description: Last day, included. The schedule ends at the end of this day.
+outputs:
+  - name: schedule
+    type: list[SlotResult]
+    description: channel_id, start_ts, end_ts (YYYY-MM-DDTHH:MM) and title_id per slot.
+  - name: plans
+    type: list[ChannelPlan]
+    description: Per channel whether it could be scheduled, its cycle length, and logged skipped episodes.
+  - name: summary
+    type: str
+data_needed:
+  - raw.titles (title_id, series_id, episode_no, duration_min)
+  - raw.costs (ad_minutes_per_hour)
+writes: []
+needs_approval: false
+settings:
+  ad_minutes_per_hour:
+    default: null
+    description: Ad minutes per content hour; read from the costs table when null.
+  min_cycle_minutes:
+    default: 1440
+    description: Shortest cycle that keeps every title 24 hours from its previous start.
+use_case_types:
+  - decision_intelligence

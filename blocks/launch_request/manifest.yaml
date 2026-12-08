@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: launch_request
+version: 1.0.0
+description: Writes the channel plan, schedule and launch request for every go channel to the outbox, after the programming head approves.
+use_when:
+  - A decided plan must reach a person or a downstream system as files, after sign-off.
+not_for:
+  - Actually launching a channel; it only produces the request files.
+inputs:
+  - name: channels
+    type: list[ChannelResult]
+  - name: schedule
+    type: list[SlotResult]
+outputs:
+  - name: launched
+    type: list[str]
+    description: channel_ids in the request.
+  - name: files
+    type: list[str]
+  - name: written
+    type: bool
+    description: False in a dry run.
+  - name: summary
+    type: str
+data_needed: []
+writes:
+  - outbox/launch_<channel_id>_plan.md
+  - outbox/launch_<channel_id>_schedule.csv
+  - outbox/launch_request.md
+needs_approval: true
+settings:
+  prefix:
+    default: launch
+    description: File name prefix.
+use_case_types:
+  - decision_intelligence

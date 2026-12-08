@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: forecast_economics
+version: 1.0.0
+description: Forecasts a channel's weekly revenue and cost with the fixed viewing, ad and preparation formulas and decides go or no_go.
+use_when:
+  - A content package needs a revenue against cost check before launch.
+not_for:
+  - Choosing titles or building the schedule.
+inputs:
+  - name: channels
+    type: list[ChannelIn]
+  - name: plans
+    type: list[PlanIn]
+    description: Schedule feasibility per channel; a channel without a working schedule is no_go.
+outputs:
+  - name: results
+    type: list[ChannelResult]
+    description: One per channel, with decision, revenue, cost and evidence.
+  - name: go
+    type: int
+  - name: summary
+    type: str
+data_needed:
+  - raw.viewing_monthly (title_id, territory, viewing_hours)
+  - raw.costs (key, value)
+  - raw.titles (duration_min, storage_tier)
+  - clean.title_genre
+  - kpi.ad_latest
+writes: []
+needs_approval: false
+settings:
+  months:
+    default: 12
+    description: Months in the viewing history (the divisor of the genre mean).
+  weeks_per_month:
+    default: 4.3
+  channel_days:
+    default: 7
+    description: Days of stream cost.
+  min_margin:
+    default: 0.0
+    description: Revenue must beat cost by this share. 0 means more than cost.
+use_case_types:
+  - decision_intelligence

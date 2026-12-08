@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: spot_themes
+version: 1.0.0
+description: Proposes themed-channel opportunities, one per topic and territory whose search interest is trending, with the genres and year range from the topic table, supporting events and ad demand.
+use_when:
+  - Content should be packaged around what audiences are searching for now.
+not_for:
+  - Choosing titles or checking rights; it only proposes themes.
+inputs:
+  - name: as_of_date
+    type: date
+outputs:
+  - name: themes
+    type: list[Theme]
+    description: Highest uplift first.
+  - name: considered
+    type: int
+    description: Topic and territory pairs looked at.
+  - name: summary
+    type: str
+data_needed:
+  - kpi.topic_uplift
+  - kpi.ad_latest
+  - raw.topics (topic, genre, year_from, year_to)
+  - raw.events (event_id, date, territory, related_topic)
+writes: []
+needs_approval: false
+settings:
+  min_uplift:
+    default: 1.5
+    description: A topic trending at or above this uplift becomes a theme.
+  event_window_days:
+    default: 60
+    description: Events this many days before as_of_date count as supporting evidence.
+use_case_types:
+  - decision_intelligence

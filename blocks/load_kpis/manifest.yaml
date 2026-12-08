@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: load_kpis
+version: 1.0.0
+description: Builds the viewing, ad demand and search-trend KPI tables the channel decision needs, and works out the launch week from as_of_date.
+use_when:
+  - A use case decides on content by trend uplift, ad price and viewing hours.
+not_for:
+  - Raw event streams; it expects weekly trend, monthly viewing and weekly ad tables.
+inputs: []
+outputs:
+  - name: as_of_date
+    type: date
+  - name: launch_start
+    type: date
+    description: as_of_date plus launch_offset_days.
+  - name: launch_end
+    type: date
+    description: Last day of the launch week, included.
+  - name: topic_territory_pairs
+    type: int
+  - name: trending_pairs
+    type: int
+  - name: summary
+    type: str
+data_needed:
+  - raw.viewing_monthly (title_id, genre, territory, month, viewing_hours)
+  - raw.trends_weekly (topic, territory, week, search_interest)
+  - raw.ad_demand_weekly (genre, territory, week, fill_rate, cpm)
+  - meta.json as_of_date
+writes:
+  - kpi.viewing_genre_month
+  - clean.ad_weekly
+  - kpi.ad_latest
+  - kpi.topic_uplift
+needs_approval: false
+settings:
+  launch_offset_days:
+    default: 7
+    description: Launch week starts this many days after as_of_date.
+  launch_days:
+    default: 7
+  trend_weeks:
+    default: 12
+    description: Weeks in the trend mean, the latest included.
+  trending_threshold:
+    default: 1.5
+    description: Uplift at or above this counts as trending (for the summary only).
+use_case_types:
+  - decision_intelligence

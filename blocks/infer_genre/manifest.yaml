@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: infer_genre
+version: 1.0.0
+description: Finds each title's real genre from its synopsis, because the catalogue genre is sometimes wrong. A classifier learned from the catalogue overrules it only when confident; a model may read unsure titles under a cap.
+use_when:
+  - Catalogue labels are noisy and a free-text description is available.
+not_for:
+  - Titles without a description; they keep the catalogue genre.
+inputs: []
+outputs:
+  - name: results
+    type: list[GenreResult]
+    description: true_genre for every title in the rights queue, with the synopsis as evidence.
+  - name: titles_total
+    type: int
+  - name: changed
+    type: int
+    description: Titles whose genre differs from the catalogue.
+  - name: model_read
+    type: int
+  - name: summary
+    type: str
+data_needed:
+  - raw.titles (title_id, genre, synopsis)
+  - raw.rights_queue (title_id)
+writes:
+  - clean.title_genre
+needs_approval: false
+settings:
+  method:
+    default: classifier
+    description: classifier, or catalogue to keep the catalogue genre (baseline).
+  min_confidence:
+    default: 0.8
+    description: The classifier overrules the catalogue only at or above this confidence.
+  use_model:
+    default: false
+    description: Let the model read titles below min_confidence.
+  max_model_calls:
+    default: 10
+  batch_size:
+    default: 20
+use_case_types:
+  - decision_intelligence

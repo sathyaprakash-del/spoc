@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: decide_rights
+version: 1.0.0
+description: Decides cleared, not_cleared or unclear for each title and territory in the rights queue from parsed contract clauses, for a launch week, and cites the clauses.
+use_when:
+  - A title may only run in a territory if a contract grants a right on every day of a given period.
+not_for:
+  - Reading contract text; run parse_contracts first.
+inputs:
+  - name: clauses
+    type: list[Clause]
+    description: Parsed clauses from parse_contracts.
+  - name: contracts
+    type: list[ContractIn]
+  - name: launch_start
+    type: date
+  - name: launch_end
+    type: date
+    description: Last day of the launch week, included.
+outputs:
+  - name: results
+    type: list[RightsResult]
+    description: One per queue pair, with clause_refs and evidence.
+  - name: counts
+    type: dict[str, int]
+  - name: summary
+    type: str
+data_needed:
+  - raw.rights_queue (title_id, territory)
+  - raw.title_contracts (title_id, contract_id)
+  - raw.contracts (contract_id, rights_holder)
+  - raw.titles (title_id, series_id, episode_no)
+writes: []
+needs_approval: false
+settings:
+  cite_amendment_changes:
+    default: true
+    description: Also cite amendment clauses that changed a grant, exclusion or music clause for the pair.
+use_case_types:
+  - decision_intelligence

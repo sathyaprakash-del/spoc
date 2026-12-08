@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.env
+data/out/
+runs/
+outbox/
+research/results.json
+research/scorecard.md
+research/testset/disagreements.md
+.DS_Store

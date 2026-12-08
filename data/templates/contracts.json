@@ -1,0 +1,94 @@
+{
+  "rights_text": {
+    "FAST": [
+      "FAST (free ad-supported streaming television) channels",
+      "FAST channels",
+      "FAST distribution"
+    ],
+    "AVOD": [
+      "AVOD (ad-supported on demand) services",
+      "AVOD distribution"
+    ],
+    "SVOD": [
+      "SVOD (subscription on demand) services",
+      "SVOD distribution"
+    ],
+    "TVOD": [
+      "TVOD (pay per title) services",
+      "TVOD distribution"
+    ],
+    "FREE_TV": [
+      "FREE_TV (free-to-air television)",
+      "FREE_TV broadcast"
+    ]
+  },
+  "grant": [
+    "{holder} (the Licensor) grants the Licensee the non-exclusive right to exhibit the Titles in Schedule A by {rights} in {terr} from {start} to {end}, both dates included.",
+    "The Licensor licenses the Titles listed in Schedule A for {rights} in {terr}. The licence period starts on {start} and ends on {end}, inclusive.",
+    "Subject to the terms of this agreement, the Licensee may exhibit the Titles by means of {rights} within {terr} during the period {start} to {end} (inclusive)."
+  ],
+  "grant_exclusive": [
+    "The Licensor grants the Licensee the exclusive right to exhibit the Titles in Schedule A by {rights} in {terr} from {start} to {end}, both dates included.",
+    "For {rights} in {terr}, the Licensee holds an exclusive licence to the Titles from {start} until {end}, inclusive."
+  ],
+  "grant_ambiguous": [
+    "The Licensor grants the Licensee the right to make the Titles available on digital and online platforms in {terr} from {start} to {end}.",
+    "The Licensee may exhibit the Titles on streaming services in {terr} between {start} and {end}.",
+    "The Licensor licenses the Titles for exhibition by any electronic means in {terr} from {start} to {end}."
+  ],
+  "grant_nostart": [
+    "The Licensor grants the Licensee the right to exhibit the Titles by {rights} in {terr} until {end}; the start of the licence period is to be confirmed by the parties in writing.",
+    "The Licensee may exhibit the Titles by means of {rights} within {terr}, with the licence ending on {end} and the commencement date still to be agreed."
+  ],
+  "grant_noend": [
+    "The Licensor grants the Licensee the right to exhibit the Titles by {rights} in {terr}, commencing on {start}; the expiry of the licence period will be confirmed by the parties in writing.",
+    "The Licensee may exhibit the Titles by means of {rights} within {terr} from {start}, with the end of the term to be agreed."
+  ],
+  "exclusion": [
+    "The Licensor expressly excludes {rights} exhibition of the Titles in {terr}; this exclusion overrides any grant in this agreement.",
+    "No right is granted in respect of {rights} in {terr}, notwithstanding any other clause of this agreement.",
+    "The Licensor reserves {rights} rights in {terr}, and these rights are not licensed to the Licensee."
+  ],
+  "exclusion_all": [
+    "All rights in {terr} are reserved by the Licensor and are excluded from every grant in this agreement."
+  ],
+  "music_titles": [
+    "Music embedded in {scope} has not been cleared for FAST exhibition{terr_part}; {scope} is excluded from every grant in this agreement.",
+    "Music clearance: {scope} are not cleared for FAST exhibition{terr_part} and may not be exhibited on FAST channels."
+  ],
+  "music_cleared": [
+    "Music in the Titles has been cleared for exhibition in the territories and rights granted in this agreement."
+  ],
+  "general": [
+    "The Licensee shall pay the licence fee in INR within 45 days of each invoice.",
+    "Either party may terminate this agreement for material breach after 30 days' written notice.",
+    "This agreement is governed by the laws of India and the courts of Mumbai have exclusive jurisdiction over disputes about payment.",
+    "The Licensee shall credit the Licensor in the channel's programme information.",
+    "The Licensee shall not edit the Titles except to insert advertising breaks."
+  ],
+  "amend_replace": [
+    "Clause {target} of {base} is deleted and replaced in its entirety with the following: {new}",
+    "With effect from the date of this amendment, {target} of {base} is replaced by the following text: {new}",
+    "Clause {target} of {base} shall read as follows: {new}"
+  ],
+  "amend_add": [
+    "The following new clause is added to {base}: {new}",
+    "{base} is amended by the addition of this clause: {new}"
+  ],
+  "recital": [
+    "This agreement is made between {holder} (the Licensor) and Gradient Media Pvt Ltd (the Licensee) in respect of the titles listed in Schedule A.",
+    "The parties record the licence of the titles in Schedule A on the terms below. {holder} is the Licensor."
+  ],
+  "amend_delete": [
+    "Clause {target} of {base} is deleted.",
+    "{target} of {base} is deleted in its entirety and has no further effect."
+  ],
+  "general_terr": [
+    "The Licensor retains all SVOD and TVOD rights in {terr}.",
+    "All rights not expressly granted in this agreement for {terr} remain with the Licensor.",
+    "The Licensor retains all FAST rights in {terr} unless a separate grant clause in this agreement says otherwise."
+  ],
+  "general_music_ok": [
+    "Music in the Titles has been cleared for exhibition in the territories and rights granted in this agreement."
+  ]
+}

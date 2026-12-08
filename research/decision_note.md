@@ -1,0 +1,89 @@
+# Decision note: check rights with rules over extracted fields, and let a model read only what the rules cannot (provisional)
+
+Team: <name>  |  Vertical: Media and Entertainment (statement 7)  |  Date: 2026-12-08
+
+Status: provisional. The rules method and the technique ablations are measured. The two model
+methods are built and tested, but not yet measured: the Bedrock credentials in
+`llm_host/.env` return 403 (`bedrock:InvokeModel` is not allowed for the IAM user). Fill the
+two empty rows below with `make compare-rights` once access works.
+
+## Question
+
+Can we clear FAST rights for about 1,500 title and territory pairs accurately enough for a
+programming head to launch channels from the result, with no wrongly cleared pair? Which is
+better: a model reading the whole contract, a clause search followed by a model decision, or
+rules over fields extracted from the contract?
+
+## Methods compared
+
+| Method | How it works | Cost per run |
+|---|---|---|
+| A: rules over extracted fields | `parse_contracts` reads each clause (grant, exclusion, music, amendment) into rights, territories and dates; `decide_rights` applies the statement's label rules. No model. | $0, about 1 s |
+| B: search, then model decides | Keep only the clauses that name the territory or region, FAST, music, episodes, or amendments; the model decides from those and cites clauses. | not measured |
+| C: model reads the whole contract | The model gets the full text of every contract covering the title and decides. | not measured |
+
+Sample: 150 pairs, stratified by label and case tag (`research/compare_rights.py`).
+The use case also has a hybrid: rules first, and a model reads only clauses the rules mark
+`unknown` (batched, capped at 40 calls, never cleared on failure).
+
+## Data
+
+Seeds 42 and 7 from our own generator (5,000 titles, about 600 contracts, 1,559 queue pairs,
+6 real opportunities, 3 traps, at least 2 pairs for each of the five required tags). Not yet
+run on the other team's data, so the figures below describe wording the rules were written
+against.
+
+## Results
+
+Rights on the 150-pair sample, seed 42 (`research/rights_comparison.md`):
+
+| Measure | A: rules | B: search + model | C: whole contract |
+|---|---|---|---|
+| Right (three-way) | 100.0% | not run | not run |
+| Right, cleared pairs with the key's clause refs | 100.0% | not run | not run |
+| Wrongly cleared | 0 | not run | not run |
+| Cost (USD) | 0.00 | | |
+
+Whole queue, rules, seeds 42 and 7: 100.0% right, 0 wrongly cleared, 6 of 6 opportunities go,
+0 of 3 traps go. Pass test: PASS.
+
+Robustness of A. We rewrote the grant wording in 518 contracts of seed 42 ("grants the
+Licensee the non-exclusive right to exhibit" became "extends to the Licensee permission to
+carry"). Rules alone fell to 44.5% right, with 0 wrongly cleared: unreadable FAST clauses make
+a pair `unclear`, never `cleared`. That is the case the model fallback is for.
+
+With and without each technique (`research/ablations.md`, seeds 42 and 7):
+
+| Technique | Without it | With it |
+|---|---|---|
+| Genre from the synopsis (classifier) | genre accuracy 88.9%; channel titles that really fit the theme 87.2% (seed 42), 86.2% (seed 7); theme titles found 93.2% and 90.3% | genre accuracy 99.9%; 99.6% and 100.0% fit; 100.0% found |
+| Citing amendment clauses | cleared pairs missing a key clause: 4 (seed 42), 2 (seed 7); rights right 99.7% and 99.9% | 0 missing; 100.0% |
+| Trend uplift from the last week on or before as_of_date | not run | |
+| Schedule cycle of at least 24 hours (go only with a valid schedule) | not run | |
+
+Decisions on the 6 real opportunities and 3 traps did not change without these techniques on
+our data: the 60% match rule absorbs the genre errors. They change which titles go on the
+channel and the economics.
+
+## Decision
+
+Provisional: use A as the decision method and the model only as a fallback for clauses the
+rules cannot read, because A is free, reproducible, and failed safe (zero wrongly cleared,
+even when its accuracy fell). Choose B or C instead if the other team's contracts break the
+rules (accuracy under 95% on their data) and the model methods measure at least 95% with no
+wrongly cleared pair at a cost the run budget ($2.00) allows. This must be confirmed on the
+other team's data.
+
+## What failed
+
+- Rules written against our own templates score 100% on our data. That proves little; the
+  phrasing stress test shows how far they drop on unfamiliar wording.
+- Bedrock access: the credentials in `llm_host/.env` are not authorised for `InvokeModel` on
+  `global.anthropic.claude-sonnet-5-5` (403, us-east-1). B and C are unmeasured because of it.
+
+## Open questions
+
+- Accuracy of B and C, and how often they cite fewer clauses than the key needs.
+- Rules on the other team's contracts, and how many clauses end up `unknown`.
+- How many model calls the fallback needs on unfamiliar wording (the cap is 40 calls of 20 clauses).
+- Cost per pair of C at full queue size.

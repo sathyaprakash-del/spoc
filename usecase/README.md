@@ -1,0 +1,51 @@
+# Statement 7: launch a themed FAST channel from the archive
+
+Question: which archive titles may run on a FAST channel in each territory next week, and
+which trending themes are worth launching as channels? Nothing launches without the
+programming head's approval; the outbox gets files only.
+
+## Chain (`usecase.yaml`)
+
+| Step | Block | Stage | What it does | Method |
+|---|---|---|---|---|
+| kpis | `load_kpis` | 1 | KPI tables: viewing by genre and month, latest ad fill and CPM, trend uplift; works out the launch week | SQL |
+| genres | `infer_genre` | 4 | real genre from the synopsis (the catalogue genre is sometimes wrong) | naive Bayes learned from the catalogue; optional model for unsure titles |
+| themes | `spot_themes` | 2 | trending topics (uplift >= 1.5) with genres, years, events, ad demand | rules |
+| contracts | `parse_contracts` | 3 | contract text into typed clauses (grant, exclusion, music, amendment) | regex rules; a model reads only clauses the rules cannot (batched, capped) |
+| rights | `decide_rights` | 3 | cleared / not_cleared / unclear for every queue pair, with clause refs | rules, never cleared when unsure |
+| channels | `build_channels` | 4 | cleared titles that fit each theme | rules |
+| schedule | `schedule_channel` | 4 | continuous 7-day schedule, no title restarting within 24 h | rules |
+| forecast | `forecast_economics` | 5 | revenue, cost, go / no_go | fixed formula |
+| approval | (approval step) | 6 | programming head approves | dry run: recorded as pending |
+| launch | `launch_request` | 6 | plan, schedule and request files to the outbox | outbox only |
+
+`results.json` carries `rights`, `channels`, `schedule` and `titles`.
+
+## Commands
+
+```bash
+make data SEED=42 OUT=data/out        # data + answer key; the generator's self-checks run
+make eval DATA_DIR=data/out           # results.json + scorecard.md (pass test from the statement)
+make demo DATA_DIR=data/out           # dry run, prints the launch request summary
+make labelsheet DATA_DIR=data/out     # 100 pairs for the blind hand-labelled set
+make labelcheck DATA_DIR=data/out     # disagreement rate of the hand labels vs the key
+make check                            # format, lint, types, tests
+```
+
+## Where the model is used (and the cap)
+
+Only where the rules cannot decide, never for the final label of a clear case:
+
+- `parse_contracts` (`use_model: true`): a clause that mentions FAST but matches no rule is
+  sent to the model in batches of 20, at most 40 calls per run. On a model error or when the
+  cap is reached the clause stays `unknown`, and `decide_rights` then never returns `cleared`
+  for a pair that has one.
+- `infer_genre` (`use_model: false` by default): titles the classifier is unsure about.
+
+Without `MODEL_PROVIDER` the run is offline and uses rules only.
+
+## Status against the day-4 list
+
+See the hand-over notes in the final message of the work log; the research comparison
+(model reads whole contract vs clause search vs rules over extracted fields), the
+with/without measurements and `research/decision_note.md` are not started.
