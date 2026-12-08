@@ -11,3 +11,7 @@ research/results.json
 research/scorecard.md
 research/testset/disagreements.md
 .DS_Store
+
+# Local browser automation output and documentation audit scratch files.
+.playwright-cli/
+tmp/

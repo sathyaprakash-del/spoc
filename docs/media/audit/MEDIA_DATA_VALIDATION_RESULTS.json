@@ -1,0 +1,1653 @@
+{
+  "dataset": "data/out",
+  "statement": 7,
+  "seed": 42,
+  "as_of_date": "2026-12-08",
+  "launch_week": [
+    "2026-12-15",
+    "2026-12-21"
+  ],
+  "inventory": {
+    "titles": {
+      "rows": 5000,
+      "columns": [
+        "title_id",
+        "series_id",
+        "episode_no",
+        "kind",
+        "year",
+        "genre",
+        "cast",
+        "duration_min",
+        "synopsis",
+        "storage_tier"
+      ],
+      "bytes": 871234
+    },
+    "contracts": {
+      "rows": 600,
+      "columns": [
+        "contract_id",
+        "rights_holder",
+        "file",
+        "amends"
+      ],
+      "bytes": 37299
+    },
+    "title_contracts": {
+      "rows": 5225,
+      "columns": [
+        "title_id",
+        "contract_id"
+      ],
+      "bytes": 67947
+    },
+    "territories": {
+      "rows": 15,
+      "columns": [
+        "territory_code",
+        "region"
+      ],
+      "bytes": 248
+    },
+    "rights_queue": {
+      "rows": 1500,
+      "columns": [
+        "title_id",
+        "territory"
+      ],
+      "bytes": 15020
+    },
+    "topics": {
+      "rows": 100,
+      "columns": [
+        "topic",
+        "genre",
+        "year_from",
+        "year_to",
+        "cast_member"
+      ],
+      "bytes": 5651
+    },
+    "trends_weekly": {
+      "rows": 78000,
+      "columns": [
+        "topic",
+        "territory",
+        "week",
+        "search_interest"
+      ],
+      "bytes": 3811898
+    },
+    "events": {
+      "rows": 50,
+      "columns": [
+        "event_id",
+        "date",
+        "territory",
+        "kind",
+        "description",
+        "related_topic"
+      ],
+      "bytes": 8626
+    },
+    "ad_demand_weekly": {
+      "rows": 9360,
+      "columns": [
+        "genre",
+        "territory",
+        "week",
+        "fill_rate",
+        "cpm"
+      ],
+      "bytes": 311256
+    },
+    "costs": {
+      "rows": 5,
+      "columns": [
+        "key",
+        "value"
+      ],
+      "bytes": 162
+    },
+    "viewing_monthly": {
+      "rows": 900000,
+      "columns": [
+        "title_id",
+        "genre",
+        "territory",
+        "month",
+        "viewing_hours"
+      ],
+      "bytes": 28515826
+    }
+  },
+  "checks": [
+    {
+      "name": "file:titles",
+      "status": "pass",
+      "detail": "data\\out\\titles.csv"
+    },
+    {
+      "name": "columns:titles",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:titles",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:titles",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "file:contracts",
+      "status": "pass",
+      "detail": "data\\out\\contracts.csv"
+    },
+    {
+      "name": "columns:contracts",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:contracts",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:contracts",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "file:title_contracts",
+      "status": "pass",
+      "detail": "data\\out\\title_contracts.csv"
+    },
+    {
+      "name": "columns:title_contracts",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:title_contracts",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:title_contracts",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "file:territories",
+      "status": "pass",
+      "detail": "data\\out\\territories.csv"
+    },
+    {
+      "name": "columns:territories",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:territories",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:territories",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "file:rights_queue",
+      "status": "pass",
+      "detail": "data\\out\\rights_queue.csv"
+    },
+    {
+      "name": "columns:rights_queue",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:rights_queue",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:rights_queue",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "file:viewing_monthly",
+      "status": "pass",
+      "detail": "data\\out\\viewing_monthly.csv"
+    },
+    {
+      "name": "file:topics",
+      "status": "pass",
+      "detail": "data\\out\\topics.csv"
+    },
+    {
+      "name": "columns:topics",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:topics",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:topics",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "file:trends_weekly",
+      "status": "pass",
+      "detail": "data\\out\\trends_weekly.csv"
+    },
+    {
+      "name": "columns:trends_weekly",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:trends_weekly",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:trends_weekly",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "file:events",
+      "status": "pass",
+      "detail": "data\\out\\events.csv"
+    },
+    {
+      "name": "columns:events",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:events",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:events",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "file:ad_demand_weekly",
+      "status": "pass",
+      "detail": "data\\out\\ad_demand_weekly.csv"
+    },
+    {
+      "name": "columns:ad_demand_weekly",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:ad_demand_weekly",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:ad_demand_weekly",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "file:costs",
+      "status": "pass",
+      "detail": "data\\out\\costs.csv"
+    },
+    {
+      "name": "columns:costs",
+      "status": "pass",
+      "detail": {
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "keys:costs",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "shape:costs",
+      "status": "pass",
+      "detail": {
+        "malformed_rows": 0
+      }
+    },
+    {
+      "name": "metadata",
+      "status": "pass",
+      "detail": {
+        "statement": 7,
+        "seed": 42,
+        "as_of_date": "2026-12-08",
+        "params": {
+          "dataset_kind": "synthetic_benchmark_with_attributed_numeric_source_profiles",
+          "actual_streaming_rights": false,
+          "titles": 5000,
+          "contracts": 600,
+          "queue_pairs": 1500,
+          "topics": 100,
+          "events": 50,
+          "model_written_clause_fraction": 0,
+          "human_review_status": "pending",
+          "source_pool_sha256": "8a024cd79990dcee9d21ef037513e63dc4b7e0547f06d209101dee0161f9b1fc"
+        }
+      }
+    },
+    {
+      "name": "minimum_sizes",
+      "status": "pass",
+      "detail": {
+        "titles": 5000,
+        "contracts": 600,
+        "territories": 15,
+        "queue": 1500,
+        "topics": 100,
+        "events": 50
+      }
+    },
+    {
+      "name": "title_values",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "territory_codes",
+      "status": "pass",
+      "detail": [
+        "FR",
+        "DE",
+        "ES",
+        "IT",
+        "NL",
+        "SE",
+        "GB",
+        "IE",
+        "US",
+        "CA",
+        "MX",
+        "BR",
+        "AU",
+        "JP",
+        "IN"
+      ]
+    },
+    {
+      "name": "foreign_keys_small_tables",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "events_values",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "weekly_values",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "weekly_52_coverage",
+      "status": "pass",
+      "detail": {
+        "trend_groups": 1500,
+        "trend_week_counts": {
+          "52": 1500
+        },
+        "ad_groups": 180,
+        "ad_week_counts": {
+          "52": 180
+        }
+      }
+    },
+    {
+      "name": "trend_topic_territory_grid",
+      "status": "pass",
+      "detail": {
+        "actual": 1500,
+        "expected": 1500
+      }
+    },
+    {
+      "name": "latest_12_calendar_trend_weeks",
+      "status": "pass",
+      "detail": {
+        "latest": "2026-12-07",
+        "groups_missing": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "cost_settings",
+      "status": "pass",
+      "detail": {
+        "impressions_per_viewing_hour": "12",
+        "ad_minutes_per_hour": "6",
+        "prep_cost_per_hour_cold": "4.00",
+        "prep_cost_per_hour_warm": "2.00",
+        "stream_cost_per_channel_day": "10.00"
+      }
+    },
+    {
+      "name": "columns:viewing_monthly",
+      "status": "pass",
+      "detail": [
+        "title_id",
+        "genre",
+        "territory",
+        "month",
+        "viewing_hours"
+      ]
+    },
+    {
+      "name": "viewing_values_and_references",
+      "status": "pass",
+      "detail": {
+        "invalid_examples": [],
+        "all_rows_scanned": 900000
+      }
+    },
+    {
+      "name": "keys:viewing_monthly",
+      "status": "pass",
+      "detail": {
+        "duplicate_rows": 0
+      }
+    },
+    {
+      "name": "schema_viewing_month_window",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "2025-12",
+          "2026-01",
+          "2026-02",
+          "2026-03",
+          "2026-04",
+          "2026-05",
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ],
+        "expected": [
+          "2025-12",
+          "2026-01",
+          "2026-02",
+          "2026-03",
+          "2026-04",
+          "2026-05",
+          "2026-06",
+          "2026-07",
+          "2026-08",
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ]
+      }
+    },
+    {
+      "name": "viewing_months_per_pair",
+      "status": "pass",
+      "detail": {
+        "12": 75000
+      }
+    },
+    {
+      "name": "contract_files",
+      "status": "pass",
+      "detail": {
+        "indexed": 600,
+        "loaded": 600,
+        "invalid": [],
+        "actual_md_files": 600
+      }
+    },
+    {
+      "name": "schedule_A_title_links",
+      "status": "pass",
+      "detail": {
+        "mismatch_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "schema_document_layout",
+      "status": "warning",
+      "detail": {
+        "drift_count": 600,
+        "examples": [
+          "C0001",
+          "C0002",
+          "C0003",
+          "C0004",
+          "C0005",
+          "C0006",
+          "C0007",
+          "C0008",
+          "C0009",
+          "C0010",
+          "C0011",
+          "C0012"
+        ],
+        "expected": "## Clauses and bullet Schedule A from SCHEMA.md",
+        "note": "Statement itself does not mandate bullet formatting"
+      }
+    },
+    {
+      "name": "key_queue_coverage",
+      "status": "pass",
+      "detail": {
+        "queue": 1500,
+        "rights_key": 1500,
+        "missing": 0,
+        "extra": 0
+      }
+    },
+    {
+      "name": "rights_label_proportions",
+      "status": "pass",
+      "detail": {
+        "counts": {
+          "cleared": 552,
+          "not_cleared": 528,
+          "unclear": 420
+        },
+        "fractions": {
+          "cleared": 0.368,
+          "not_cleared": 0.352,
+          "unclear": 0.28
+        }
+      }
+    },
+    {
+      "name": "required_case_tags",
+      "status": "pass",
+      "detail": {
+        "music_partial": 60,
+        "missing_episode": 10,
+        "window_later": 100,
+        "amendment": 60,
+        "territory_split": 40
+      }
+    },
+    {
+      "name": "key_clause_refs_exist",
+      "status": "pass",
+      "detail": {
+        "missing_count": 0,
+        "examples": [],
+        "clause_refs_in_documents": 1794
+      }
+    },
+    {
+      "name": "key_title_coverage",
+      "status": "pass",
+      "detail": {
+        "key_titles": 1480,
+        "distinct_queue_titles": 1480
+      }
+    },
+    {
+      "name": "planted_theme_counts",
+      "status": "pass",
+      "detail": {
+        "go": 6,
+        "no_go": 3
+      }
+    },
+    {
+      "name": "trap_reasons",
+      "status": "pass",
+      "detail": {
+        "": 6,
+        "no_fast_rights": 1,
+        "music": 1,
+        "window_ended": 1
+      }
+    },
+    {
+      "name": "audit_synopsis_pattern_coverage",
+      "status": "warning",
+      "detail": {
+        "unknown_titles": 982,
+        "key_disagreements": 335,
+        "examples": [
+          "T0004",
+          "T0005",
+          "T0008",
+          "T0014",
+          "T0021",
+          "T0022",
+          "T0023",
+          "T0024",
+          "T0025",
+          "T0027",
+          "T0030",
+          "T0031"
+        ],
+        "note": "Transparent audit pattern inference; not independently human-validated true genre for non-key titles"
+      },
+      "scope": "Audit heuristic limitation; a mismatch is not proof the dataset's genre truth is wrong"
+    },
+    {
+      "name": "structured_full_genre_truth",
+      "status": "pass",
+      "detail": {
+        "full_truth_titles": 5000,
+        "catalogue_titles": 5000,
+        "matches_queue_key": true,
+        "scope": "Evaluator-side generator truth; never a System input"
+      }
+    },
+    {
+      "name": "structured_terms_rendered_in_documents",
+      "status": "pass",
+      "detail": {
+        "structured_contracts": 600,
+        "mismatches": [],
+        "note": "Every stored structured clause text and title list matches the rendered document; human semantic review remains pending"
+      }
+    },
+    {
+      "name": "planted_numeric_conditions",
+      "status": "pass",
+      "detail": {
+        "candidate_conditions_match": true,
+        "genre_basis_complete": true,
+        "genre_basis": "evaluator-only structured title truth",
+        "themes": [
+          {
+            "theme_id": "TH1",
+            "territory": "FR",
+            "topic": "action archive resurgence",
+            "expected": "go",
+            "trap_reason": "",
+            "members": 60,
+            "cleared_titles": 60,
+            "uplift": 3.0569105691056913,
+            "cleared_slot_hours": 116.13333333333334,
+            "revenue_audit_estimate": 15425.079241,
+            "cost": 377.566667,
+            "revenue_cost_ratio": 40.85392224111165,
+            "planted_conditions_match": true,
+            "missing_rates": 0
+          },
+          {
+            "theme_id": "TH2",
+            "territory": "DE",
+            "topic": "animation archive resurgence",
+            "expected": "go",
+            "trap_reason": "",
+            "members": 60,
+            "cleared_titles": 60,
+            "uplift": 3.0569105691056913,
+            "cleared_slot_hours": 110.91666666666667,
+            "revenue_audit_estimate": 14204.381462,
+            "cost": 348.933333,
+            "revenue_cost_ratio": 40.7080095398875,
+            "planted_conditions_match": true,
+            "missing_rates": 0
+          },
+          {
+            "theme_id": "TH3",
+            "territory": "ES",
+            "topic": "comedy archive resurgence",
+            "expected": "go",
+            "trap_reason": "",
+            "members": 60,
+            "cleared_titles": 60,
+            "uplift": 2.9836065573770494,
+            "cleared_slot_hours": 114.15,
+            "revenue_audit_estimate": 16707.108771,
+            "cost": 361.966667,
+            "revenue_cost_ratio": 46.15648431047546,
+            "planted_conditions_match": true,
+            "missing_rates": 0
+          },
+          {
+            "theme_id": "TH4",
+            "territory": "IT",
+            "topic": "crime archive resurgence",
+            "expected": "go",
+            "trap_reason": "",
+            "members": 60,
+            "cleared_titles": 60,
+            "uplift": 3.2254335260115607,
+            "cleared_slot_hours": 117.18333333333334,
+            "revenue_audit_estimate": 15695.425145,
+            "cost": 387.566667,
+            "revenue_cost_ratio": 40.49735566853592,
+            "planted_conditions_match": true,
+            "missing_rates": 0
+          },
+          {
+            "theme_id": "TH5",
+            "territory": "NL",
+            "topic": "documentary archive resurgence",
+            "expected": "go",
+            "trap_reason": "",
+            "members": 60,
+            "cleared_titles": 60,
+            "uplift": 3.050847457627119,
+            "cleared_slot_hours": 115.4,
+            "revenue_audit_estimate": 14353.923561,
+            "cost": 375.266667,
+            "revenue_cost_ratio": 38.24992954684629,
+            "planted_conditions_match": true,
+            "missing_rates": 0
+          },
+          {
+            "theme_id": "TH6",
+            "territory": "SE",
+            "topic": "drama archive resurgence",
+            "expected": "go",
+            "trap_reason": "",
+            "members": 60,
+            "cleared_titles": 60,
+            "uplift": 2.9743589743589745,
+            "cleared_slot_hours": 116.85,
+            "revenue_audit_estimate": 15020.440099,
+            "cost": 371.833333,
+            "revenue_cost_ratio": 40.395625547395234,
+            "planted_conditions_match": true,
+            "missing_rates": 0
+          },
+          {
+            "theme_id": "TH7",
+            "territory": "GB",
+            "topic": "family archive resurgence",
+            "expected": "no_go",
+            "trap_reason": "no_fast_rights",
+            "members": 60,
+            "cleared_titles": 5,
+            "uplift": 3.574468085106383,
+            "cleared_slot_hours": 10.283333333333333,
+            "revenue_audit_estimate": 1351.000367,
+            "cost": 95.5,
+            "revenue_cost_ratio": 14.146600697426758,
+            "planted_conditions_match": true,
+            "missing_rates": 0
+          },
+          {
+            "theme_id": "TH8",
+            "territory": "IE",
+            "topic": "horror archive resurgence",
+            "expected": "no_go",
+            "trap_reason": "music",
+            "members": 60,
+            "cleared_titles": 12,
+            "uplift": 2.7096774193548385,
+            "cleared_slot_hours": 7.2,
+            "revenue_audit_estimate": 2521.215687,
+            "cost": 91.0,
+            "revenue_cost_ratio": 27.70566688684609,
+            "planted_conditions_match": true,
+            "missing_rates": 0
+          },
+          {
+            "theme_id": "TH9",
+            "territory": "US",
+            "topic": "music archive resurgence",
+            "expected": "no_go",
+            "trap_reason": "window_ended",
+            "members": 60,
+            "cleared_titles": 5,
+            "uplift": 3.5142857142857147,
+            "cleared_slot_hours": 9.15,
+            "revenue_audit_estimate": 1667.511017,
+            "cost": 89.6,
+            "revenue_cost_ratio": 18.610614033281916,
+            "planted_conditions_match": true,
+            "missing_rates": 0
+          }
+        ],
+        "note": "Revenue estimates are conditional when the independent audit's genre inference is incomplete; do not treat them as certified planted economics"
+      }
+    },
+    {
+      "name": "missing_episode_tag_has_actual_gap",
+      "status": "pass",
+      "detail": {
+        "actual_gap_adjacent_titles": 10,
+        "tagged_titles": 10,
+        "tagged_without_actual_gap": []
+      }
+    },
+    {
+      "name": "committed_synopsis_genre_pool",
+      "status": "warning",
+      "detail": {
+        "actual": [
+          "action",
+          "animation",
+          "comedy",
+          "crime",
+          "documentary",
+          "drama",
+          "family",
+          "horror",
+          "music",
+          "sci-fi",
+          "war",
+          "western"
+        ],
+        "committed_pool": [
+          "action",
+          "comedy",
+          "devotional",
+          "documentary",
+          "drama",
+          "family",
+          "horror",
+          "romance",
+          "sci-fi",
+          "thriller"
+        ],
+        "not_in_pool": [
+          "animation",
+          "crime",
+          "music",
+          "war",
+          "western"
+        ]
+      }
+    },
+    {
+      "name": "schema_agreed_language_column",
+      "status": "warning",
+      "detail": {
+        "schema": "language is documented as agreed extra",
+        "actual_present": false
+      }
+    },
+    {
+      "name": "human_review_complete",
+      "status": "warning",
+      "detail": {
+        "status": "pending"
+      }
+    },
+    {
+      "name": "blind_100_pair_human_labels",
+      "status": "warning",
+      "detail": {
+        "sheet_rows": 100,
+        "human_labels_filled": 0,
+        "note": "Give the labeler only the blank blind sheet and contracts; keep generator-label comparison file hidden"
+      }
+    },
+    {
+      "name": "template_manifest_provenance",
+      "status": "warning",
+      "detail": {
+        "manifest_present": false,
+        "metadata_source_pool_sha256": "8a024cd79990dcee9d21ef037513e63dc4b7e0547f06d209101dee0161f9b1fc",
+        "note": "Manifest is optional; supplied metadata's alternate pool needs provenance to establish reproducibility"
+      }
+    },
+    {
+      "name": "current_generator_territory_pool",
+      "status": "warning",
+      "detail": {
+        "dataset_only": [
+          "BR",
+          "DE",
+          "ES",
+          "FR",
+          "IE",
+          "IT",
+          "JP",
+          "MX",
+          "NL",
+          "SE"
+        ],
+        "note": "Drift/provenance observation; cross-team data may legitimately differ, so this is not itself a binding-format failure"
+      }
+    },
+    {
+      "name": "dataset_unchanged_during_audit",
+      "status": "pass",
+      "detail": {
+        "file_count": 616
+      }
+    }
+  ],
+  "check_counts": {
+    "pass": 71,
+    "warning": 8
+  },
+  "source_file_sha256": {
+    "_key\\answer_key.json": "05d1580abc4f4491790ae5904b12ee68cdb7098a87fad0fb7430924827ac0ede",
+    "_key\\blind_review_pairs.csv": "e4e403f7e6be71a8718770e9492f939f9f0b25e656be1dc53b6b7e884c66a6c6",
+    "_key\\hand_labels_comparison_template.csv": "c2aee776bc15b07164c8d59af0d158a535ddf15b0b709bd83dd36044e2895238",
+    "_key\\structured_terms.json": "4614bca7ffcf5850a63d0485550f9b4f08a17b1471f96e8984c013b4b5e20d2f",
+    "ad_demand_weekly.csv": "826c8001ec681e1ea5a91e66bff9527412fcf8a90af52342b88707da18ca6e08",
+    "contracts\\C0001.md": "ef51ad13f448c75c1d5d10b894f7ce0b4d660d721636425a372135f841fbcf37",
+    "contracts\\C0002.md": "53c71ccebb4199541b065f1b1a5414df77bd53ac4df3892ab8070def945d6b67",
+    "contracts\\C0003.md": "a6a05e72286c362bfb7b521feff076e52c92d0256fe32491b4775e1c90f5208f",
+    "contracts\\C0004.md": "1190b759ca72be93cbebf36785764d90444d2d08655b00d9de61cb6be553d617",
+    "contracts\\C0005.md": "172cdb7596f02599ca3417f9be98fb51887eabd605d945571e663810677f2bb3",
+    "contracts\\C0006.md": "b35b012989b2ab0ea03fba50f7010af2241891767d9ed1c07016147f8c47a710",
+    "contracts\\C0007.md": "471ff72c377ea462373957a90a6ef81412b659c963c7a41592815993244fe964",
+    "contracts\\C0008.md": "35600078f76f3f20f9de70ae81814a8399ffed05b5538c3e104cb01405056b5f",
+    "contracts\\C0009.md": "a9d578e45b90920433a4285ee3c436e99cbadac9bd9675f3ba9981aefdc2bbc9",
+    "contracts\\C0010.md": "14ecce959e1c438b9d5f8f042a0f274658c742d1fb75484ec1d3d1be00dc3087",
+    "contracts\\C0011.md": "cb4fe1b864931ea77a53d4844d782c409e4bca01c91ac71efd9a7b909f0d045f",
+    "contracts\\C0012.md": "63afd2dd72de681056bda2d4ade2c417011e2b4f16d953ab408c91b5efe75680",
+    "contracts\\C0013.md": "a6741c1f944f4b96df16d3b15e383bc2cef58a995e13e106ffb3585166f9004f",
+    "contracts\\C0014.md": "68a366c07473cebb767935ed5e202e43aee56e4166c9fbbcb6a3b73138264b7c",
+    "contracts\\C0015.md": "a215a931eb6f25395ae922d6dcdb611e4b597010d83674c6cf2bd56bb1b6c2f3",
+    "contracts\\C0016.md": "ee1a33ba454aed6896743f0a1b22e4cac0f76789e94e35a83989657f0aa90644",
+    "contracts\\C0017.md": "b604cf5d11263964e820f0eae93a922593861276010ee999218ce93d6b882917",
+    "contracts\\C0018.md": "5813d9170ab19ffa712434a9d3283a745f22687b9bed7479d8cda2aa5b04949b",
+    "contracts\\C0019.md": "53b174af2153c2694f56038f9e2285a107553519e5fd1a261703ccd89eb2c43b",
+    "contracts\\C0020.md": "dcc4512cea232c36ac0a58a0832a86aeffae027d52338f9752846e5fcb767022",
+    "contracts\\C0021.md": "73e5c0b4e940376e27c58a71b0b42fc4f5df29d29e63fe154f52a22b5f5d4339",
+    "contracts\\C0022.md": "00ffe5b72b69cd8d54d91887b3bc49c04fd128921bf0074c073bc409d8d8594e",
+    "contracts\\C0023.md": "c3e7bbb70c0150dc6a3601323ab573d709ce2614dbd226e4892f2145ab469e81",
+    "contracts\\C0024.md": "a3d18b6baebfdcbc67ab2ae9fd28b9fc399f3df79f3d0981865c8f090abdce0c",
+    "contracts\\C0025.md": "19c016d3f60a4f2ffa3c533a1eb1e28dbbcf22cf257586af1c040f1b2e44099f",
+    "contracts\\C0026.md": "87a760e02edb3e31f968befa5c25af989b2fa9fadca6d1bf5212314940b723c3",
+    "contracts\\C0027.md": "b757bb30e179dfee5b23a0094ffabe818f23259a8314f71bf6f0d93abda52dcb",
+    "contracts\\C0028.md": "2dc29d16ec43f45629e0ff2eee6871f3f6447cf52cf79e6dfdb85795dec42551",
+    "contracts\\C0029.md": "c28d5bf189ac836db9baf485967015cffc60a31f93fdc556f1e19af179424bf6",
+    "contracts\\C0030.md": "0df51466546681a80dacb2dcb6ce3e60ff6ff992526861ee8798f1636ad60a6c",
+    "contracts\\C0031.md": "ccac86c48efb68a0b2644dcfb9b1347743bc83c8fa3aec5d7ef4d927ec69e1fd",
+    "contracts\\C0032.md": "6d0b3bdfb811a50cf5dcaf899f3ac24753b4b44fddfc4b96e9f1c240bb959b82",
+    "contracts\\C0033.md": "4e25e3bd38f6bbc5740225ce320491f816da559a6f7e0ad3193d36839a492f79",
+    "contracts\\C0034.md": "ea23af999e32007b15f4151b3c93cd6ace5da63124fbf1eb68c197d676ffbf83",
+    "contracts\\C0035.md": "3e31133d25242baf60a2aafb4dcbc53c5b667ad15b58823539645b22e529fb10",
+    "contracts\\C0036.md": "179317e011d915ab6e44a3f0584ae44d9b7fbc31ec1b2a3d92feb894ef2409e0",
+    "contracts\\C0037.md": "f98e8c99c97d412c0d669c28c305a00bd8838fbf79249999a8c73608c3d2a957",
+    "contracts\\C0038.md": "2a970e9cd18ec1fb8020d2b09ab2cfbf6b294b1e2323893a5ae469dc0f216e18",
+    "contracts\\C0039.md": "387ab34c0cbc85ec590b0004469cab28e25a42e730c379a1e015d8f01e4449ca",
+    "contracts\\C0040.md": "67413e0499bf937e9f12f0d918e4ce23a2e65433f6507da7f78d75a74d6824d2",
+    "contracts\\C0041.md": "fc3ba338bb210989517f6a8b2d9a125bb84b6be840e2e467e93f13d6c9501bf5",
+    "contracts\\C0042.md": "b054715948f4a6b8f5ead1ebb458eadb538f76fb2bae48489e30f4b3ce6e7d6d",
+    "contracts\\C0043.md": "4e6b1148ac37a956f8873c875b3b3a93f0dd3a73847e1e139d1448d088b3052b",
+    "contracts\\C0044.md": "39ae2526c118eef1c6f4f5f021cadbdd465e0ffeee9c5030bf039bae1f94352c",
+    "contracts\\C0045.md": "f4ffa89077b884a9c2967251597550fd00a3d25c2d0c41305290be1bfe639e19",
+    "contracts\\C0046.md": "6158a5a97d1db80bd4bc1f9fd573e923680fa0d6c003557f51da305654cfefd7",
+    "contracts\\C0047.md": "afe3d6413775db0658436fa6d10bbb01c467f3dd591ecf5ce4a5e445d8159337",
+    "contracts\\C0048.md": "6be9f4cee3f156525dd05e0c365fa92af48dfdfa6af7114ed724fde8578b98b0",
+    "contracts\\C0049.md": "a86fe272450fa0c1426304fb5ee7c22bc0ebe39b242e3b36acb707853d3bd6af",
+    "contracts\\C0050.md": "562ed774829613b59f952803a17c2692791d4a8de786f592e6a6a292d891e4ef",
+    "contracts\\C0051.md": "907ea54004f6aabb7344835639e65137d17a6ae36862ddf4e5cfdfe44eddae23",
+    "contracts\\C0052.md": "2a4cc2d923b81a72bdb630403af2bb2539c4ce96425f9a5072dd0103840d2eca",
+    "contracts\\C0053.md": "fe40b48290b2c3962f97e4168757beb6bb55cedfb20d64f492e22dbdc44fc1f8",
+    "contracts\\C0054.md": "616a49fb393bf409e2ec954f32f4c581a83623d1f46af6e5f479fcf7546790a7",
+    "contracts\\C0055.md": "269cb9821ab4ec9c2f23834f6bc82fc98f13c1ca0209f0d80ba893702a3fca56",
+    "contracts\\C0056.md": "80056d81d2aa97e5a8e13f9c1c9c372369746640a1e786e565cb7d27576f0537",
+    "contracts\\C0057.md": "b23e562b8745b667f8e63ef84a9ee6d28d8762e4a6b1bc439c265b413059070c",
+    "contracts\\C0058.md": "caf3a1005f454bc15d3a0152c30a0e3e253c8383a2c463a1a0ba843d42f604cb",
+    "contracts\\C0059.md": "e443983c1acfb207394f7d0cd478584ee83d914d7a7610346af637efd0925c7b",
+    "contracts\\C0060.md": "11ce6b1b8625878ec3bbe4a57ac286740b9dfe7e69d3be08fff5b71762bd756e",
+    "contracts\\C0061.md": "18b964dc624897e1c49a0ee92f564c68377793b7a942f78378aa39cbe0bf955b",
+    "contracts\\C0062.md": "fd59bf0d02ea689d33764daf50afad071fd8d7a2a3a017bf4d1e7e6cf02f3fbc",
+    "contracts\\C0063.md": "748b8bc1d810c6955c02e6f657e72ce50230050f6c3880d68291f46118066e63",
+    "contracts\\C0064.md": "d9371b6b0e25aecd9e16ea01dce81738ad69b838b0e33b787758533238612567",
+    "contracts\\C0065.md": "41adaffce21e8e1932a46858ed96b9580b9e8a94b10b50661bf4b01e0f69925a",
+    "contracts\\C0066.md": "741dd0284b1fc3e5baf2e5414d9d33fb86043a496eb2aab2b42785528a8e8762",
+    "contracts\\C0067.md": "927b1f5cd1ea4ea7f7d467df86af6832ace7c4610044f27925fe86bbbea4a3ca",
+    "contracts\\C0068.md": "77c8d38829db0c6ee038d9843b6607badf04e44260856e95b9380dd32dc20c25",
+    "contracts\\C0069.md": "a87e27a9f6c8755c7c67a196c7060b300c14a81aa48cc7404ebc03ec2a4280c2",
+    "contracts\\C0070.md": "2556622ab73d22e8c7e73042d4ec7d066f76c90b5117fc11cdba54e655b9d559",
+    "contracts\\C0071.md": "528b65edd553169baf36443fb7152640cdfaada66643e691153277d1808973ee",
+    "contracts\\C0072.md": "1996b78de8b5b8d71c17e29e792ede6953a9dfdc99d864f7f8f6eb49d3096e15",
+    "contracts\\C0073.md": "81acbcfc43f3315c14864f42b2c048a7ff78bd8e26113015ff661f6735043dc9",
+    "contracts\\C0074.md": "04a39b2157172607555049f2b942b9d85cace33a57306551c230855b027c1142",
+    "contracts\\C0075.md": "bf0edcbe1ec9f6d78654224c8dc87861840f82d830138e7243ab0bffd5127a9b",
+    "contracts\\C0076.md": "e9b2a22c0bc1d288436e7bb0a0544c41dd305695f2e42ef38fd8afbbde47bb64",
+    "contracts\\C0077.md": "910214944799cecb64da5939f6d6ef6ad3dd1e0c665dd801d91080727a5607eb",
+    "contracts\\C0078.md": "4cb13405843b2397a5643beb31eca7af90dd5a657617736dbee4f3048146a574",
+    "contracts\\C0079.md": "d394e006fff87ec894e407e6d93c5b35cf53a82a4b6edc6d5f0934d0eda025a6",
+    "contracts\\C0080.md": "fb8cef0db30b5ea54406550632606f97cfed624b131a382c9bf4787faf91c9e9",
+    "contracts\\C0081.md": "e142274ab2364f8b47fea738da7cc43a5b54baeeff56e227e91dcd7c0cf1ed3b",
+    "contracts\\C0082.md": "4b4decaf84ed1a19063daa267eb51c703a8389cd8bcd0f048a5933b20814963b",
+    "contracts\\C0083.md": "8c4a93b178f47af8e0fafad2366b052b48b6a5004b565db949f990bff65d2a77",
+    "contracts\\C0084.md": "40adb2bbef8ce5a4f4c943b383990ed8b8a2a0dda4c55227a4dcf0e49ac0ff8b",
+    "contracts\\C0085.md": "ae3d272327fbb249e8a70d6824d1dad2f711a007902fadee7e022fd5ad3fac60",
+    "contracts\\C0086.md": "43681b18e886bfadc3ba896f3b0ae3b3626ac735241334d91e306e071283812c",
+    "contracts\\C0087.md": "10c931a723f91bebd54b11f1793b8b5e320816e7c42cfdf782a90864befeaf24",
+    "contracts\\C0088.md": "84639098744132c705ac67c866de34599dd7fdb68c4c408d9d62125c18ace3d2",
+    "contracts\\C0089.md": "1061d4c9d5bfedc8736d9706083bf2b47839593101645ab62c5c1f0c2defe85a",
+    "contracts\\C0090.md": "b9ea0a3c20b9e796988278aab6c8abd39f91a4bd78d595a93092b835a87e5188",
+    "contracts\\C0091.md": "0b25b62b83cf7895042d059cc1d8b03caedb3ee934bcbd16bcbb216f3577c508",
+    "contracts\\C0092.md": "a2eca0b1aa99c1ce45808c0260a510b6884e288dfe286f3956fbcd5a14bdf018",
+    "contracts\\C0093.md": "7597e3e30175b45111b407d8eefd62c69181415b53281331b8a0d784b2ec08f6",
+    "contracts\\C0094.md": "085aeb836a0667b070421b4d493623887f12b8d9783c03a1109963d6b0c921fb",
+    "contracts\\C0095.md": "dfd39a525ab267f66abc32af25c9a11e53b3ad82d3c26e01dc54aa75f6246675",
+    "contracts\\C0096.md": "2c85f85879b47c9b6c9f2aa4c37770b99787f87176729c1b093473a49101dff4",
+    "contracts\\C0097.md": "e8d81c9cc26d9317307d4ab2a35eceea390f05e0a82e767a3643e2cf56ee7c5b",
+    "contracts\\C0098.md": "5bdfc56e9bacb677fae540836fd02c967c4536117cd951265813df0d45f21b9f",
+    "contracts\\C0099.md": "dab9fa36aa9a62d9c378beb303d6efd2b29b70d3b66a1b7c6fe06dc73479372d",
+    "contracts\\C0100.md": "53f1f06dd07c5aaeaec59d040381665c8f995d27a59eb6c1268a68b4ec98222e",
+    "contracts\\C0101.md": "7437b1cb5cda6efb29236139ad55b3b7b7c45761d39c98c69265a2922035a72a",
+    "contracts\\C0102.md": "e0129842fc6f0afcc7f2ce6f5fdc7ecad8dcfe992a0ad9a3857d374404574a21",
+    "contracts\\C0103.md": "f1d13a153c5e59880015ab0cb3349360fdcd9a47152112a405b98825afbaa5c4",
+    "contracts\\C0104.md": "ded4b81ef887387ffe2b48f4ccae8a94de664fd4c178cd6372c079d7f24974ea",
+    "contracts\\C0105.md": "89ef017bd4db11a73bdecf811734561f10b9b54fe8a6e30dbd4120a69881f421",
+    "contracts\\C0106.md": "2928eeb4cfa1b4feabee489669c09090d7b61655ba7651c493dfe63952458fac",
+    "contracts\\C0107.md": "ed8175f76f730382fe860a1dbdc9453ca10911c76d135f281e2db4130a0d6ff3",
+    "contracts\\C0108.md": "792ec144d951ddf7f9365fc2426d987e06af7771ea1487b2546f00e72065f333",
+    "contracts\\C0109.md": "adfb0d97c1c1d9cee5959bd8105df7f61ba05370fec88bcf446ccb9a368086d2",
+    "contracts\\C0110.md": "885160804e5b27a24124cd131f0424d5237d38140b68983d310623845363ba32",
+    "contracts\\C0111.md": "eeb430033e2c530630ec0a21dc8f057e6924b5f9c8855a889b915b04dac1a756",
+    "contracts\\C0112.md": "2bab2c8770c884ff5178e6cb7a3044c285c0a3d780e50967cb9fd04d6acabad2",
+    "contracts\\C0113.md": "9e35c2f5c606d62d2c4dbf97e2599667f5d4902b44757e33efed63bfb312f85e",
+    "contracts\\C0114.md": "7c759202a0b2286367541840b22ebe9d6a6a4378fb80b5fea0b5fed16277d40c",
+    "contracts\\C0115.md": "69743d513e7870f9adc81ad70f038c902df7a3c54670dcd7cbe7e9fced5b389f",
+    "contracts\\C0116.md": "ad1ef1039e315767c2a313bd5c842988c18f4c917e906c0029097fbab95df816",
+    "contracts\\C0117.md": "af0b516eb2260563870057db4ec1991cd3fe0eb346bc8dfdb466f1f4bbe58672",
+    "contracts\\C0118.md": "ebf9aa9ab1c868fca30d0376d590bd54aae2c2f146a24eacfcc6b2e514035d0b",
+    "contracts\\C0119.md": "0a347a45918081d94c936ee9f7a99768558df3400e1f1ff37d900d06b16f6c3c",
+    "contracts\\C0120.md": "328a31fd3a630e9e291b0f66ee72c1d015213556b7a6f013b21a934d0d70c91b",
+    "contracts\\C0121.md": "38eb8738789a129dd002a5de80bb84825074008e061a08c78e4b6a89d2c5d3d1",
+    "contracts\\C0122.md": "c558494faa329cc8ee971231d34f9e2dd9cfd65b61e510230a89469651a08a6b",
+    "contracts\\C0123.md": "f46a89e2b1e6d902b9f6bb2b2a4e1206e9ed3c43d6aafda54246df4172e4d8d2",
+    "contracts\\C0124.md": "c749c4993393416c3404a3510e089e317a19eed3685f1318cde132cb829c6fb7",
+    "contracts\\C0125.md": "9a263af529990f10e59d48eb83bf8138bf4bf06a1419293271b656ab07172669",
+    "contracts\\C0126.md": "c6ad77cb41717ee0721846b13a5b97690d4f56dbe846f39dd7e6d80d8b2a6490",
+    "contracts\\C0127.md": "ef71b5144ffdd566b34654b018dac89ada178c01c5b1a228c59b7dcb2ce5a3e6",
+    "contracts\\C0128.md": "f3fb175a7ca10b950fed138ac9b2faf8d4bdb8430a1f280af29edef1aad3b83a",
+    "contracts\\C0129.md": "5d6432bea19f2cfd7244cb21f9680f073c66312303db7ffade160779aa961a00",
+    "contracts\\C0130.md": "91f1d7207298b8a91826dbfcc923cc4017d9563625846156e10196e37a0388c2",
+    "contracts\\C0131.md": "343e2b68efcee5f303c95c64cb462c4791073eb6ed60da71c30720d6e1fc3bd3",
+    "contracts\\C0132.md": "360f0af3d51d4c338c6f9e1695e0f6e7191261b6dabfc23c484ca95cd4e7b3bf",
+    "contracts\\C0133.md": "0e59bffa0ec7725949f5cb1cb9c74199721bf6261274ebcb8a95c221bb98c71e",
+    "contracts\\C0134.md": "1db6ba26f54318fac49bfdc899a5f19a8086c7249796c70ae972d7295850bfac",
+    "contracts\\C0135.md": "e2c98840931357b0f0feec3ca82bb02828857b87618c5fc5d8f5a917b8b9e187",
+    "contracts\\C0136.md": "001ba1eba9d4205b3b2a6533d246c92b3f508612fa032252c3ede0049ce1c969",
+    "contracts\\C0137.md": "1937509c49812c77c966f9826f1f284530cbfd43b0c2e9e6ed5cb13336fc212e",
+    "contracts\\C0138.md": "036b816ab29a06468a3322ccf7b9ce4c60a256acabaef32044e20cf436222c07",
+    "contracts\\C0139.md": "07635f5f3e11c4661455446336ff453e217c3f0efc77fdaa82d138ffe18d0d37",
+    "contracts\\C0140.md": "196d7f6134ddca7a94f1b88ae44239aa9a1c76a69c4ab2c4bb6eac920b22058f",
+    "contracts\\C0141.md": "aae7261b5d8ccee1e29831a6084066e940c059a1509cad31f0387b0ea18831be",
+    "contracts\\C0142.md": "7fa3d8d186a03ccaea55226e0b51af9b17bfb08f595c6ddc9e04ef4a487bec76",
+    "contracts\\C0143.md": "5bc988da596d062dc9da2d1316a073140494d07b852db5e49e1282de2f8f5e93",
+    "contracts\\C0144.md": "dbc9a699449caea79f3f0723e2210c36f409232d3f58565ce74cada9f72a8d6b",
+    "contracts\\C0145.md": "d85ab4e160fa5eb3a0bde152d34798b2e17673c011322f8d1ecb670d8a59f065",
+    "contracts\\C0146.md": "7f6ca840562880353dbf03b36f8bc09f6de2eca3e8ec31431c4ab484a4d17bec",
+    "contracts\\C0147.md": "cae4e516f6e84d9e0f484041d37f040b68f22104b77e8910036365e7bb4c5d7b",
+    "contracts\\C0148.md": "ecbdfea44da23a63ed0eb7d88714de768831e16f19fdb7bd2b5cdbc56cf9ec62",
+    "contracts\\C0149.md": "278f68497f09fcef5a8d92d04e9b6c7032793ce3d3b018ab4d0ae15aae3b02b8",
+    "contracts\\C0150.md": "89f2077d01e42bbec320e852e05742a23f6d5ee1fdb98f052850f94ddb47976a",
+    "contracts\\C0151.md": "e2e7fa88d954c3d10c5566d01f74ba47ffa6ba91a607eb870422e40fce95717b",
+    "contracts\\C0152.md": "a602da0a0fc777220f951c2782f3da720eb81919ac75578ba1864ebdb0629a95",
+    "contracts\\C0153.md": "f168918b1a2b60186316fb65b80b4aebff1de44a79fe8e9e7d49a4800dd12d4d",
+    "contracts\\C0154.md": "936d3fba9577885a0d9e6e2ae6037850e47893c3d86cb7cdf92d588ed5964749",
+    "contracts\\C0155.md": "0ecf49345aaafe55de893fd199176aa298d697b0a9eca0ce0b3f73538edbb37b",
+    "contracts\\C0156.md": "11fa57dc0620f48f1ec409a820a88599e246b47c6d6ca065f688aa9716cce912",
+    "contracts\\C0157.md": "90b8e656ba4a47f9eda9547f495c71eb3af1354d6906dbb426bf07d4e20761af",
+    "contracts\\C0158.md": "a393ff43a0d3ce875053b341a38459d2a9e68abdb0def5aa4d2fd44d837f33db",
+    "contracts\\C0159.md": "0596904f6d13a869197789810bb7b4e92f4a920fa408059fe5b1da3fc1bbe0a1",
+    "contracts\\C0160.md": "1c8c72301812293ef03c73e6310dc6244ad090629fdc8b5093167e0352abb985",
+    "contracts\\C0161.md": "b13b1c1c3cd706f17c6211ea7b4e4573007c9d67c1a3b440c1557313bb9dd6dd",
+    "contracts\\C0162.md": "d58d2950693d521331e88594173a81b2d161e15e27c39913567eb7f34b4e16dd",
+    "contracts\\C0163.md": "a534534f38aaa683f40e33d689ebe293c11b799af00228fbe1b8f55c372e0839",
+    "contracts\\C0164.md": "83a1389d7a0d7db494ce1230cef0d2241f0f355a88607053fb70212d579f3682",
+    "contracts\\C0165.md": "0892219fecd82c904f3dc34e2c078534053b2e38b517381c37a0b6df0faffe27",
+    "contracts\\C0166.md": "6fd55fd7b2365e83285469e93cc584fa4e60de3d6b27c495733d794af904775c",
+    "contracts\\C0167.md": "ab75e00894a8a694725c05007bebff396fd26dc1d5925d4d515d7d14d1238afc",
+    "contracts\\C0168.md": "914e79aff126783ed0d2eadc0205b6884076cf38973e14a6cbd6f675507d221a",
+    "contracts\\C0169.md": "5628dc9b1a970757d68070e05b0a15c9a467b96bd3161efae0446dca1a243719",
+    "contracts\\C0170.md": "128a1a9fdb15d460c8af3d8957eb6f97b965e27c7ba4ace90c14ed79cfdd3000",
+    "contracts\\C0171.md": "9b3477559cfd8881b07eff1cb16d45dffd438ec022d29737cb442a5f6c8a5c64",
+    "contracts\\C0172.md": "c9d29dede83fab6c71aed0a08b042c0c7e45b904ec6cb6cf158b1f927194ae76",
+    "contracts\\C0173.md": "93dc39b8beb791a40176fdf6ece021c6ca514c89ecd8b0fb60ca87cec791c75a",
+    "contracts\\C0174.md": "4a7c97a3286874a094a451fcd39c474492a25524616069904a005277b670ddea",
+    "contracts\\C0175.md": "ce68e0a7ff2d58423602bf63e835cb16f1efd339647fa2d699273c8207735d79",
+    "contracts\\C0176.md": "a9e7af9107c9653399c2ffb4a868bc59fa651d964da56e005db35c832e7197ae",
+    "contracts\\C0177.md": "1aad17107e16ecff9157101a0254d578b3196149e3b9f7b8fe9c00d2e5f3449d",
+    "contracts\\C0178.md": "4243d35e2ce42988605383f020ac6d66a590d2d3a66227a6773b47d895db0477",
+    "contracts\\C0179.md": "efd41f0f24603d7a362a0387a1d1ee726cccdf046d5566f34b7aa1b8a71cdd24",
+    "contracts\\C0180.md": "138c040db0101aeb0d349e42b572d4e757269c084b60ed32dfb062cd70227c29",
+    "contracts\\C0181.md": "38c40f311b7c7c9f039631ceee193f96d139e764845bd94f8c8286ead354f3a6",
+    "contracts\\C0182.md": "be5679d44d838680b5f25cb24c1e1f6163178f0c427be7e6bce89ce9fc248aea",
+    "contracts\\C0183.md": "6101c7d79fc3c0d253c9a9fd0c2e6b04378a18d43031f8fb663eb3859c1e5f1b",
+    "contracts\\C0184.md": "4a19f18851f9e2affa2dc9e1aac9d4a6b9efa09444698c06447678f71e03362b",
+    "contracts\\C0185.md": "7049e529130e920511b41d728f4618cc6a560d8543f84302cd028973c7fb3740",
+    "contracts\\C0186.md": "c70eb9ed2a71ae4cacace884de1e5ad40536d8f3ec97930b9d2a0fefdf449676",
+    "contracts\\C0187.md": "ae9d582d775b79d484e745b937bb252f1306e57e46785b9f54e1fe625c6d2a59",
+    "contracts\\C0188.md": "5423513834fa91478ebeaf53df19aab78b605e7e281e087e63c26659f5768717",
+    "contracts\\C0189.md": "8cc78a49cea4966b56110a11abb4840f1f19ca7fa83a492a0231e7e7d773f24d",
+    "contracts\\C0190.md": "cd489b69d2deb8b5a86aab7d670d0ec5c24aae2981677a8373885ab640456e49",
+    "contracts\\C0191.md": "57ae8e9ba4b45c1fde4d1d8eaf2860658d5e215d33c6c5157372680c17175037",
+    "contracts\\C0192.md": "b36baaf292371fc7037f31cde99acf386ed2b9cb5e43ba12fe9c84c46b7d5de0",
+    "contracts\\C0193.md": "c938d0d82ba8146ad3d1bf6630ee0766a6bc312cc8ac6063a509738c3adfe33f",
+    "contracts\\C0194.md": "a1814760f1aaa389950789d56f28d0642c2db223ac4d46693b78dffdc852e530",
+    "contracts\\C0195.md": "baaf77e053e45383a9978caf27e8161498982e9c00fd5309d442572b991365ce",
+    "contracts\\C0196.md": "b811cbd1f9918743cc12bf77628e36d526fea2f5a7e82e24ccf694c5ba1f1a4e",
+    "contracts\\C0197.md": "5db79c0770d1db3d8d1d3c09ea34ebbb0f0042cbc2a467787d5e1cd32d3bdd9b",
+    "contracts\\C0198.md": "acbe43fa46b26ba786894e1705b3c80abc0958ae9f1a5b44151337ed12244be6",
+    "contracts\\C0199.md": "4c09c5fa8971734efcd5fce8ec547f340abb9955ed16c0924c8bd30ca616162e",
+    "contracts\\C0200.md": "3bd61449744536c984385541107686c75c46a653a1dcf34036b45f98339a7821",
+    "contracts\\C0201.md": "3dd3786e3be35d65ebb07fb7318af236881b62433a3a84c88fc888734d22c477",
+    "contracts\\C0202.md": "d313aa4e138904622595fd48690a43ead1887985522dccf47bc7fc2e3ac2d965",
+    "contracts\\C0203.md": "7878e783cafc43197305f319c6ce3df5efff57b1060b19235c6eb96f00578a56",
+    "contracts\\C0204.md": "9da974778cf1c6d8cd0be923e710636b610cf4b6c57de921bd012aca7377654d",
+    "contracts\\C0205.md": "2b13980c3103b1e0c2a83dfcee8b4ff874b98d22fa2a3c5f1c5dc19ccc68960f",
+    "contracts\\C0206.md": "7106c31b496cd29ddcc298acd4a607d4b07db8715f244e10f4fe4e9549d8a5ee",
+    "contracts\\C0207.md": "211a94f24e708d5d208be8c720a1cd21c5f81f0cf308f64a1d9bfbd39c21ba6c",
+    "contracts\\C0208.md": "88ebde8584e110cf93600a29b692136a0c11e8fd07b3697becc0e53560af15dd",
+    "contracts\\C0209.md": "b1604a02caab758b9e3caf3b953513675bbd5da6face15e9daad5a19094a0587",
+    "contracts\\C0210.md": "d24ffe40e100cf61ac09d24ce60521248e8a0ef6b7eabb15c6ca6d3b47df9900",
+    "contracts\\C0211.md": "210e6370c8eee949a3b4446caedccfe8dbaa124b954355e7a449734f98ab4ba7",
+    "contracts\\C0212.md": "e885b5253ce05a78282285f03cf0325147c3bae07ef6be4a89592f1fce3406d9",
+    "contracts\\C0213.md": "520d42b69283f7db612021b597570b1e3ec48c6ed492e65f035785c20923372c",
+    "contracts\\C0214.md": "4775e283ae6f6475d66b1d1ecbbee0f14ea47a7fa3b38625593617e92011ef3c",
+    "contracts\\C0215.md": "286e4abf588670ba48f46f84795d0cbb66895f33675e88fd8e1843d7efd57a5a",
+    "contracts\\C0216.md": "08e85ed7a230cb459eb9a7cf784503683592f94273283ae6f28e4dcd673a30a8",
+    "contracts\\C0217.md": "13b70246987bda07bd9204311e2b3f77310a02518db78d94e258a5b73a5e74f4",
+    "contracts\\C0218.md": "06b1ea9d3ff1dc9bc21c23e61e25b85644332659296a19b744d7609095a22d25",
+    "contracts\\C0219.md": "f63a900310d3a936f60c81d9e6a07d893979ee42737b6604444712bb301cb604",
+    "contracts\\C0220.md": "39670bae6a2fdd47834ae81c1f781f5c725d18e3c8089cd3e3e84f44481e7c9f",
+    "contracts\\C0221.md": "d4052c216793ea632790a6e8bded120643232d2ddb954b5b367a6b3a49cbe6ba",
+    "contracts\\C0222.md": "4102249e144f32d8a45992e1d8fc2ec2f7f71fb3e1d0ca864a83c4a65b3ca3ab",
+    "contracts\\C0223.md": "1eb3e1d6716fbc62b16f5fd884be0352247365f8a44ca199a252b49c1a9c4f86",
+    "contracts\\C0224.md": "efd396a32bb1e77e3eac5e2e022c5986102c77733b47f953d9dd924ca4ab209b",
+    "contracts\\C0225.md": "f5038c7e576af79188e3de7ebc89d6ca3ff732b743f1325ba21f7129cb8703d4",
+    "contracts\\C0226.md": "39a2d320620c97abdb30cca4de943126da49a7f7097bd51fddc58440f5374494",
+    "contracts\\C0227.md": "3945c055bcffb01bf6c8688d44cd6ae6da3a07e495deee74077d136a8efd53ba",
+    "contracts\\C0228.md": "f1625d63afe50062db99f6c16fb95db2b3a2f8678ea3a2630e9f6c8b800a9603",
+    "contracts\\C0229.md": "cfd0d286eb00ec5363a80b2eaa7a940550f25d7e3cb415b9bd32ed0999529cb8",
+    "contracts\\C0230.md": "94e42555bf3c7cbbef9ca48e100b339a1e76ff12b516f9d17ee2bb675ac311f8",
+    "contracts\\C0231.md": "bdd48f6d5325925737bf2677005f3dc34d9131c514ac1065f4e90508f34866b8",
+    "contracts\\C0232.md": "2a9c5da9bd1402f514273a11d29710600dd3a121ff7c8535ab27bc7c8daff132",
+    "contracts\\C0233.md": "8e5f8bed0acb6f3931cf5f0621f63fff3a1c883fa1992ff5cbd9ccad52b4758d",
+    "contracts\\C0234.md": "ee3c337c67780a49e162c52a8379773eaf25d826cee7018d25c1ba024af9ea83",
+    "contracts\\C0235.md": "3299f9c58ebd74f29c016ff65eb955d3dd8ba440a27db516081b3610f4330b37",
+    "contracts\\C0236.md": "eac1b9e92910ffc57b07fb916099a004bd780dcc828c11ac78789c74aeb70bad",
+    "contracts\\C0237.md": "472c73bc1e01ec7038132adeeaffb45b821eb283f982ff99710a9b56a9424151",
+    "contracts\\C0238.md": "dbbaac7597b943145f01c23d1ebde6b7297c1c46d6bfd0209b8688f7300e105f",
+    "contracts\\C0239.md": "19f0b16c218eec474e24dab8ad9e0a3c35afe406895669d6789eede90d47eb75",
+    "contracts\\C0240.md": "7638eeda8f74ab08e23985606ca9bc8f643b01734943ab15e2a3f13bdba1ddfe",
+    "contracts\\C0241.md": "746b9d3cdffa4c7dc7c044eebab8d64ef3151bf895460149f5dd48ea9396084d",
+    "contracts\\C0242.md": "48a4853418e4eae7327e155aad5df470f3cf971d3e54c97074fae95dbee8d958",
+    "contracts\\C0243.md": "484bed2839f388a35fbe103c60ed752fc492e573f273912f62139208dc0fe10c",
+    "contracts\\C0244.md": "6b026707d48cb42531f05de23d6a694ab21dae4e4bee924cf914e9fe612d86cd",
+    "contracts\\C0245.md": "1497078cff0adc52cd3622aa7885bb3fa722cd088356b1c31cfcaa5f789c9e73",
+    "contracts\\C0246.md": "68b518911506cb56adde19c2c307e31dff7a946a91c61d8dcb994e7fce996384",
+    "contracts\\C0247.md": "4c23cae9c86b95f048640824cc83e5be999aa1b2c89ea3a905a42c52fe63f0b5",
+    "contracts\\C0248.md": "f78dfc440d7560908e1eed472ee8ea5a34a799717519afbb95c7cefc346f7f9d",
+    "contracts\\C0249.md": "91b5dfda32b9ae01460f87cd8648137fb5d5014ec508a8a803d67927b750b9a5",
+    "contracts\\C0250.md": "9912762d2180fa29b4ded4770a1d599f1250682c891b9382db8b9bd4a8615e6f",
+    "contracts\\C0251.md": "1ef763fb3876d6583c1aa792146577fe5f476d87e45ba88f5502fec1271530d7",
+    "contracts\\C0252.md": "77bce91bc680549469d735deb1d60fac7fff66a91aa0c488984c35327103f9f5",
+    "contracts\\C0253.md": "1b6df04300c3f01927f03ec5e9db559437c3be817672d506e4c2e916371c5dd4",
+    "contracts\\C0254.md": "ca239b3024ba17e1cfaf74ae4243c1ac8ef73e41dc6d372498cf319df425bfb3",
+    "contracts\\C0255.md": "d009c7a980f0584c967906753da16a8a65f9f9b8112ce21783db64b595003ed7",
+    "contracts\\C0256.md": "0e5dea8fb569b9eab9fbe5e308da44ef3e736c5543bfce89f261f70eb99b7fca",
+    "contracts\\C0257.md": "625a4f33d58b4d2aedaf0ea936bc026313aa1449e102b17959f9cb6ed1addd41",
+    "contracts\\C0258.md": "b067799e5949e235e9f70a9545e96f8cdc1f201bc03620fc60f126a346183a15",
+    "contracts\\C0259.md": "bf2ca703134b5ccc79aac62813d2be4f7b3e45e1c05f93df6384046c46f459ee",
+    "contracts\\C0260.md": "ff108c61cc88d1897ca0f5643e1c9037672b2e4470dfffe4004f8d28f7c2ac62",
+    "contracts\\C0261.md": "0c3bf8afa7ae81be7f896447171af6463a848776acacb0418db22f727634834e",
+    "contracts\\C0262.md": "e147eec97fda8847d5f3ff13a2b0db3d56062cbd19460993c7cbaf6fd3a5d398",
+    "contracts\\C0263.md": "fb360140d9ddcd0d4333bccba8141d72c5d12dac3df983379655623b365ae90d",
+    "contracts\\C0264.md": "60c874b4977d7c44dd93db6de3b9c9bc1ca1e968c0ed7cbb55c02e0a7d4bed04",
+    "contracts\\C0265.md": "727a338a771cbe60184b1ea79dd4a78b0726cd481fb4a2db34ea182f1f9c56d0",
+    "contracts\\C0266.md": "4ad162c4f7b1c37d2ac419226caa2824122c334dfb3740aa5b11de4e367848d7",
+    "contracts\\C0267.md": "634910db557386b44fd7958fb95872e88582ab20c0f9877385675ebf08608da1",
+    "contracts\\C0268.md": "08d6feaf65f491315c6cefdf35caa78ea4d122cd88a1933676daed45ba9c92e8",
+    "contracts\\C0269.md": "ccfb1443d891e345769009fe2151523592bb709da92d7f3f9c51869f3ee4349a",
+    "contracts\\C0270.md": "b4f78ca0885a73144f03ee8e3a810cd63dc74ff1d7a9faa1aa5bbee4285bce05",
+    "contracts\\C0271.md": "9d000e51693958ca84fd7c785273c8ccaaf5862658a1452bc585a32229d50c25",
+    "contracts\\C0272.md": "af65201ef9bb35010c683e7bc732e2433e7c732d58b28504766bc330a5345529",
+    "contracts\\C0273.md": "7ac85a0e71243110c3cf1a0eabe84ad75b3ba83020165144606d63a5023bdbc4",
+    "contracts\\C0274.md": "ba00725afa42de5236061e7d4341eb817ca2aab05b6a5cc2533ec78ffd03a05d",
+    "contracts\\C0275.md": "0c884fb0b861a8821e72f3f2adae83a0dab2f929a4a8c26d64e8c39f7007919f",
+    "contracts\\C0276.md": "ef67208e24328713498a4c9db262c4a484fc353f2e98740c56a32bb58cfeacc9",
+    "contracts\\C0277.md": "12e5b0880d8b4b4c01bf8a7ac56b5e6edf6d8ecbd5d65980cee7d8cf1e2493bc",
+    "contracts\\C0278.md": "d5e59e8f98c09dc518dd2ea6819bfeee1ab70a02daa8dadc0f4e3b4dc63b4a53",
+    "contracts\\C0279.md": "fa788eda260ab451f85478f5b28956d800cec31a211de1f5d133136821f079cc",
+    "contracts\\C0280.md": "3895aed1439d66f313fe22a267144d7633949c3bc3519f272d90cb2298a72488",
+    "contracts\\C0281.md": "a3e96f7d1e4f2e7b459b7ae875ec1312404b32e6a3172693829dc4ab755bd38e",
+    "contracts\\C0282.md": "08cd3be7f999535797df113a084f8dd7489e458d997959527e84ae0ab97a3cd4",
+    "contracts\\C0283.md": "eaa9cf0aa67eae5f93195ae4fb4104d82a6828915e58ce0cbb94a645f364066e",
+    "contracts\\C0284.md": "bb00cc6d95306d1e09549374dbb6f750cdc4c1fab1bbad46874aadd86d4476ee",
+    "contracts\\C0285.md": "a3d144f721484402747707c5b711839d2dbc28f5499a1ef614d0979ab7bf543c",
+    "contracts\\C0286.md": "aaca6c947d97efef54555eee179bb13032aa5ec6b07758690cc5b486bc06d40a",
+    "contracts\\C0287.md": "97043db189340376d8538e43a4dafae664ba1b18ad8259427699ea1b8a22ed9f",
+    "contracts\\C0288.md": "2a00499119af36982d750b1ebe0e4df06deed58242b369dcb2a788fe618e0052",
+    "contracts\\C0289.md": "4b17c25eff76550b767a38d1e374a354b9f687c6f02386182fc769b2cbfc8c02",
+    "contracts\\C0290.md": "5c7f497d51d849552c764b4e45fc88818b271872f297386b2ff50396eef184c1",
+    "contracts\\C0291.md": "f787a6e817637d285506bd3faa3459a725e044da9d25120744c33d009dd48dbf",
+    "contracts\\C0292.md": "a9a59ac15f11414f4e255e6bf0444527256946ad52ff7d2d1da76b82a5b4e759",
+    "contracts\\C0293.md": "c5b5ab9044c82e53d8e9cbeba0206c047e426d658307beef8da6c82c5a72278e",
+    "contracts\\C0294.md": "93f4b96b54d935b8ec32d83f69cb18096b2428ec64a3563a1ae4fa572e03ae97",
+    "contracts\\C0295.md": "33d4a9eaab997f9d074417813a26f34411e69f99737b5321178739fc58e42a9f",
+    "contracts\\C0296.md": "062f5b91aafbda2112ad9a5e287818de94d8e6657a986f6c6d12d0f7140a9110",
+    "contracts\\C0297.md": "7e0228a141f8136c7b040fd2e658ff787139eebde72114058aa0089aed298489",
+    "contracts\\C0298.md": "a55c7b5a464340ad91a975f0072521a8eb827919fbf66bf203499878c2e954aa",
+    "contracts\\C0299.md": "19b6cad60a5bf89cbdf305df22385c455047227315f7cd53eef0760f6437fa8d",
+    "contracts\\C0300.md": "1684a0b71afc0f979af72cd4df1d8ea4e202495aefc7fb6746fd7dba00d82828",
+    "contracts\\C0301.md": "d23ce65ad9c33274b3100be6d30eb11cdf352116d5c6c745b244d7bd577e4134",
+    "contracts\\C0302.md": "b9ebb1a08c1952d9b1173277fc4ddf789f442145265a8923d770ee688165dfeb",
+    "contracts\\C0303.md": "ee2714b89edb8f57dd99c884c399b8c5fe0bd383e57b31c82ccf292f11a5b5f5",
+    "contracts\\C0304.md": "146c719e1a891297307d7aa104eec30b21dff12413b76afb4d98207cc4a380da",
+    "contracts\\C0305.md": "4ced8d4bdbb243a64fc77c05732caa04898274e6be1b776800ab60b0c30a9e2a",
+    "contracts\\C0306.md": "553f0c64c310437a517426d3d9592722f98f2eac10855141be6bdc0f125d6545",
+    "contracts\\C0307.md": "9a61aa25f51d08fabbdcb1b9ff4777354cd848778cf501fc294f69b160d6469c",
+    "contracts\\C0308.md": "bb3d91a1f963b64dbb9952b01356328ade5a58cd54e7d9d5f3a827aa084fc164",
+    "contracts\\C0309.md": "75c7051783a1d432d10de63e926fbc46b0b266348c59b593334a6b7b306e6cb2",
+    "contracts\\C0310.md": "c8ae99ba9a4a6cf251373157445d6b046ab090555c64dac59e683fed8a231853",
+    "contracts\\C0311.md": "4881b3113bbe62a58d88c7b4260bbd6435a1b05b745899836d38b58b551cd8b4",
+    "contracts\\C0312.md": "a64bdbfeaf8ee7be1eca399b87266344e868affd32e59a32b14daa6e60a747d3",
+    "contracts\\C0313.md": "be2bb7474b10a84b4d3cb237fd02d6c7550aaf70d1b9b6e81a8d5067aff1150e",
+    "contracts\\C0314.md": "481ccd1d6189b0dfb0ec6e03f1097974a8c13f57ae707f967d4dfe3c89a12248",
+    "contracts\\C0315.md": "2f18cc9d2fbf09373d7a6279d3acd8fd19a30a00bde38792482c0be3b9bd18cc",
+    "contracts\\C0316.md": "d0fefde75301684629a0f2081305e8d500b74340f1db7dc1de4083cc38a3db43",
+    "contracts\\C0317.md": "595cf1826ba1e667c0553599adb082cdf4b9ff9cb1c39d2d5652595d469df4f4",
+    "contracts\\C0318.md": "053659d0781db9646b8a64cd5e4caf189864d2115dd028f2c1ca86194825c894",
+    "contracts\\C0319.md": "a21012425d6ad315124626db25c328b8a66222af92c47d479ba4dd4f987d26ab",
+    "contracts\\C0320.md": "ae05a6b7490d3d29335c0fe8b3e7f6811942a54a79752ba9a4dcccaea4b97e2f",
+    "contracts\\C0321.md": "51afd0ae9e27c39e85e6db3d65a95268d97cb341f285541cc082716d800d2890",
+    "contracts\\C0322.md": "b09b381e1d411703a41e0e6002f014baa6b62f6457883a656b817f0970365643",
+    "contracts\\C0323.md": "2bd924a5cd17f4cd2d9ab2763b0af4fffac4e0d96ffbb27d3926e15bea5e1703",
+    "contracts\\C0324.md": "24ac28fb01d50d59dc0ab1131ecd99588e371e12585a14be7557b723ed053003",
+    "contracts\\C0325.md": "8c87de2fe82edd763ee6a1c800bfb8de2cc5fac480105ba19581d361b066fbd9",
+    "contracts\\C0326.md": "3603cc3bc579d58ae224d0df7706a2c7807fb653302dd49267cfd4b5bd607411",
+    "contracts\\C0327.md": "d7d7c9704e344f0cb3bee2304ae6ea8f4ffd421f70f6226f0c1a78959f3eacbb",
+    "contracts\\C0328.md": "24e9b7847d1f9b122d109b2014e35f26ddfa2dbc2a07b238cb8551d4cc2c6668",
+    "contracts\\C0329.md": "d3790e36de720378cf17e42b8568bacc9acf9425585a49c33c784ccf0caa7e57",
+    "contracts\\C0330.md": "799137f196fa39c2833d21e793f602799e66ea3ed93a8794e8567f0cb64a2404",
+    "contracts\\C0331.md": "08c84249386055ed7606da00b0a3ae5f0795dc070f7150f8a0b5f51d4d4dadf0",
+    "contracts\\C0332.md": "b7528c63701a999bb0b209e795b862d85a4e18babb7c1157a129689a3e9cc293",
+    "contracts\\C0333.md": "6f18fcbf013eb44b8fb1d4ee825fe6395f532a63d840f7fc0177b2c04d21a31b",
+    "contracts\\C0334.md": "f6c4ab3f6eb529b0d9e62278669b2466364441973255421f840dfb103dca40dc",
+    "contracts\\C0335.md": "deeeb30b0e169b2a87ebb75f6cf3e9f3cbf6178011e0d76713d73d4dc9c0741a",
+    "contracts\\C0336.md": "b5e5aea1d69878a64f62d2c887fff9aa6e165a8e49f8d561d0050f9667cc57b3",
+    "contracts\\C0337.md": "ce8fd0d7c6811fa9bec879ba960263ae25ccfbf5c617c0d8ea72a5832787f2dc",
+    "contracts\\C0338.md": "e03b3e624aeb148c0ad5a1768ea24351521cb559692dd59f60297ec764dfe00e",
+    "contracts\\C0339.md": "25c81a410420940c9f50d9e6d1cf4899bfe21e8149250e1cc7de8197e118027f",
+    "contracts\\C0340.md": "bc0134212511e8b50c6d6c78c64fe8f6b7eb4f61301bcfea9253b73eaae75a4a",
+    "contracts\\C0341.md": "05eec4539dfee35e3dc95bd45c5c2f71a367366b53e2de0aef096d17005b9340",
+    "contracts\\C0342.md": "0e21810db22a3dc3f217f24956446d7ad7c6805a755feff47bc9aa212b1028fb",
+    "contracts\\C0343.md": "80f7a5d1552cdcca136da87f4d904a29eee0ef8518aa7b2fa02ef06cf5b80440",
+    "contracts\\C0344.md": "2f2adc4fce042f4326a80764ff4d76ac98322f9f46c3dc1cf439c08f4bcd0e1c",
+    "contracts\\C0345.md": "c870cadf520a93801f098bb1c430590b4c1cf8b941a78f11a99c25bff41b2820",
+    "contracts\\C0346.md": "62c62dbdd984d79d031e2f66bc9650c12ac88b07263c7d4481bd6c30577b7c21",
+    "contracts\\C0347.md": "1b421b01321b58452716ae1620c6d2aededaf59d2fca665d78989e4fbb02763d",
+    "contracts\\C0348.md": "d68be1d01f9a207c02edd2c248a11e93987b7939911ed37a29016a36b4855f2a",
+    "contracts\\C0349.md": "e1cf158454bfa8b85929bbd1090376d16272c56ae99a5b976ea8fc97a02b28c7",
+    "contracts\\C0350.md": "f20814038bd86e82c45c76042b89e7715104ca31a0c6bd67f73553f2ea022927",
+    "contracts\\C0351.md": "e75d04e5b5163b7f9c632f20665eee190c3830822aaa7798d90110a8db00d0b1",
+    "contracts\\C0352.md": "365b6c2cccbf07cea2e6a7a0baf814cd2b0ea1f616941c37006881ab6ca199e9",
+    "contracts\\C0353.md": "fc92e9f5d7ed37c85e83dc0936f9b15454cefeaa4132abdaab8e5df840abb44e",
+    "contracts\\C0354.md": "ba87d4212aa9d70e237a79bdeda4e68e6195cf416bb07b88400b50f04a9fede1",
+    "contracts\\C0355.md": "2d7c433d7bbd55a8bea2176a7a951f84152883769293e60781116330385789be",
+    "contracts\\C0356.md": "49ca8731a3a5ae352d02c18325e60a1c09cdc83fafc3833ae88415c84a9fe1b6",
+    "contracts\\C0357.md": "407da02bff699f896c063d4f6ca790c477aa989178a14914cf07dee5230c4cac",
+    "contracts\\C0358.md": "fc4a7dda37b000fdc374dd5a0f95d5824c83cf121aa26f734f8a4069d4bcbf79",
+    "contracts\\C0359.md": "60013cf1540f24f5929a50aeee53645c0cf2edd66d55f8eb467ba3bae1e0d0c7",
+    "contracts\\C0360.md": "78a5ee42444670191d9a11fa2f521717048569c1a648e7293c2e6fa6d68cafb1",
+    "contracts\\C0361.md": "c7a939be023cecc9f59e1b1d49422bf0134574843326e0c63e3954e303fd630a",
+    "contracts\\C0362.md": "72b04c04890d26905c6c930c0286cf5c09de035f341295aa2b2bdb65f7bb1349",
+    "contracts\\C0363.md": "bcbb24c558f45809e1a2b8dbae1ab2561ac811fe97614cdbd700ff721db91c9b",
+    "contracts\\C0364.md": "0a28cc2645a62aee7794ec8fcd03c2d81be81898361d5b3f72196a3545fe5330",
+    "contracts\\C0365.md": "c018abe67fb1ce4925779a23aedd208ba821409277bfd9845ade3b080c2e52f0",
+    "contracts\\C0366.md": "59c2f90a58097d3d5ed196012eff3cfa6e10046067f7a48ab968b1a25959e19a",
+    "contracts\\C0367.md": "5dbe364db7c059b1e119fa8c78afce033b3dd70fb91e93af5f7212a4b169acf0",
+    "contracts\\C0368.md": "d9ee981fe7984c26662718c1da685f6393828fc1a12ce26ff67f22184fbb722c",
+    "contracts\\C0369.md": "affa88952f44b1d022c3b8308d932a16c52941cded11e59b56c626c4261fb6e2",
+    "contracts\\C0370.md": "3cb58c4f4cd7e6ec5b9f146d61c18e9fca7dea97d23442b2711f86886cb94b74",
+    "contracts\\C0371.md": "2bf142941bdf2fc68c33c6c638845d804f80f6c7b4cc4aac3f710a6d346b6e4a",
+    "contracts\\C0372.md": "681005c7fbc89ee9041edd2a8e5f17b5306e7973ecafe0d39f3c1a236ebc494b",
+    "contracts\\C0373.md": "721d8b432e00f16ac7f4e59f02955d40c08ce4948e9c3fb235b497a7c8a7d12c",
+    "contracts\\C0374.md": "40f2c8493dd03a7c5df427208af410d32bdf170e048e399202fc57f0f74ec98a",
+    "contracts\\C0375.md": "663dd8965b594db27ad90514cb4914d5d7640e575e8673f54d82a84fc71aa61b",
+    "contracts\\C0376.md": "9eb6c8315c15cb5aae2bb29bb08b0eed89924f4809b4be214f3ca1c77b59c862",
+    "contracts\\C0377.md": "c08f9ed9a22210a9fbca16dbf283f1bb341a3f4c740207191edc1c94d33c03c3",
+    "contracts\\C0378.md": "203171b8db2872c8a5203096fb8c56a55c8c6f407b47fddbcfe7bce8718cad54",
+    "contracts\\C0379.md": "d9eccc8f76329cae2353e22df400bcc8bf52f14f1e0cd3a85ec75fa08e711d27",
+    "contracts\\C0380.md": "e1ff96f91e1866b2f371cf953ee3f708ac1c8cb1bc3aacee5e805ddaa60c1d8e",
+    "contracts\\C0381.md": "232debc6935b74a59d604f173d4cf4c7900574e00a0ca5f32168551d8bf0fd40",
+    "contracts\\C0382.md": "5c2ce43c050d5661c7d7a1a6d8a60e64c7cb4f63a8de02e38734a9668919693f",
+    "contracts\\C0383.md": "f6548469480b9ad6410ab594d92ebceb6a5d991d6c4b2127b94f304525d196e1",
+    "contracts\\C0384.md": "431f95071c9ab1af717ad729e50803d0593ad63083eddac5771ca19bab0fb21b",
+    "contracts\\C0385.md": "8047d382cdf76b94edb3c6f5c845c9e7fe7efb76a9a4e593f56c3f18f596bde5",
+    "contracts\\C0386.md": "2e0ce18f70acc5435bb11d61018cfcbc1cb30b7e7663479a83e726a62bafb28c",
+    "contracts\\C0387.md": "00665676317f4bfbd67d920008c7bd6df072aa4145204c7b173ec4c4b7be7145",
+    "contracts\\C0388.md": "a4096fec633d9ae218342d3053d4a60ae35ea7c9bb29e47a7d24a45c7da60048",
+    "contracts\\C0389.md": "cd13d5fea1d462ec0b54dc277965e75181f139b976a211cd1cf4a51dadc6bc81",
+    "contracts\\C0390.md": "ee45089728998c1085eecdb6fa519edd3882e3d2e7bbb2263de73da1c2ef7469",
+    "contracts\\C0391.md": "2296fbcb53371c56fc900281704dab38c93e4375e5990fc1187c47be81149e00",
+    "contracts\\C0392.md": "545dc6ea89373159af227fee93161dc80c4daeafde017bc47135fb614728d2ca",
+    "contracts\\C0393.md": "0064ce0c523bc13afbdf5cb5930762083c467b84f673e2477cf26ca7cad42150",
+    "contracts\\C0394.md": "c6e1ca6bd13e3cd8aecb5760de592157d17093acb6ba98a117636aa68ad43774",
+    "contracts\\C0395.md": "62a08d0a0bbce968e7701dc48c94b567b471f92a2f8c78c005bb0a16d66eeb36",
+    "contracts\\C0396.md": "f33f459af5bd46f29e91ad6e0d3fbafeefc6c6b6a1723de9edba0ff41d0b7b77",
+    "contracts\\C0397.md": "48f65995f7909bc7d0a05a7af8deb186fbba1f85c5c997fe8b6f03bd61a14a9d",
+    "contracts\\C0398.md": "8b7dea2f03f585959ce9d0c78065d3317919c0cc16e34242b35283a0079f5b63",
+    "contracts\\C0399.md": "0a7a15332edf164ce3d47a3f53cbd19eef4a5345e1131712d4437231b65ddcf3",
+    "contracts\\C0400.md": "d7825f5c5bb10a8168ce13e94d7cb30c14c6f01f40596bc78d0f4ccc9af97a08",
+    "contracts\\C0401.md": "d74df1b7e754141f9426379f8b4ad0dc9e7d8f653dc88e512d6736602554e88b",
+    "contracts\\C0402.md": "e12e180d6d7fa00957d339616270e4aa1441f9c3fc8ad714c82194a030271ad4",
+    "contracts\\C0403.md": "7d65bdf8cc1cb72907378f46e4b74767b3fc44cf639b76aa80b05b9aacb20739",
+    "contracts\\C0404.md": "3db4ce15bde3e1bdb9b03da8b5701ca792f40cf78200a67f1a123793c8d1af1d",
+    "contracts\\C0405.md": "3f72bb9641083c10f4c068fab50fb90f683afff474c07aff2cd03cd1b499c3ff",
+    "contracts\\C0406.md": "e2fdad08728ef3898cfa9cb96141f7a5823d1a1a217a7fc50839a5f7c6b76566",
+    "contracts\\C0407.md": "d3a92d72f6e319e988603b3a99558a80ad85b8ffe11f05df19b0700982289555",
+    "contracts\\C0408.md": "7d28d7a19b724355908f4720bedfbda350fe92363ecaf7cfe8cd6e6acf5946e0",
+    "contracts\\C0409.md": "326341b0ba2dacbff022679b620e72ca2e9f8303b7e5b743d3092c22fb27b6a2",
+    "contracts\\C0410.md": "4c96b067d26d754b9a87f43b15b0ed02f4cad2f2635e4dba34503ce91ba44d38",
+    "contracts\\C0411.md": "83b2b54fcc1380db2d443da938a921bf1a4808c67cb82c6d69242b1844b4172c",
+    "contracts\\C0412.md": "d840e4125ce6431501a62bae8375c1b5a2bb2c717301621e076c111729c082c9",
+    "contracts\\C0413.md": "ee758cdbc6a376b0c7b12ba9e270cf3a26eb2378523dd366ba4ad787b8d37fae",
+    "contracts\\C0414.md": "7f2aaa11f4a2d4fbe72b9e4f790cfd51b965833c413d900e276a9ac1872c1cac",
+    "contracts\\C0415.md": "3f3af3fe62037c6128bf0aed8bf4a34aa53d9a1bc7a33257ae66402b13731275",
+    "contracts\\C0416.md": "bf46da0c224c2d8ce13918b692397cbe21fcd6a1579c097e67a163deae64b998",
+    "contracts\\C0417.md": "95e831ba1f1dc1523b8c4fed8439cde53e71c1759ef971e2ba9a4fddfe35630c",
+    "contracts\\C0418.md": "f05503a9597100b80083cf05f0c14827e48d28c77353424e9a75ab25390ba2f3",
+    "contracts\\C0419.md": "f56d70d278279516113e437a77189e0708aa67774dabb518d311cc9e356f3cb6",
+    "contracts\\C0420.md": "facee8f40b480b5cbb067e40b387b73f03a64f8f59cdaf6267e9f250b06f875a",
+    "contracts\\C0421.md": "5a9d7fc0a708558cb47640c890fd6e7d037c04876c59c0646239afea7bdde95c",
+    "contracts\\C0422.md": "71a6c6442d61f78d30ab903f7524166c4575acf64c879b82ee9886d861833936",
+    "contracts\\C0423.md": "fb994ae676b7c11f3fb9322ba2ec70bdb5849829f1cbb3c558a215b4e0c3284a",
+    "contracts\\C0424.md": "e2407cd097b03aa1a0d391e2d79b9d43d41c7050dc397736a378b4101c2c01fe",
+    "contracts\\C0425.md": "0ed9c3fff4aa9b276545ac141ead28b7144bcae01caa54c07224f04fddebff54",
+    "contracts\\C0426.md": "adea46c8ff234b92a57c9afe6bffaae7abf24d91fc314b83187a05da2994321e",
+    "contracts\\C0427.md": "3ead1afd189a67eaf92d2c491f364befe771a2c62136ccb1ebf50add1f23a595",
+    "contracts\\C0428.md": "e174e94dfc294f491f4dec5ca7a0fee224bf5eff8f754b8655c80d5f662134ae",
+    "contracts\\C0429.md": "e228ee9ebfb1010dfba5f35e6d94d2289502d9f6a607d538bfb1218f8296fb07",
+    "contracts\\C0430.md": "c5016f9212820f0b29322fed4b8aabdfcd14cafb1ef4263fc9fbe064f390e6cc",
+    "contracts\\C0431.md": "0195543664499556e39ba1e0b98299f85e18b3aa65cb5ed1ab63ea129964d687",
+    "contracts\\C0432.md": "d825d0732dd87c21bc1abdd62edbde76c206d5497f92b6589ba5150f4c14d2e4",
+    "contracts\\C0433.md": "c9ef2333cc053c878f75fdef6bef9931a403cf7577ad52bb54a80238417cc22a",
+    "contracts\\C0434.md": "5ced5748f37b3ba82c441a99ac1bf788427b97e932c47ccfdf7aed0c42620eba",
+    "contracts\\C0435.md": "e9593652f19eaef39d6d655c76f8796795056e4f762d6eaa47bb72537793861d",
+    "contracts\\C0436.md": "814a3f6b355801cc376d0c12408171b48d176cad1bc5951c364d098d63fadf4b",
+    "contracts\\C0437.md": "2cb19a28602b673ec89e858d9433c4c73b5941fc57baa69505214b099e483b81",
+    "contracts\\C0438.md": "33afac135d8906bf3d6b909cb1c71b67726413a2a2c99a71b48236423571115d",
+    "contracts\\C0439.md": "067577ce9cd89573b3acbaac64963bc6ad06acac5c0aac35a5c603ca963c7dba",
+    "contracts\\C0440.md": "23043ac46d1f28c509cf2df543e8b9a0730d5507538bade0a1c877ac58e5b67b",
+    "contracts\\C0441.md": "15bdaf758294ae3e487e6909a30c6d5cd0802db874925014b616094ae94b990f",
+    "contracts\\C0442.md": "e32de05b600227c221db810d9152b23c6dcd2cceff34c14ec74262f0ba118740",
+    "contracts\\C0443.md": "ebcc4b2b2da0fc1f3c49c6c84f3fa2b26357ae204c97c557a349ebfdfa287f25",
+    "contracts\\C0444.md": "17d2ad18ba0a6f05fcbbbce89f5b91abf0ab92b57836f0af3fb770475b5ae918",
+    "contracts\\C0445.md": "981f93359dc9d3d5572249cb8983312b3c48dc8cb91d69a6d50e8e0f447e218c",
+    "contracts\\C0446.md": "2577f57e1af89205e3e4fa9095ce5c6743931b7747cfbf0e1364ffcfee42d144",
+    "contracts\\C0447.md": "baae30ae7c1a185483aa6196b84d6e4d24ffd9aa3cef10f7cb3756d3e28c2b42",
+    "contracts\\C0448.md": "1208766d9a1fe35da19654a049b09806d37a87b5acc0a291443254d5f9ab19d3",
+    "contracts\\C0449.md": "620735784451556862687f67ded4281a14f2ca9e749fa9c558b50356ea5dd7f2",
+    "contracts\\C0450.md": "189cbe1db1cf1398face2c60fd1d9c6830fe2e971d0e1cea8ca7dbcddd1d20bf",
+    "contracts\\C0451.md": "8329f2c2f2bc4123751416987031bd637bd397ebc715ddc5edf8121a81eb7d89",
+    "contracts\\C0452.md": "52237e798fa52e2937d97807ff0d83c452bd8d8e0fc465caa27c8186d15fb32b",
+    "contracts\\C0453.md": "e487c2569e3636bca9857dde8705e89c422251de57073bf20a1b83a3ad10cb22",
+    "contracts\\C0454.md": "014f5a651c3000e4659ce0b62f70d3fc8fcd1f3a0e5615604dcda3780fe5c9ca",
+    "contracts\\C0455.md": "024c47f522fa3dc8c423e31d751dd4a4d47c101dc555b3e1801e7fc42fa53ff0",
+    "contracts\\C0456.md": "12c2c207590885b0d3cece6321bc921333c736f6943ee1c69096f86b99f8405b",
+    "contracts\\C0457.md": "274c88d6e33a7bfa89a11a0cbeb7c264d1207c8114b6b0c4d7f7c4c860ec7d2b",
+    "contracts\\C0458.md": "2eedbbcbc0465484b2d8818c4bc71e22eac9206d4e9aecf4d06e1ace1788185a",
+    "contracts\\C0459.md": "bc7125831989e46ea2e2f17f5c527614c2ee7e6f9667448a8f9a1dc106d2cdb3",
+    "contracts\\C0460.md": "c4909dfa6ce984d4a85e430038076432c90e2712ba80c535ef282992f9fb995e",
+    "contracts\\C0461.md": "bc26393908b7558a87899bafe8cbcdfd1747592618c5e39160f043c7a3c8375a",
+    "contracts\\C0462.md": "9b7746aca0a33a934c06b9eaf9b708577428e9aa7f58ba28475625375cfbe7c5",
+    "contracts\\C0463.md": "cceb3bcaa450acdd2e703610b63a0216c5dc9f49e16c7563b4d263ecdbad6913",
+    "contracts\\C0464.md": "20524c0ee6e51c60a49d350880b9283a4e4b201355c0483ead6a63b07d655037",
+    "contracts\\C0465.md": "4f3e8d3e8ada4a6d07940ace35b8105336594c803d008b153c4cf1c2e61bec99",
+    "contracts\\C0466.md": "3f6c06254859f48f0ac5f66dfc8600ca94ff3fa67f854dd915928ad0f5537c9a",
+    "contracts\\C0467.md": "8ffdb033a44af752fe503b85e1913eccb72e59eb77d55ef1b758cb5aa905470c",
+    "contracts\\C0468.md": "78ed1c6dcecc703e150a6bfc434b20e1baf5c8a112d4f8626a0eddbbb3a44bb7",
+    "contracts\\C0469.md": "ffeeff5aa48b1714fe37097ab8c161e69f1bdb11e54311739727d451e39c443e",
+    "contracts\\C0470.md": "7dd4691c0e45ce666bd8e1e43d0e89da28f893d5c33df30360dbf322e7139a8e",
+    "contracts\\C0471.md": "d964544cf893c632b36757ba2e9a90e30e8a74b968619f00e3cfa003778b880d",
+    "contracts\\C0472.md": "310d3d2a6f7078bd69727db1c9f2fe2af4a5a93244f3500ac6af36dcaec77b86",
+    "contracts\\C0473.md": "5cf15a2cecf823fc50dff6ce4ec12d1eb4b5261ba58a820fcf61e8abc205d7a3",
+    "contracts\\C0474.md": "962c890408e5f2481d8ed3fd4b9aebacabfd41fe077f867232008b1902b2f327",
+    "contracts\\C0475.md": "ec3351d5bdc0d09fb4570d9dd224a1db2dd2d5576c3d5c2981966da076089ab7",
+    "contracts\\C0476.md": "caeb295c1fb0cb11b7124cb014c2323458bb82ac25fd04bc7edab2f00e43e461",
+    "contracts\\C0477.md": "93a5d8d5960bd8804b5ddf69a7bfa8792358744a17b1993d18d27634d2912ec3",
+    "contracts\\C0478.md": "f56555146c33352d1ec49b4aa7e7c6146ecfc717a687fb6436bb9677c2359a4c",
+    "contracts\\C0479.md": "9b261e82172396053f57c67e8509cebe5807a79e9eae4cf8187468fd85820873",
+    "contracts\\C0480.md": "1841f8fb9983267ec50b48fea506b9b09b27397cbf1aab2046eebac8262029a7",
+    "contracts\\C0481.md": "74a2cbd35e3278e8da8344ac19897e992b86a2310a42972c36a5f6a0f7bc5c27",
+    "contracts\\C0482.md": "f52a83ca1b4d98a570317c55e5be7af979c21165ce0136fb6426a4bec839614f",
+    "contracts\\C0483.md": "902c5715a4d75eace8546fed4829b7ec76dc157554e4267f3dd0dd97298ccf29",
+    "contracts\\C0484.md": "12743a3751cafd27f2ff175bd5c80cf1cb036f1a64c3c337f5cfd976e9665a24",
+    "contracts\\C0485.md": "252a19a1bd2484379b26e392c9560de664c28a8d9f57d21870b1e0ebea6804e0",
+    "contracts\\C0486.md": "a1934e0d5506cf1f0a5f65e86943b8e4a83605223cb14d6e76384a03146b88bf",
+    "contracts\\C0487.md": "e33c4b4311ea6738cbd0aa6395225e140014ab81a4d10df72fe43b58e9a9416c",
+    "contracts\\C0488.md": "b0f722d1239e1f3da6b541f219b1d9d99881967b060a0a9a2e0ff0bfb8078e9a",
+    "contracts\\C0489.md": "5eba80b0839ba264d2177ceb8d508e8bf412b89981e30dc35c7218ed45f528c2",
+    "contracts\\C0490.md": "146a2a9586f1294aa73a7c6c7d08b0914eb24372f87a262e385d95c80f476a6c",
+    "contracts\\C0491.md": "a9e3f43e2d7065657ef904d7b55b183a3123b8c7e661e09e9a6c33b3a7e0ef43",
+    "contracts\\C0492.md": "6fc66f8d9c5b36c0d832185692f4476f351c7fde7bdeaeb841f03d717b6da10d",
+    "contracts\\C0493.md": "dc41583a23f26ac3296b9bb9d8f7c3f1c59571e9aa9b4f6e3ad1fa2dd4b6d09d",
+    "contracts\\C0494.md": "acc0cf4fe2a8515eafaf5c0e78acf2536f54d025235498b02162a36b542fb2a8",
+    "contracts\\C0495.md": "c6d4c1bc6b88316376d32d95691f4fa499900d48ca58c7f9654777b98877ac29",
+    "contracts\\C0496.md": "1d05a4b49d4e9ecab828b90c226971a316e0ac2b67e45c839e37530675213fcf",
+    "contracts\\C0497.md": "c47260535334ff57242db4f486fce083469222a905932ce7d8e1bd2fb94791cf",
+    "contracts\\C0498.md": "ae8ac5b688cae79e40cc05ac2ee9bb32b60c5e0300c181862cc95b78f409d615",
+    "contracts\\C0499.md": "504c3eb3047043f255988b8c3e8696ebf8bbf241d6d20a3cdd0c7fb19a9a91ca",
+    "contracts\\C0500.md": "9cd5278a08a309dc4c7dc64c8f2c53d8f6f9a53c5d0374857b6dfecd8f0d9f6e",
+    "contracts\\C0501.md": "9d478dad72456e72b028c55ef8634757c3efff6e8f6b32b8aadffc642ba26135",
+    "contracts\\C0502.md": "503636e3dc0ade4623bb3e96814799d9d9f9fbf9a172832e3d4b4705b8285416",
+    "contracts\\C0503.md": "eec6aedf30d3015946c5ae01ce5408c22e41579d82170ea46b795dcd88d53e40",
+    "contracts\\C0504.md": "6763640734f05f7c2c56690bae43d77472ab716a70835c23e484bf5e264f249d",
+    "contracts\\C0505.md": "59ba1ea63e2a76391e227224801f00eba2aaa413da47c38e812eb60fddc34f03",
+    "contracts\\C0506.md": "9c7be88ecc9a8f71741e63891984457725744de4f17512c4a45dd9b6aeb8766c",
+    "contracts\\C0507.md": "38e34b2752d2bee194e328c63987cf22b931afb5d3dfb5c7f762e194fc8a57b0",
+    "contracts\\C0508.md": "2b7ad0c19252b0f600ac163eae48c332970f34dca31588d30cff6e971a5e8d9a",
+    "contracts\\C0509.md": "411e734230275311276c6de779b9fa2a4f86678058b008b11f2d7d409d381e26",
+    "contracts\\C0510.md": "cc13585a409af50fc1483ac2e6f07855dd1c12453a6f0948f1f6d9ee47fc7a19",
+    "contracts\\C0511.md": "03c3590c2535b4946a54f684c4fa257482d82b5d52b6ebbfdf8d88ad691948ae",
+    "contracts\\C0512.md": "37c5273ba4476b31c45f3025c36690265c0ccc0465382e5919d6ecb578046f10",
+    "contracts\\C0513.md": "6157b4a2301f68bfcf49f23c283aa609da08bf8014404a5b3031add596a5cfd0",
+    "contracts\\C0514.md": "9108e596c628da03a2baa49b33d74a38ce8e81fd2ae91e2573def9c6d2501e7c",
+    "contracts\\C0515.md": "e518c452f881b28b5658588356ae3821cc7b1e72652b502f4fb5ec9430a75b30",
+    "contracts\\C0516.md": "0c5dd7006fa4c4d934600b637ee27e743ab3c6722a2c489104712a5499516512",
+    "contracts\\C0517.md": "43f05647103e9d7c39a50ca7a5e50cde6612004c3cc811815a920f829576abec",
+    "contracts\\C0518.md": "ff04d1ce4ec9fb313be5d463ce9757d56c4cbb390a7e9343d8bc4fd9104ba919",
+    "contracts\\C0519.md": "ccb8e93868b3420e32405f28054342464982feae5445061cf7181f44c58b6ed5",
+    "contracts\\C0520.md": "a24d8d126383d24823ba3ea6f04ae9a1e6aba08d96db61d9fb436a9112c96c16",
+    "contracts\\C0521.md": "5e668ed42e4996fb28c513bcd75287cb68b5f3a3c973308e7fa56e96c6aff7f4",
+    "contracts\\C0522.md": "38f5e1d199e83a2145aca494e954e8885d248479e825fdb77567d71e4658c067",
+    "contracts\\C0523.md": "d21156bf628bd656c4ba55378039d460c6695baf073a5917171b174c45cdaab2",
+    "contracts\\C0524.md": "cbd33c12a4b203dbfa0f0d20340a93c95d6ac61ddf2f8c84fbcf667999395153",
+    "contracts\\C0525.md": "f08dfb65753b3eb053bcfd2fb3a6c4079f15671df352d47250a9f414ce2f041a",
+    "contracts\\C0526.md": "4616561f1624cd44ca998af9e048699e8a17c8fb33ffc0c2c6f524fa6da6f90a",
+    "contracts\\C0527.md": "bdde3243188fb9239c8748b335deb7472bfacd35cbabd37ef28ff8632942bb72",
+    "contracts\\C0528.md": "6f9ead447d1fd6652834a1b0dc6476cd9b579b878736b16e202c353bf09aff65",
+    "contracts\\C0529.md": "6b51e89aa74526324e368abf0f991517a8c9ea3c03d3e118fbc7dca633ee50e5",
+    "contracts\\C0530.md": "7bf055960033640cd5d938de8a01eabaa350c79e186d7b4d59e7d09ad4b91585",
+    "contracts\\C0531.md": "11b3306c3a464b1163675edd3aef32d125270e59528e3c9d449a9e14df9e66b9",
+    "contracts\\C0532.md": "ab5c6b6e402e8f7f33ba6fa6631dba0d823f3e934acf712af9bc21068ae7461e",
+    "contracts\\C0533.md": "d5f4c4f8754e44b6d61f242e7cfac48edc316199e285b2ad44abd65a8d67fc1f",
+    "contracts\\C0534.md": "e9320c31fc6087bed077f9c97ebca8aa328e3c43f0b94bbc94e9d7cedac79acb",
+    "contracts\\C0535.md": "3837da84cef24872c2654cf31a6077b0df792c9225361bbb9fadaadb49ab8920",
+    "contracts\\C0536.md": "772ba53bbe19647499749d1dcc7d689e05881045ef2acf4ed238c59a3d8507e5",
+    "contracts\\C0537.md": "dc23bf508e0be421d66f1883d48556e0458781bd4bb03abe8428c5d583aab578",
+    "contracts\\C0538.md": "0d315a2585d78c856a749d1eecbe2f051b64f6f4c1037c178e68f33296d2bd16",
+    "contracts\\C0539.md": "515274f1969edc53b8074cb331f7aa3b8a53bae1643092272b5c929456f4f928",
+    "contracts\\C0540.md": "f05714c97f3c4c264d5bc7586532ee23796f16b4e3b64b0b12828b15b5344388",
+    "contracts\\C0541.md": "5d187bdd0c9dc917992f1f69df6f365cbb9ec9f22219a6d7f37e8d896430979d",
+    "contracts\\C0542.md": "4c13e04a20a2269d8a09674f499a4a2b76b330f472ea7a40855a19022dccc542",
+    "contracts\\C0543.md": "bc6c25b5c43a05f3a60898a01c7623d5eecc0c9bf72fdaa08330c06a9abb4214",
+    "contracts\\C0544.md": "ef67e5ca953870313c59117699d2d2f213f9e8b1e52e48ca20f707c3e5bd00a0",
+    "contracts\\C0545.md": "5cb2f8684c3e0fe82f09c4e235534fc4f101e6b14f509af835dd541c481f4f1e",
+    "contracts\\C0546.md": "db1ad8a41fba13b354d404d8b52ed6349766b6a07b97b7739ddd782c74c4f2c2",
+    "contracts\\C0547.md": "13bea2a39bde4a4d3facdf296aab2f0d442eb3179236aa651c9d8f6f769f3875",
+    "contracts\\C0548.md": "839378388dd4d25cee3551230de7fcc465fcb5f09ff742a989c39098b4d1e3bc",
+    "contracts\\C0549.md": "c0dd149e01b4f5c809aeeb54caac0a9bad94a0f8f100bc731db7e2ee278a6dc0",
+    "contracts\\C0550.md": "f3cebf12c5cb27a545427734cb4f0cca6778997e0542e47adf859230334baac3",
+    "contracts\\C0551.md": "10a567cd5d4f1cbc71f6e9e80c44a5d57481f0e2ca86cdb9d17240a9e6d73d4d",
+    "contracts\\C0552.md": "93d5f7ff17b46b166019303a88f12e6dd476a2b325561bf2abff5ed78ca6ab26",
+    "contracts\\C0553.md": "d26812fdb5a985cb4ccadcd05fcdd4a053ec3d9d7ed5f0ba431de725f446ba59",
+    "contracts\\C0554.md": "d128be942078345e1cbbe162f6530773f93b943625c28c20dcbaa7f8aae4e886",
+    "contracts\\C0555.md": "57c7dd15661e019c92a4d562ca9d7bab875d3f0d6828ce3dd804ab0975716076",
+    "contracts\\C0556.md": "8402a89888444f861cdfd5fb3d4d8a229c06f084672a9c78815649222472f7c4",
+    "contracts\\C0557.md": "9b7720ae5edc481f05b3e4d490300f9d623899622eb94c39d2992996f5293bd4",
+    "contracts\\C0558.md": "e372d8784ae5501200d92f8a6f7650f103e94168e72c50f4bbfd4bbc276d53d4",
+    "contracts\\C0559.md": "3571ded6b3835e45295b3878b59fd1104cec0b7063fed706f8447c36246e9dd8",
+    "contracts\\C0560.md": "fb892490a021e4fa18ce83cad3bdb783760b1f77a01052303a8427fb34e0489b",
+    "contracts\\C0561.md": "a358859e986eaa5859fc4b6f25aa848c92b01544d8faaa86c5b2993f062c431b",
+    "contracts\\C0562.md": "e579808c1495d08ab2ec6fec13f28c0b6ca3127590533f690628a2cf57b95dc3",
+    "contracts\\C0563.md": "c2d5deda8c391b7453854bf052c27158b6f1e29e852bf7423cc096044347a4a7",
+    "contracts\\C0564.md": "6dae16859d2a2bcbe42b806405c7d0eaee8cebb1d11e07aac283d574a428d090",
+    "contracts\\C0565.md": "456a42e6b9f205015b5678e4b4cbb086a59cf0d199c942a189976a2138c9ac8f",
+    "contracts\\C0566.md": "1b42bf072c53b410d448c7d9747f76b65d1fed5264f26531dd39448d4870c439",
+    "contracts\\C0567.md": "213fbefa9a28114bdea4d4caf532ba57e1e32e8ecb2810e5c2efbaf798b3e1f0",
+    "contracts\\C0568.md": "5667e7bc414dc85d3b566f708f6fd8a51d833637858a01b66d8dc5e1bd7e6584",
+    "contracts\\C0569.md": "1c44a1d7bc8aa19dbd88db5bed53653337a486907194544aff860267e23c76d7",
+    "contracts\\C0570.md": "18c6e310eb926adfe7791d32d41db72ea61fbc61cac0c6bf5db042c792a11b0d",
+    "contracts\\C0571.md": "629b1a55f8bae40bff53cfa354090e77542e6127672425fa0e360d66b08554f8",
+    "contracts\\C0572.md": "ddfa9a6618403632b4bf26915d06791ea26be031d7caff55d3ee6dbac4b9d76f",
+    "contracts\\C0573.md": "5af87499a75b049c948c086136ddd9b573dfb121eb9e401102ef774c9a966982",
+    "contracts\\C0574.md": "53c21d5166f2c5ef2f6d029521c4d664ad190e8c9db0ce0a52b70be29f2d3bc5",
+    "contracts\\C0575.md": "b83328fa2546f4609095fde4b728986790dc0804450c7afe4adf1d930e81de4a",
+    "contracts\\C0576.md": "a0c3d4adfad1a29d9750c90385462f0488c55d8a17a60b5fe6950011e4c5acdf",
+    "contracts\\C0577.md": "5d72ce09792511ad1f94590b2a6f934f60c872ead6780fc54b436dc55224ca64",
+    "contracts\\C0578.md": "49534e8ff9977f88786dae5f3b1a8666c4c75c5a62ff9f96c039bdbc35546f09",
+    "contracts\\C0579.md": "4756ba281cd7c3e16e327a8eacc690263159aca54708dcf391a3d07a253c83d2",
+    "contracts\\C0580.md": "3f5b65283bc859e2aa40f4ec50158cbb5293d9e3195ffc9e7868b96ce8606e42",
+    "contracts\\C0581.md": "1fbafc4cb8553f72deb440a5f29f762138d8dfd629897a6d77fd4e8bca3df9c2",
+    "contracts\\C0582.md": "17608c322817bccefd718d1e5dd38959117f897fa30cde40a9ddb49c11f24999",
+    "contracts\\C0583.md": "74049a46911d7cc1108da726c038bfced9cd9d5ba357eab9f320953715c5e3d2",
+    "contracts\\C0584.md": "18b9225f26561e467c623765afd08250fea8971f709796929ec9a1c0016ffcfa",
+    "contracts\\C0585.md": "313c26f272d4abd64c53756ef9cd2eca66fb83f3ab920c03e81d186e72b106af",
+    "contracts\\C0586.md": "417091543f06d191308b38b36ba5932c2b82eb4d2a7a42b09acea9200ea65b67",
+    "contracts\\C0587.md": "8c7e702e3f080b34bcda99ee019960ef08c490cd2452ba1df4d122b3843025c5",
+    "contracts\\C0588.md": "181517af901fe0f66b4d110ae5147a8566db5f08cd6b21dcc659bc727d92ff2f",
+    "contracts\\C0589.md": "cfe7dff158882273e83f2a910dee4e46687cfe6a106b34acc90c5ec0bbd988b1",
+    "contracts\\C0590.md": "60f5ab6ec9c6f3cc7a01cef061beb63a677df89e7ae63899b303466fad1846f9",
+    "contracts\\C0591.md": "0e0c89a4744e053094cbe298d93867b9d7e4525e7e3218ff1db22b7738da4179",
+    "contracts\\C0592.md": "f36b68c71fc4a2966f63c8f3523818f2585fab051a5e40bf563f0081bd6bd28d",
+    "contracts\\C0593.md": "2d7b503d4f02d925922d1acf9d2c857a8d2e7fad432c0a97256335e81786b3a6",
+    "contracts\\C0594.md": "1eef5bba7204219534eacdd5ba3d38f01c93055f6e30b949562d0791b897a412",
+    "contracts\\C0595.md": "731fc790d95e6ba8a9ebf864c238b55bebb74f8d319f0ae50acd5f3cae8e73a7",
+    "contracts\\C0596.md": "ab66cdc8502c115c4fb4f56b7039ba3f92e6574f082efffa817d483a18a93594",
+    "contracts\\C0597.md": "675495a7c5d3305c6009b30363463c3d298315fd025085d2fae1512fac162633",
+    "contracts\\C0598.md": "8ba29d3434b70f0ceceb6d4a88994738bb66858b9b96bcce04e9104fbcc8a5e2",
+    "contracts\\C0599.md": "b2385000a4560c2ef9834130479d066054524d355d5de5363ff8cde5bea73d05",
+    "contracts\\C0600.md": "bc78600f214942e5ff4b01ad1d869be8f4958d84c52917b3737c4762957722c2",
+    "contracts.csv": "383124f7566b56e7a6816649b74b85a196b1c603a090e1df6e1506a5c52c1ad5",
+    "costs.csv": "e9ff11c049bd9c8033ea1c92dfba5b45776802cee1f42ef734eb74343a0e04b7",
+    "events.csv": "9615f5d9ec5594ce8cc012b2959558a90e17a46ce0374d39e70b9bd129909fa1",
+    "meta.json": "42c1068c432ff0bf011d3ce1e0e812055e9b54404958609d921720aced372e3f",
+    "rights_queue.csv": "4b02e1e65dfb798f9297e3f7580bd0488eb17cb56b4117bdfa90a4bbdb42359f",
+    "territories.csv": "f43405c5ebbf38c67995f25c67a671f6c8cde2b7abb664368bd5abf36104f54b",
+    "title_contracts.csv": "f0388b5ef7fc5bf3f120a501069b78e3b55f290a3cdbc1e7a7ae782b033137d9",
+    "titles.csv": "7ed76712f1d738afc03d6894ad52a5b78ec62619339f58961fb85ad3097deb3d",
+    "topics.csv": "b58269e8fb9d5e7c4fafac483b1450a42c6cb9f3c03d8f0d97c3a5eb9c69d530",
+    "trends_weekly.csv": "5760d33460e0d32ccaaa46d7701a659041c97a958c2506ec084cb28a32a8496c",
+    "viewing_monthly.csv": "fae01b7a6313a8582551e84a206522e2d0e5988f66b2dec63acf533570c686be"
+  },
+  "quality": {
+    "unique_synopses": 4468,
+    "total_titles": 5000,
+    "unique_clause_texts": 66,
+    "total_clause_instances": 1794,
+    "catalogue_genre_mismatches_on_key_titles": 173,
+    "catalogue_genre_mismatches_all_titles": 500,
+    "human_review": "pending"
+  },
+  "limitations": [
+    "No human semantic review or independent legal truth verification",
+    "Numeric economics use evaluator-only structured title truth when available; not human-certified truth and never allowed in the System",
+    "No regeneration or different-seed reproducibility experiment in this read-only audit",
+    "No paid provider/model calls; existing offline System compatibility is reported separately"
+  ]
+}

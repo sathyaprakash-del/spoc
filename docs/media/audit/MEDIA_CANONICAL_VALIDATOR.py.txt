@@ -1,0 +1,130 @@
+"""Read-only verification against the newly supplied canonical Media schema.
+Run from repo root with .venv/Scripts/python.exe. Never regenerates data.
+"""
+from pathlib import Path
+from collections import Counter, defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+import csv, hashlib, json, math, re, sys
+
+sys.stdout.reconfigure(encoding="utf-8")
+R=Path.cwd(); D=R/'data/out'; checks=[]
+def load(name):
+    with (D/(name+'.csv')).open(encoding='utf-8',newline='') as f:
+        reader=csv.DictReader(f); rows=list(reader); return rows,reader.fieldnames
+def add(name,ok,detail):checks.append({'name':name,'status':'pass' if ok else 'fail','detail':detail})
+base=json.loads((R/'docs/media/audit/MEDIA_DATA_VALIDATION_RESULTS.json').read_text(encoding='utf-8'))
+data={n:load(n)[0] for n in base['inventory'] if n!='viewing_monthly'}
+titles={r['title_id']:r for r in data['titles']}; contracts={r['contract_id']:r for r in data['contracts']}
+key=json.loads((D/'_key/answer_key.json').read_text(encoding='utf-8'))['records']
+terms=json.loads((D/'_key/structured_terms.json').read_text(encoding='utf-8'))
+truth=terms['title_truth']; rights={(r['title_id'],r['territory']):r for r in key['rights']}
+meta=json.loads((D/'meta.json').read_text(encoding='utf-8')); asof=date.fromisoformat(meta['as_of_date'])
+latest=asof-timedelta(days=asof.weekday()); weeks={latest-timedelta(weeks=n) for n in range(52)}
+genres=set('action animation comedy crime documentary drama family horror music sci-fi war western'.split())
+territories={c:g for g,codes in {'Europe':'FR DE ES IT NL SE','UK and Ireland':'GB IE','North America':'US CA','Latin America':'MX BR','Asia Pacific':'AU JP','South Asia':'IN'}.items() for c in codes.split()}
+add('exact_twelve_genres',all(r['genre'] in genres for r in titles.values()) and set(truth.values())<=genres,sorted({r['genre'] for r in titles.values()}))
+add('exact_territory_region_table',{r['territory_code']:r['region'] for r in data['territories']}==territories,{r['territory_code']:r['region'] for r in data['territories']})
+for name,pattern,field in [('titles',r'T\d{4}','title_id'),('contracts',r'C\d{4}','contract_id'),('events',r'E\d{3}','event_id')]:
+    bad=[r[field] for r in data[name] if not re.fullmatch(pattern,r[field])];add('id_format:'+name,not bad,{'bad_count':len(bad),'examples':bad[:8]})
+add('series_id_format',all(not r['series_id'] or re.fullmatch(r'S\d{3}',r['series_id']) for r in titles.values()),'S plus three digits, or empty for films')
+add('theme_id_format',all(re.fullmatch(r'TH\d+',r['theme_id']) for r in key['themes']),[r['theme_id'] for r in key['themes']])
+for name in base['inventory']:
+    columns=base['inventory'][name]['columns']; expected={
+    'titles':'title_id series_id episode_no kind year genre cast duration_min synopsis storage_tier','contracts':'contract_id rights_holder file amends','title_contracts':'title_id contract_id','territories':'territory_code region','rights_queue':'title_id territory','viewing_monthly':'title_id genre territory month viewing_hours','topics':'topic genre year_from year_to cast_member','trends_weekly':'topic territory week search_interest','events':'event_id date territory kind description related_topic','ad_demand_weekly':'genre territory week fill_rate cpm','costs':'key value'}[name].split()
+    add('no_extra_or_missing_columns:'+name,len(columns)==len(expected) and set(columns)==set(expected),{'actual':columns})
+bad_year=[t for t,r in titles.items() if not 1950<=int(r['year'])<=2025]
+bad_duration=[t for t,r in titles.items() if not ((80<=int(r['duration_min'])<=150) if r['kind']=='film' else (22<=int(r['duration_min'])<=60))]
+add('year_1950_2025',not bad_year,{'bad_count':len(bad_year),'examples':bad_year[:8]})
+add('film_episode_duration_ranges',not bad_duration,{'bad_count':len(bad_duration),'examples':bad_duration[:8]})
+casts={x.strip() for r in titles.values() for x in r['cast'].split('|')}
+add('cast_one_to_four_nonempty_names',all(1<=len(r['cast'].split('|'))<=4 and all(x.strip() for x in r['cast'].split('|')) for r in titles.values()),'Name inventedness needs human review')
+bad_syn=[t for t,r in titles.items() if not 1<=len([x for x in re.split(r'(?<=[.!?])\s+',r['synopsis'].strip()) if x])<=3 or re.search(r'<[^>]+>',r['synopsis'])]
+add('synopsis_one_to_three_plain_sentences',not bad_syn,{'bad_count':len(bad_syn),'examples':bad_syn[:8],'note':'Sentence heuristic; semantic inventedness is not machine-certified'})
+noise=sum(r['genre']!=truth[t] for t,r in titles.items());add('catalogue_genre_noise_8_to_12_percent',0.08<=noise/len(titles)<=0.12,{'wrong':noise,'total':len(titles),'rate':noise/len(titles)})
+topics={r['topic']:r for r in data['topics']}
+add('topics_unique_one_genre_no_pipe',len(topics)==len(data['topics']) and all('|' not in r['topic'] and r['genre'] in genres for r in topics.values()),{'topics':len(topics)})
+add('topic_cast_member_exists',all(not r['cast_member'] or r['cast_member'] in casts for r in topics.values()),'Any nonempty cast_member must appear in a title cast')
+add('event_topics_nonempty_and_existing',all(r['related_topic'] in topics for r in data['events']),'Canonical schema does not allow an empty related_topic')
+for name,group_fields in [('trends_weekly',('topic','territory')),('ad_demand_weekly',('genre','territory'))]:
+    groups=defaultdict(set)
+    for r in data[name]:groups[tuple(r[x] for x in group_fields)].add(date.fromisoformat(r['week']))
+    bad=[k for k,v in groups.items() if v!=weeks]
+    expected=(set(topics) if name=='trends_weekly' else genres)
+    expected_groups={(x,t) for x in expected for t in territories}
+    add('exact_52_weeks_and_grid:'+name,not bad and set(groups)==expected_groups,{'groups':len(groups),'expected_groups':len(expected_groups),'bad_week_groups':len(bad),'last_week':latest.isoformat()})
+add('ad_two_decimal_fields',all(re.fullmatch(r'\d+\.\d{2}',r['fill_rate']) and re.fullmatch(r'\d+\.\d{2}',r['cpm']) for r in data['ad_demand_weekly']),'fill_rate and cpm string precision')
+view_bad=0; genre_population=defaultdict(set)
+with (D/'viewing_monthly.csv').open(encoding='utf-8',newline='') as f:
+    for r in csv.DictReader(f):
+        view_bad+=not bool(re.fullmatch(r'\d+\.\d',r['viewing_hours']));genre_population[(truth[r['title_id']],r['territory'])].add(r['title_id'])
+add('viewing_one_decimal',view_bad==0,{'bad_rows':view_bad})
+add('true_genre_population_every_territory',all(genre_population[(g,t)] for g in genres for t in territories),'No 0/0 monthly-mean population')
+link_contracts=defaultdict(set)
+for r in data['title_contracts']:link_contracts[r['title_id']].add(r['contract_id'])
+amendments=defaultdict(set)
+for cid,r in contracts.items():
+    if r['amends']:amendments[r['amends']].add(cid)
+add('amendments_target_originals_only',all(not r['amends'] or (r['amends'] in contracts and not contracts[r['amends']]['amends']) for r in contracts.values()),{'amendment_rows':sum(bool(r['amends']) for r in contracts.values())})
+bad_links=[];bad_repeat=[];format_bad=[];all_text={}
+for cid,r in contracts.items():
+    text=(D/r['file']).read_text(encoding='utf-8');all_text[cid]=text
+    if r['file']!='contracts/'+cid+'.md' or not text.splitlines()[0].startswith('# ') or not text.split('## Schedule A: Titles',1)[-1].strip() or text.rfind('## ')!=text.rfind('## Schedule A: Titles'):format_bad.append(cid)
+    schedule=text.split('## Schedule A: Titles',1)[-1];ids=set(re.findall(r'\bT\d{4}\b',schedule))
+    if any(line.lstrip().startswith('- ') for line in schedule.splitlines()):format_bad.append(cid)
+    if r['amends']:
+        original=(D/contracts[r['amends']]['file']).read_text(encoding='utf-8').split('## Schedule A: Titles',1)[-1]
+        if ids!=set(re.findall(r'\bT\d{4}\b',original)):bad_repeat.append(cid)
+    for tid in ids:
+        if not amendments[cid]<=link_contracts[tid]:bad_links.append([tid,cid])
+add('canonical_contract_structure',not format_bad,{'bad_documents':format_bad[:12],'count':len(format_bad)})
+add('amendment_repeats_original_titles',not bad_repeat,{'mismatches':bad_repeat[:12]})
+add('title_links_include_every_amendment',not bad_links,{'missing_links':bad_links[:12]})
+structured={c['contract_id']:c for c in terms['contracts']};unclear_counts=Counter();outside=[];step1overlap=[]
+regions=defaultdict(set)
+for t,g in territories.items():regions[g].add(t)
+def covers(c,territory):
+    text=all_text[c['contract_id']];territory_line=next((line for line in text.splitlines() if 'territory covered' in line.lower()),'')
+    return bool(re.search(r'\b'+re.escape(territory)+r'\b',territory_line)) or any(territory in members and name in territory_line for name,members in regions.items())
+for (tid,terr),rr in rights.items():
+    allowed={structured[c]['pattern'] for c in link_contracts[tid] if c in structured and covers(structured[c],terr)}&{'U1','U2','U3','U4'}
+    if rr['expected_rights']=='unclear':
+        if not allowed:outside.append([tid,terr])
+        for pattern in allowed:unclear_counts[pattern]+=1
+add('closed_U1_to_U4_coverage',not outside and all(unclear_counts[x]>=20 for x in ['U1','U2','U3','U4']),{'queue_pair_counts':dict(unclear_counts),'unclear_without_supported_pattern':outside[:12],'note':'Pattern metadata + matched public terms, not an independent human legal opinion'})
+labels=Counter(x['expected_rights'] for x in rights.values());add('label_mix_additional_cleared_minimum',labels['cleared']>=0.30*len(rights),dict(labels))
+theme_members={};wrong_stats=[];event_checks=[]
+for th in key['themes']:
+    members={tid for tid,t in rights if t==th['territory'] and truth[tid] in th['genres'] and th['year_from']<=int(titles[tid]['year'])<=th['year_to']};theme_members[th['theme_id']]=members
+    wrong_inside=sum(titles[tid]['genre']!=truth[tid] for tid in members)
+    decoys={tid for tid,t in rights if t==th['territory'] and tid not in members and titles[tid]['genre'] in th['genres'] and th['year_from']<=int(titles[tid]['year'])<=th['year_to']}
+    wrong_stats.append({'theme_id':th['theme_id'],'wrong_inside':wrong_inside,'eligible_wrong_genre_decoys':len(decoys)})
+    events=[r for r in data['events'] if r['related_topic']==th['trigger_topic'] and r['territory']==th['territory'] and asof-timedelta(days=28)<=date.fromisoformat(r['date'])<asof]
+    event_checks.append({'theme_id':th['theme_id'],'events_in_previous_28_days':len(events)})
+add('wrong_genre_inside_and_default_decoys',all(x['wrong_inside']>=3 and x['eligible_wrong_genre_decoys']>=3 for x in wrong_stats),wrong_stats)
+add('planted_event_within_28_days',all(x['events_in_previous_28_days']>=1 for x in event_checks),event_checks)
+add('themes_unique_territory_genre',len({(th['territory'],tuple(th['genres'])) for th in key['themes']})==9 and all(len(th['genres'])==1 for th in key['themes']),'One genre and no duplicate territory/genre planted theme')
+membership=Counter(t for v in theme_members.values() for t in v);add('no_title_in_two_planted_themes',all(n==1 for n in membership.values()),{'overlapping_titles':sum(n>1 for n in membership.values())})
+numeric=next(c for c in base['checks'] if c['name']=='planted_numeric_conditions')['detail']['themes']
+add('stronger_opportunity_trap_thresholds',all(x['uplift']>=1.8 and ((x['cleared_slot_hours']>=30 and x['revenue_cost_ratio']>=1.3) if x['expected']=='go' else x['cleared_slot_hours']<=16) for x in numeric),[{'theme_id':x['theme_id'],'uplift':x['uplift'],'slot_hours':x['cleared_slot_hours'],'ratio':x['revenue_cost_ratio']} for x in numeric])
+trend=defaultdict(dict)
+for r in data['trends_weekly']:trend[(r['topic'],r['territory'])][date.fromisoformat(r['week'])]=int(r['search_interest'])
+planted={(th['trigger_topic'],th['territory']) for th in key['themes']};bad_background=[]
+for group,values in trend.items():
+    recent=[values[latest-timedelta(weeks=n)] for n in range(12)];mean=sum(recent)/12
+    if mean<=0 or (group not in planted and values[latest]/mean>1.2):bad_background.append([*group,values[latest]/mean if mean else None])
+add('nonplanted_uplift_at_most_1_2_and_defined_mean',not bad_background,{'violations':bad_background[:12],'count':len(bad_background)})
+missing_series={titles[x['title_id']]['series_id'] for x in rights.values() if 'missing_episode' in x['tags']};music_series={titles[x['title_id']]['series_id'] for x in rights.values() if 'music_partial' in x['tags']}
+tags=Counter(t for x in rights.values() for t in x['tags'])
+add('stronger_tag_and_series_minimums',tags['territory_split']>=20 and tags['window_later']>=20 and tags['amendment']>=30 and len(missing_series-{''})>=5 and len(music_series-{''})>=5,{'pairs':dict(tags),'missing_episode_series':sorted(missing_series-{''}),'music_partial_series':sorted(music_series-{''})})
+add('model_written_fraction',terms['total_clauses']>0 and terms['model_written_clauses']/terms['total_clauses']<=0.30,{'model_written':terms['model_written_clauses'],'total':terms['total_clauses']})
+schema=R/'docs/references/Statement_7_Media_SCHEMA.md';add('repo_schema_is_canonical_copy',(R/'data/SCHEMA.md').read_bytes()==schema.read_bytes(),{'canonical_sha256':hashlib.sha256(schema.read_bytes()).hexdigest(),'repo_sha256':hashlib.sha256((R/'data/SCHEMA.md').read_bytes()).hexdigest(),'note':'Read-only audit did not replace or commit data/SCHEMA.md'})
+hand=R/'research/hand_labels.csv';add('canonical_human_label_file',hand.is_file(),{'required':'research/hand_labels.csv','exists':hand.is_file(),'note':'Existing _key blind sheet is not the canonical final research file and is still blank'})
+results=json.loads((R/'runs/media-data-audit/results.json').read_text(encoding='utf-8'))['records'];decisions={x['channel_id']:x['decision'] for x in results['channels']}
+add('existing_result_schedules_go_only',all(decisions.get(x['channel_id'])=='go' for x in results['schedule']),{'schedule_rows':len(results['schedule'])})
+sources=Counter(e['source'] for rows in results.values() for r in rows for e in r.get('evidence',[]));bad_sources=[s for s in sources if not (s.endswith('.csv') or re.fullmatch(r'contracts/C\d{4}\.md',s))]
+add('existing_result_evidence_source_names',not bad_sources,{'sources':dict(sources),'noncanonical_sources':bad_sources,'note':'System output check, not a generated-input failure'})
+unchanged=all(hashlib.sha256((D/rel).read_bytes()).hexdigest()==h for rel,h in base['source_file_sha256'].items());add('dataset_unchanged',unchanged,{'files':len(base['source_file_sha256'])})
+out={'schema_reference':str(schema.relative_to(R)),'default_choices':['C1 U3 included','C2 observed-title denominator','C3 catalogue gap','C4 in-territory queue decoys'],'data_regenerated':False,'checks':checks,'counts':dict(Counter(x['status'] for x in checks)),'limitations':['No independent human semantic/inventedness review','No regeneration/timing or different-seed test, per user instruction','Pattern tests use evaluator-only structured truth; never expose it to System','No shared alternative selection was supplied; defaults used']}
+(R/'docs/media/audit/MEDIA_CANONICAL_VALIDATION_RESULTS.json').write_text(json.dumps(out,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+print(json.dumps(out,indent=2,ensure_ascii=False))
