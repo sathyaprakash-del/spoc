@@ -21,6 +21,8 @@ This folder preserves the product and project details supplied by the user, alon
 
 ## Working context
 
+- **Git hosting:** keep the Bitbucket remote configured but never push project changes to it. All branches/commits go to the existing GitHub `spoc` remote. This user preference is also saved in the root `AGENTS.md`.
+
 - The user identified ROIzor Studio as the base UI for the project.
 - The frontend lives in `frontend/roizor-studio`; the current version is a browser-local prototype with sample data.
 - The supplied process distinguishes three deliverables: Generator produces data and the answer key, System decides from the data, and Eval compares the decisions against the key.
