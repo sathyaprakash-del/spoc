@@ -80,7 +80,9 @@ folder all pass the pass test, rights 100%, 0 wrongly cleared.
 
 Use A as the decision method and the model only as a fallback for clauses the
 rules cannot read, because A is free, reproducible, and failed safe (zero wrongly cleared,
-even when its accuracy fell). Choose B or C instead if the other team's contracts break the
+even when its accuracy fell). Both model methods produced wrongly cleared pairs (1 for search,
+3 for whole-contract), the legal risk the statement asks us to report separately, and both took
+over 700 seconds against 1. Choose B or C instead if the other team's contracts break the
 rules (accuracy under 95% on their data) and the model methods measure at least 95% with no
 wrongly cleared pair at a cost the run budget ($2.00) allows. This must be confirmed on the
 other team's data.
