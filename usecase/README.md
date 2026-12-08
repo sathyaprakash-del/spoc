@@ -48,5 +48,5 @@ Without `MODEL_PROVIDER` the run is offline and uses rules only.
 
 Done: data, generator, key, blocks, chain, eval, demo, ablations, fresh-seed sweep, spec draft
 (`spec.md`). Passes the pass test on 8 seeds of our generator and on the other team's folder.
-Open: the blind hand-labelled set (a person), the model methods of the rights comparison (no
+Hand-labelled set: 100 pairs labelled blind from the contract text by an AI reader (not a human): 0 disagreements with the generator (`research/testset/disagreements.md`). Open: a human check of that set, the model methods of the rights comparison (no
 working model access yet), and a fresh seed from the other team's generator.
