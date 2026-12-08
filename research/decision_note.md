@@ -1,11 +1,13 @@
-# Decision note: check rights with rules over extracted fields, and let a model read only what the rules cannot (provisional)
+# Decision note: check rights with rules over extracted fields, and let a model read only what the rules cannot
 
 Team: <name>  |  Vertical: Media and Entertainment (statement 7)  |  Date: 2026-12-08
 
-Status: provisional. The rules method and the technique ablations are measured. The two model
-methods are built and tested, but not yet measured: the Bedrock credentials in
-`llm_host/.env` return 403 (`bedrock:InvokeModel` is not allowed for the IAM user). Fill the
-two empty rows below with `make compare-rights` once access works.
+Status: final for this hand-in. Rules, the technique ablations and all three rights methods are
+measured on the same 150-pair sample (`research/rights_comparison.md`). The model is NVIDIA
+Nemotron 3 Ultra (`nvidia/nemotron-3-ultra-550b-a55b`), because the Bedrock and Azure keys we were
+given do not work (Bedrock 403 on `InvokeModel`, Azure `DeploymentNotFound`). It is slow (about
+30 s per call) and the free tier rate-limits, so 17 of the whole-contract calls failed with HTTP 429
+and count as unanswered.
 
 ## Question
 
@@ -19,8 +21,8 @@ rules over fields extracted from the contract?
 | Method | How it works | Cost per run |
 |---|---|---|
 | A: rules over extracted fields | `parse_contracts` reads each clause (grant, exclusion, music, amendment) into rights, territories and dates; `decide_rights` applies the statement's label rules. No model. | $0, about 1 s |
-| B: search, then model decides | Keep only the clauses that name the territory or region, FAST, music, episodes, or amendments; the model decides from those and cites clauses. | not measured |
-| C: model reads the whole contract | The model gets the full text of every contract covering the title and decides. | not measured |
+| B: search, then model decides | Keep only the clauses that name the territory or region, FAST, music, episodes, or amendments; the model decides from those and cites clauses. | $0 on the free tier; 150 calls, 746 s |
+| C: model reads the whole contract | The model gets the full text of every contract covering the title and decides. | $0 on the free tier; 133 answered calls, 916 s |
 
 Sample: 150 pairs, stratified by label and case tag (`research/compare_rights.py`).
 The use case also has a hybrid: rules first, and a model reads only clauses the rules mark
@@ -43,10 +45,12 @@ Rights on the 150-pair sample, seed 42 (`research/rights_comparison.md`):
 
 | Measure | A: rules | B: search + model | C: whole contract |
 |---|---|---|---|
-| Right (three-way) | 100.0% | not run | not run |
-| Right, cleared pairs with the key's clause refs | 100.0% | not run | not run |
-| Wrongly cleared | 0 | not run | not run |
-| Cost (USD) | 0.00 | | |
+| Answered | 150 of 150 | 150 of 150 | 133 of 150 (17 rate-limited) |
+| Right (three-way) | 100.0% | 98.7% | 86.0% |
+| Right, cleared pairs with the key's clause refs | 100.0% | 95.3% | 82.7% |
+| Wrongly cleared | 0 | 1 | 3 |
+| Cost (USD) | 0.00 | 0.00 (free tier, unpriced) | 0.00 (free tier, unpriced) |
+| Seconds for 150 pairs | 1 | 746 | 916 |
 
 Whole queue, rules, seeds 42 and 7: 100.0% right, 0 wrongly cleared, 6 of 6 opportunities go,
 0 of 3 traps go. Pass test: PASS.
@@ -74,7 +78,7 @@ folder all pass the pass test, rights 100%, 0 wrongly cleared.
 
 ## Decision
 
-Provisional: use A as the decision method and the model only as a fallback for clauses the
+Use A as the decision method and the model only as a fallback for clauses the
 rules cannot read, because A is free, reproducible, and failed safe (zero wrongly cleared,
 even when its accuracy fell). Choose B or C instead if the other team's contracts break the
 rules (accuracy under 95% on their data) and the model methods measure at least 95% with no
@@ -85,12 +89,12 @@ other team's data.
 
 - Rules written against our own templates score 100% on our data. That proves little; the
   phrasing stress test shows how far they drop on unfamiliar wording.
-- Bedrock access: the credentials in `llm_host/.env` are not authorised for `InvokeModel` on
-  `global.anthropic.claude-sonnet-5-5` (403, us-east-1). B and C are unmeasured because of it.
+- Bedrock and Azure access (see the status line). The model methods ran on a different, slower model, so their accuracy may not carry over to the hackathon models.
+- Whole-contract reading lost 17 answers to rate limits, so C's 86.0% understates it a little; among the 133 answered it was 97.0% right (129 of 133) before counting clause refs.
 
 ## Open questions
 
-- Accuracy of B and C, and how often they cite fewer clauses than the key needs.
+- B and C with the intended models (Claude Sonnet 5.5 or GPT-6.2-Sol) and without rate limits.
 - Rules on the other team's contracts, and how many clauses end up `unknown`.
 - How many model calls the fallback needs on unfamiliar wording (the cap is 40 calls of 20 clauses).
 - Cost per pair of C at full queue size.

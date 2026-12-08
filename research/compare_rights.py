@@ -28,6 +28,7 @@ import random
 import re
 import time
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
@@ -197,7 +198,7 @@ def ask(model: Model, prompt: str, purpose: str) -> Decision:
             {"role": "user", "content": prompt},
         ],
         schema=Decision,
-        max_tokens=800,
+        max_tokens=4000,
         purpose=purpose,
     ).parsed
 
@@ -253,33 +254,33 @@ def run_model_method(
     model: Model,
     world: World,
     sample: list[dict[str, Any]],
+    workers: int = 6,
 ) -> tuple[dict[tuple[str, str], dict[str, Any]], float, int, int, str]:
+    """Ask the model about every pair, `workers` at a time. Failures are counted, not fatal."""
     got: dict[tuple[str, str], dict[str, Any]] = {}
     start = time.perf_counter()
     calls_before = len(model.calls)
-    failures = 0
-    stopped = ""
-    for k in sample:
+    errors: list[str] = []
+
+    def one(k: dict[str, Any]) -> tuple[tuple[str, str], dict[str, Any] | None]:
         pair = (k["title_id"], k["territory"])
         try:
             d = ask(model, build(world, *pair), f"{name} {pair[0]} {pair[1]}")
         except ModelError as exc:
-            failures += 1
-            stopped = str(exc)[:200]
-            if (
-                "budget" in stopped.lower()
-                or "not authorized" in stopped.lower()
-                or failures >= 5
-            ):
-                break
-            continue
-        got[pair] = {"rights": d.rights, "clause_refs": d.clause_refs}
+            errors.append(str(exc)[:200])
+            return pair, None
+        return pair, {"rights": d.rights, "clause_refs": d.clause_refs}
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for pair, result in pool.map(one, sample):
+            if result is not None:
+                got[pair] = result
     return (
         got,
         time.perf_counter() - start,
         len(model.calls) - calls_before,
-        failures,
-        stopped,
+        len(errors),
+        errors[-1] if errors else "",
     )
 
 
@@ -290,6 +291,9 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--methods", default="rules,search,whole")
     parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument(
+        "--workers", type=int, default=6, help="model calls in parallel"
+    )
     parser.add_argument("--dry-prompts", action="store_true")
     args = parser.parse_args()
     data = args.data_dir.resolve()
