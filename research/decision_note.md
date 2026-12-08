@@ -21,8 +21,8 @@ rules over fields extracted from the contract?
 | Method | How it works | Cost per run |
 |---|---|---|
 | A: rules over extracted fields | `parse_contracts` reads each clause (grant, exclusion, music, amendment) into rights, territories and dates; `decide_rights` applies the statement's label rules. No model. | $0, about 1 s |
-| B: search, then model decides | Keep only the clauses that name the territory or region, FAST, music, episodes, or amendments; the model decides from those and cites clauses. | 150 calls, 70 s |
-| C: model reads the whole contract | The model gets the full text of every contract covering the title and decides. | 152 calls, 104 s |
+| B: search, then model decides | Keep only the clauses that name the territory or region, a right, a date, a period, music, episodes, or amendments; the model decides from those and cites clauses. | 450 calls, 235 s |
+| C: model reads the whole contract | The model gets the full text of every contract covering the title and decides. | 453 calls, 255 s |
 
 Sample: 150 pairs, stratified by label and case tag (`research/compare_rights.py`).
 The use case also has a hybrid: rules first, and a model reads only clauses the rules mark
@@ -46,11 +46,28 @@ Rights on the 150-pair sample, seed 42 (`research/rights_comparison.md`):
 | Measure | A: rules | B: search + model | C: whole contract |
 |---|---|---|---|
 | Answered | 150 of 150 | 150 of 150 | 150 of 150 |
-| Right (three-way) | 100.0% | 92.7% | 89.3% |
-| Right, cleared pairs with the key's clause refs | 100.0% | 86.7% | 82.0% |
-| Wrongly cleared | 0 | 4 | 5 |
+| Right (three-way) | 100.0% | 99.3% | 99.3% |
+| Right, cleared pairs with the key's clause refs | 100.0% | 99.3% | 99.3% |
+| Wrongly cleared | 0 | 0 | 0 |
+| Model calls | 0 | 450 | 453 |
 | Cost (USD) | 0.00 | 0.00 (unpriced) | 0.00 (unpriced) |
-| Seconds for 150 pairs (8 in parallel) | 1 | 70 | 104 |
+| Seconds for 150 pairs (8 in parallel) | 1 | 235 | 255 |
+
+The same three methods on the other team's folder (`research/rights_comparison_otherteam.md`):
+rules 100.0%, search 99.3% (0 wrongly cleared), whole contract 99.3% (0 wrongly cleared).
+
+What changed between the first model run and this one (our data, 150 pairs, one answer per pair):
+
+| Change | Search | Whole contract |
+|---|---|---|
+| First prompt | 92.7% right, 86.7% with refs, 4 wrongly cleared | 89.3%, 82.0%, 5 wrongly cleared |
+| Prompt with definitions, steps and a reasoning field; cite music and amendment clauses | 99.3%, 99.3%, 1 wrongly cleared | 100.0%, 100.0%, 0 |
+| Plus three answers per pair (cleared only if all agree), cited clauses checked against the contract text, a cleared answer must cite a clause that names FAST, and an explicit conflict check | 99.3%, 99.3%, 0 | 99.3%, 99.3%, 0 |
+
+On the other team's folder the search step first scored 47.3%, because the clause filter dropped
+their licence-period clauses (they carry no territory or FAST word). Keeping any clause with a date,
+a right or the word period or territory fixed it (98.7%). The remaining errors in all runs are one or
+two pairs: a missed amendment citation, one conflict, one TVOD and FREE_TV grant read as FAST.
 
 Whole queue, rules, seeds 42 and 7: 100.0% right, 0 wrongly cleared, 6 of 6 opportunities go,
 0 of 3 traps go. Pass test: PASS.
@@ -82,9 +99,10 @@ folder all pass the pass test, rights 100%, 0 wrongly cleared.
 
 Use A as the decision method and the model only as a fallback for clauses the
 rules cannot read, because A is free, reproducible, and failed safe (zero wrongly cleared,
-even when its accuracy fell). Both model methods produced wrongly cleared pairs (4 for search,
-5 for whole-contract), the legal risk the statement asks us to report separately, and both were
-far slower than rules. Choose B or C instead if the other team's contracts break the
+even when its accuracy fell). With the guards, both model methods reach 99.3% with no wrongly cleared pair on both teams'
+data, but they need three answers per pair and take about 4 minutes for 150 pairs against 1 second
+for rules (a full queue of 1,500 pairs would take about 40 minutes). They are a good second opinion
+and the right tool for contracts the rules cannot read, not a replacement. Choose B or C instead if the other team's contracts break the
 rules (accuracy under 95% on their data) and the model methods measure at least 95% with no
 wrongly cleared pair at a cost the run budget ($2.00) allows. This must be confirmed on the
 other team's data.
@@ -94,7 +112,7 @@ other team's data.
 - Rules written against our own templates score 100% on our data. That proves little; the
   phrasing stress test shows how far they drop on unfamiliar wording.
 - Bedrock and the first Azure key (see the status line). The model methods ran on a different model than the hackathon's, so their accuracy may not carry over.
-- Both model methods produced wrongly cleared pairs and cited fewer clauses than the key needs (86.7% and 82.0% right with refs against 92.7% and 89.3% without).
+- The first model prompt was poor: 92.7% and 89.3%, with 4 and 5 wrongly cleared pairs, and 11 cleared pairs missing the music clause the key expects. The fixes are in the table above.
 
 ## Open questions
 

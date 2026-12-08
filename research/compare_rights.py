@@ -42,37 +42,64 @@ from usecase.run import ROOT, run_usecase
 OUT = ROOT / "research" / "rights_comparison.md"
 
 RULES_TEXT = """You decide whether a title may be streamed on a FAST channel (free ad-supported
-streaming TV) in one territory on EVERY day of the launch week. Answer with one label:
+streaming TV) in one territory on EVERY day of the launch week.
 
-cleared      the contracts grant FAST in the territory for every launch-week day.
-not_cleared  a contract expressly excludes it (an exclusion or a music exception that covers
-             this title overrides any grant), or no contract grants FAST in that territory for
-             those days (window ended, window starts after the week begins, other territory,
-             other rights such as AVOD or SVOD only).
-unclear      only an ambiguous grant (the right is not named, such as "digital platforms"),
-             contracts that conflict (two exclusive FAST grants from different rights holders),
-             or a missing start or end date that the known date does not rule out.
+LABELS
+cleared      complete FAST grants (start and end date both given) for this territory together
+             cover every launch-week day, and nothing below applies.
+not_cleared  a contract expressly excludes it (an exclusion clause naming the territory, or a
+             music clause that covers THIS title, which override any grant), or no contract
+             grants FAST in this territory for every launch-week day (the grant is for other
+             territories, only other rights such as AVOD or SVOD, the window ended before the
+             week, starts after the first launch day, or covers only part of the week), or a
+             grant with a missing date that the known date already rules out.
+unclear      only: (a) an ambiguous grant, where the right is not named FAST ("digital and
+             online platforms", "streaming services", "any electronic means", "free to viewers
+             with advertising") and its window covers the week; (b) a FAST grant with a
+             missing start or end date ("to be confirmed", "to be agreed") that the known date
+             does not rule out; (c) a conditional grant ("subject to the Licensor's prior
+             approval"); (d) a conflict: two exclusive FAST grants from different rights
+             holders that both reach the week, or two contracts that both grant FAST in this
+             territory where one covers the week and the other does not; (e) a clause you
+             cannot read with certainty. If in doubt between cleared and anything else,
+             answer unclear. Never answer cleared on a guess.
 
-How to read the contracts:
-- A region name covers every territory_code that has that region in the territory list. An
-  exclusion names territory codes and overrides a grant.
-- Window dates are both included. The launch week has 7 days.
-- Amendments (clauses labelled A<k> §n.m, in a contract whose heading says it amends another)
-  apply in amendment-number order, only to the titles in their own Schedule A, and replace
-  only the clauses they name. A deleted clause is gone. An added clause is in force.
-- Music clauses can name only some episodes of a series: decide per episode.
-- If a clause is unclear, answer unclear, never cleared.
+HOW TO READ THE CONTRACTS
+- Dates: both the first and last date are included. Launch week days are listed in the header.
+- A region name covers every territory code listed for that region in the header. A clause that
+  lists territory codes covers only those codes. Check the territory against the expanded list.
+- An exclusion names territory codes and overrides a grant.
+- A music clause that lists episodes of a series applies only to those episodes. Decide the
+  episode of this title: if the title's episode number is not in the list, the clause does not
+  exclude it. A music clause for all titles in the contract excludes every title.
+- A grant may be written in one clause (rights, territory, dates) or spread over several
+  clauses of one contract (rights, territory, licence period): then join them.
+- An amendment (a file whose heading says it amends another contract; its clauses are labelled
+  A<k> §n.m) replaces, deletes or adds the clauses it names, only for titles it lists in its
+  Schedule A. Apply amendments in order of k (A1, then A2). A later amendment of the same clause
+  wins. The clause then in force is the amendment's, and you cite the amendment's clause.
+- A contract file only counts for the title if the title is listed in its Schedule A.
 
-For a cleared pair, clause_refs must list every clause that grants the territory, FAST and
-the window, plus any amendment or music clause that changes them. A clause ref is
-"<contract_id> §n.m", or "<contract_id> A<k> §n.m" for an amendment clause, using the id of the
-file the clause is in. For other labels list the clauses that decide it."""
+HOW TO ANSWER
+First write your working in `reasoning`: for each relevant grant, exclusion, music clause and
+amendment, write the territory codes it covers after expanding regions, the dates, and whether it
+covers all launch-week days; then say which clauses are in force after amendments. Then check for a
+conflict: list EVERY contract that grants FAST for this territory, including expired and future
+ones, with whether each covers the whole week. If at least one covers the whole week and another
+does not, the contracts conflict: answer unclear. Then give the label and the clause refs.
+
+clause_refs: a clause ref is "<contract_id> §n.m", or "<contract_id> A<k> §n.m" for an amendment
+clause, using the id of the file the clause is in. For cleared, cite every clause that grants the
+territory, FAST and the window (all parts, if the grant is spread over several clauses), AND every
+amendment clause that replaced, deleted or added a clause about this territory, AND every music
+clause that names this title's series or all titles, even when it does not exclude this title.
+For other labels cite the clauses that decide it."""
 
 
 class Decision(BaseModel):
+    reasoning: str
     rights: Literal["cleared", "not_cleared", "unclear"]
     clause_refs: list[str]
-    reason: str
 
 
 def read_csv(path: Path) -> list[dict[str, str]]:
@@ -150,10 +177,11 @@ def relevant_clauses(
     needles = [
         rf"\b{re.escape(terr)}\b",
         re.escape(region),
-        r"\bFAST\b",
-        r"music",
-        r"\bepisode",
-        r"\btitles?:",
+        r"\b(FAST|AVOD|SVOD|TVOD|FREE_TV)\b",
+        r"\d{4}-\d{2}-\d{2}",
+        r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\b",
+        r"licen[sc]e period|territor|music|episode|exclu|subject to|approval|titles?:",
+        r"rights",
     ]
     keep = [
         c
@@ -191,6 +219,17 @@ def search_prompt(world: World, title_id: str, terr: str) -> str:
     return "\n".join(parts)
 
 
+def valid_refs(world: World, title_id: str) -> dict[str, str]:
+    """Every clause that really exists in the contracts covering the title: ref -> text."""
+    refs: dict[str, str] = {}
+    for cid in world.contract_ids(title_id):
+        for m in re.finditer(
+            r"^\s*((?:A\d+ )?§\d+\.\d+)\s+(.*)$", world.text(cid), re.M
+        ):
+            refs[f"{cid} {m.group(1)}"] = m.group(2)
+    return refs
+
+
 def ask(model: Model, prompt: str, purpose: str) -> Decision:
     return model.complete(
         [
@@ -201,6 +240,38 @@ def ask(model: Model, prompt: str, purpose: str) -> Decision:
         max_tokens=4000,
         purpose=purpose,
     ).parsed
+
+
+def ask_checked(
+    model: Model, prompt: str, purpose: str, valid: dict[str, str], votes: int
+) -> dict[str, Any]:
+    """Ask `votes` times and apply the guards that keep a bad answer from becoming `cleared`.
+
+    - refs the model cites that do not exist in the contracts are dropped;
+    - a cleared answer that cites no real clause that names FAST becomes unclear;
+    - with several votes, cleared stands only if every vote says cleared; any disagreement that
+      includes cleared becomes unclear, otherwise the most common label wins.
+    """
+    answers = [ask(model, prompt, f"{purpose} v{i + 1}") for i in range(votes)]
+    cleaned = []
+    for a in answers:
+        refs = [r.strip() for r in a.clause_refs if r.strip() in valid]
+        label = a.rights
+        # cleared must stand on a real clause that names FAST
+        if label == "cleared" and not any(
+            re.search(r"\bFAST\b", valid[r]) for r in refs
+        ):
+            label = "unclear"
+        cleaned.append((label, refs))
+    labels = [lab for lab, _ in cleaned]
+    if len(set(labels)) == 1:
+        final = labels[0]
+    elif "cleared" in labels:
+        final = "unclear"
+    else:
+        final = max(set(labels), key=labels.count)
+    refs = sorted({r for lab, rs in cleaned if lab == final for r in rs})
+    return {"rights": final, "clause_refs": refs}
 
 
 def sample_pairs(
@@ -255,6 +326,7 @@ def run_model_method(
     world: World,
     sample: list[dict[str, Any]],
     workers: int = 6,
+    votes: int = 1,
 ) -> tuple[dict[tuple[str, str], dict[str, Any]], float, int, int, str]:
     """Ask the model about every pair, `workers` at a time. Failures are counted, not fatal."""
     got: dict[tuple[str, str], dict[str, Any]] = {}
@@ -265,11 +337,17 @@ def run_model_method(
     def one(k: dict[str, Any]) -> tuple[tuple[str, str], dict[str, Any] | None]:
         pair = (k["title_id"], k["territory"])
         try:
-            d = ask(model, build(world, *pair), f"{name} {pair[0]} {pair[1]}")
+            d = ask_checked(
+                model,
+                build(world, *pair),
+                f"{name} {pair[0]} {pair[1]}",
+                valid_refs(world, pair[0]),
+                votes,
+            )
         except ModelError as exc:
             errors.append(str(exc)[:200])
             return pair, None
-        return pair, {"rights": d.rights, "clause_refs": d.clause_refs}
+        return pair, d
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for pair, result in pool.map(one, sample):
@@ -293,6 +371,18 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument(
         "--workers", type=int, default=6, help="model calls in parallel"
+    )
+    parser.add_argument(
+        "--dump",
+        type=Path,
+        default=None,
+        help="write every answer to <this>.<method>.json",
+    )
+    parser.add_argument(
+        "--votes",
+        type=int,
+        default=1,
+        help="ask this many times; cleared needs every vote",
     )
     parser.add_argument("--dry-prompts", action="store_true")
     args = parser.parse_args()
@@ -373,12 +463,19 @@ def main() -> None:
                     else "model reads the whole contract"
                 )
                 got, secs, calls, failures, stopped = run_model_method(
-                    name, build, model, world, sample
+                    name, build, model, world, sample, args.workers, args.votes
                 )
                 cost = sum(
                     c.cost_usd for c in model.calls if c.purpose.startswith(name)
                 )
                 lines.append(row(label, score(sample, got), cost, calls, secs))
+                if args.dump:
+                    args.dump.with_suffix(f".{name}.json").write_text(
+                        json.dumps(
+                            {f"{t}|{c}": v for (t, c), v in got.items()}, indent=1
+                        ),
+                        encoding="utf-8",
+                    )
                 if failures:
                     notes.append(
                         f"{name}: {failures} failed calls; last error: {stopped}"
