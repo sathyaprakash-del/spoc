@@ -2,12 +2,12 @@
 
 Team: <name>  |  Vertical: Media and Entertainment (statement 7)  |  Date: 2026-12-08
 
-Status: final for this hand-in. Rules, the technique ablations and all three rights methods are
-measured on the same 150-pair sample (`research/rights_comparison.md`). The model is NVIDIA
-Nemotron 3 Ultra (`nvidia/nemotron-3-ultra-550b-a55b`), because the Bedrock and Azure keys we were
-given do not work (Bedrock 403 on `InvokeModel`, Azure `DeploymentNotFound`). It is slow (about
-30 s per call) and the free tier rate-limits, so 17 of the whole-contract calls failed with HTTP 429
-and count as unanswered.
+Status: final for this hand-in. Rules, the technique ablations, all three rights methods and the model
+fallback are measured. The model is DeepSeek-V4.1-Flash-1017 on Azure AI Foundry (the Bedrock and
+the first Azure key did not work). An earlier run with NVIDIA Nemotron 3 Ultra gave similar results
+(`research/rights_comparison_nemotron.md`): search 98.7% right with 1 wrongly cleared, whole contract
+86.0% with 3 wrongly cleared and 17 rate-limited calls. The hackathon models (Claude Sonnet 5.5,
+GPT-6.2-Sol) were not reachable, so their accuracy may differ.
 
 ## Question
 
@@ -21,8 +21,8 @@ rules over fields extracted from the contract?
 | Method | How it works | Cost per run |
 |---|---|---|
 | A: rules over extracted fields | `parse_contracts` reads each clause (grant, exclusion, music, amendment) into rights, territories and dates; `decide_rights` applies the statement's label rules. No model. | $0, about 1 s |
-| B: search, then model decides | Keep only the clauses that name the territory or region, FAST, music, episodes, or amendments; the model decides from those and cites clauses. | $0 on the free tier; 150 calls, 746 s |
-| C: model reads the whole contract | The model gets the full text of every contract covering the title and decides. | $0 on the free tier; 133 answered calls, 916 s |
+| B: search, then model decides | Keep only the clauses that name the territory or region, FAST, music, episodes, or amendments; the model decides from those and cites clauses. | 150 calls, 70 s |
+| C: model reads the whole contract | The model gets the full text of every contract covering the title and decides. | 152 calls, 104 s |
 
 Sample: 150 pairs, stratified by label and case tag (`research/compare_rights.py`).
 The use case also has a hybrid: rules first, and a model reads only clauses the rules mark
@@ -45,20 +45,22 @@ Rights on the 150-pair sample, seed 42 (`research/rights_comparison.md`):
 
 | Measure | A: rules | B: search + model | C: whole contract |
 |---|---|---|---|
-| Answered | 150 of 150 | 150 of 150 | 133 of 150 (17 rate-limited) |
-| Right (three-way) | 100.0% | 98.7% | 86.0% |
-| Right, cleared pairs with the key's clause refs | 100.0% | 95.3% | 82.7% |
-| Wrongly cleared | 0 | 1 | 3 |
-| Cost (USD) | 0.00 | 0.00 (free tier, unpriced) | 0.00 (free tier, unpriced) |
-| Seconds for 150 pairs | 1 | 746 | 916 |
+| Answered | 150 of 150 | 150 of 150 | 150 of 150 |
+| Right (three-way) | 100.0% | 92.7% | 89.3% |
+| Right, cleared pairs with the key's clause refs | 100.0% | 86.7% | 82.0% |
+| Wrongly cleared | 0 | 4 | 5 |
+| Cost (USD) | 0.00 | 0.00 (unpriced) | 0.00 (unpriced) |
+| Seconds for 150 pairs (8 in parallel) | 1 | 70 | 104 |
 
 Whole queue, rules, seeds 42 and 7: 100.0% right, 0 wrongly cleared, 6 of 6 opportunities go,
 0 of 3 traps go. Pass test: PASS.
 
-Robustness of A. We rewrote the grant wording in 518 contracts of seed 42 ("grants the
-Licensee the non-exclusive right to exhibit" became "extends to the Licensee permission to
-carry"). Rules alone fell to 44.5% right, with 0 wrongly cleared: unreadable FAST clauses make
-a pair `unclear`, never `cleared`. That is the case the model fallback is for.
+Robustness of A and the model fallback. We rewrote the grant wording in 518 contracts of seed 42
+("grants the Licensee the non-exclusive right to exhibit" became "extends to the Licensee
+permission to carry"). Rules alone fell to 44.5% right, with 0 wrongly cleared: unreadable FAST
+clauses make a pair `unclear`, never `cleared`. With the model reading only those clauses (21 calls,
+204 s) the same data scored 95.9% right, 0 wrongly cleared, 6 of 6 opportunities go, 0 of 3 traps go:
+pass test PASS. This is the hybrid the use case runs.
 
 With and without each technique (`research/ablations.md`, seeds 42 and 7):
 
@@ -80,9 +82,9 @@ folder all pass the pass test, rights 100%, 0 wrongly cleared.
 
 Use A as the decision method and the model only as a fallback for clauses the
 rules cannot read, because A is free, reproducible, and failed safe (zero wrongly cleared,
-even when its accuracy fell). Both model methods produced wrongly cleared pairs (1 for search,
-3 for whole-contract), the legal risk the statement asks us to report separately, and both took
-over 700 seconds against 1. Choose B or C instead if the other team's contracts break the
+even when its accuracy fell). Both model methods produced wrongly cleared pairs (4 for search,
+5 for whole-contract), the legal risk the statement asks us to report separately, and both were
+far slower than rules. Choose B or C instead if the other team's contracts break the
 rules (accuracy under 95% on their data) and the model methods measure at least 95% with no
 wrongly cleared pair at a cost the run budget ($2.00) allows. This must be confirmed on the
 other team's data.
@@ -91,8 +93,8 @@ other team's data.
 
 - Rules written against our own templates score 100% on our data. That proves little; the
   phrasing stress test shows how far they drop on unfamiliar wording.
-- Bedrock and Azure access (see the status line). The model methods ran on a different, slower model, so their accuracy may not carry over to the hackathon models.
-- Whole-contract reading lost 17 answers to rate limits, so C's 86.0% understates it a little; among the 133 answered it was 97.0% right (129 of 133) before counting clause refs.
+- Bedrock and the first Azure key (see the status line). The model methods ran on a different model than the hackathon's, so their accuracy may not carry over.
+- Both model methods produced wrongly cleared pairs and cited fewer clauses than the key needs (86.7% and 82.0% right with refs against 92.7% and 89.3% without).
 
 ## Open questions
 
