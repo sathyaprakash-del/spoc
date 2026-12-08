@@ -42,7 +42,17 @@ AMBIGUOUS_WORDS = (
     "electronic means",
 )
 
-ClauseKind = Literal["grant", "exclusion", "music", "amend", "other", "unknown"]
+ClauseKind = Literal[
+    "grant",
+    "rights",
+    "territory",
+    "period",
+    "exclusion",
+    "music",
+    "amend",
+    "other",
+    "unknown",
+]
 
 
 class ParsedClause(BaseModel):
@@ -57,6 +67,7 @@ class ParsedClause(BaseModel):
     end: date | None = None
     exclusive: bool = False
     ambiguous: bool = False
+    conditional: bool = False
     all_rights: bool = False
     scope_type: Literal["all", "episodes", "titles"] | None = None
     scope_series: str = ""
@@ -229,7 +240,7 @@ def parse_body(
         return ParsedClause(**base, kind="music", codes=codes, scope_type="all")
     if re.search(
         r"expressly excludes|no right is granted|not licensed to the licensee|reserved by the licensor and are excluded"
-        r"|\bexcluded from\b|\bnot granted\b|does not (?:include|grant|extend)|may not be exhibited|shall not be exhibited",
+        r"|\bexcluded from\b|\bexcluded in\b|\bshall not exercise\b|\bnot granted\b|does not (?:include|grant|extend)|may not be exhibited|shall not be exhibited",
         lowered,
     ):
         codes = territories_in(text, regions)
@@ -262,6 +273,9 @@ def parse_body(
                 exclusive=exclusive,
                 ambiguous=ambiguous,
             )
+    facet = parse_facet(base, text, lowered, regions)
+    if facet is not None:
+        return facet
     if "retains" in lowered or "remain with the licensor" in lowered:
         return ParsedClause(**base, kind="other")
     if re.search(r"\bFAST\b", text) or (
@@ -269,6 +283,65 @@ def parse_body(
     ):
         return ParsedClause(**base, kind="unknown")
     return ParsedClause(**base, kind="other")
+
+
+def parse_facet(
+    base: dict[str, str],
+    text: str,
+    lowered: str,
+    regions: dict[str, list[str]],
+) -> ParsedClause | None:
+    """A clause that states only one part of a grant: the rights, the territory or the period.
+
+    Some contracts spread a grant over three clauses. The rights decision joins the parts
+    that belong to the same contract.
+    """
+    rights = rights_in(text)
+    codes = territories_in(text, regions)
+    dates = parse_dates(text)
+    if "music" in lowered:
+        return None
+    if dates and not codes and not rights:
+        start, end = window_of(text)
+        return ParsedClause(**base, kind="period", start=start, end=end)
+    if (
+        re.search(r"licen[sc]e period|licensed from|licensed until", lowered)
+        and re.search(r"to be (?:agreed|confirmed)", lowered)
+        and not codes
+        and not rights
+    ):
+        return ParsedClause(**base, kind="period")  # both dates still to be agreed
+    if codes and not dates and not rights:
+        return ParsedClause(**base, kind="territory", codes=codes)
+    if rights and not codes and not dates:
+        conditional = bool(
+            re.search(
+                r"subject to|conditional|prior (?:written )?(?:approval|consent)",
+                lowered,
+            )
+        )
+        return ParsedClause(
+            **base, kind="rights", rights=rights, conditional=conditional
+        )
+    if (
+        not rights
+        and not codes
+        and not dates
+        and re.search(
+            r"\brights\b\.|free to (?:the )?viewers?|no charge|funded by advertising",
+            lowered,
+        )
+    ):
+        conditional = bool(
+            re.search(
+                r"subject to|conditional|prior (?:written )?(?:approval|consent)",
+                lowered,
+            )
+        )
+        return ParsedClause(
+            **base, kind="rights", ambiguous=True, conditional=conditional
+        )
+    return None
 
 
 def parse_clause(
@@ -334,7 +407,7 @@ def split_clauses(text: str) -> list[tuple[re.Match[str], str]]:
         m = CLAUSE_HEAD.match(stripped)
         if m:
             out.append((m, m.group(4)))
-        elif stripped and out:
+        elif stripped and out and not stripped.startswith("#"):
             head, previous = out[-1]
             out[-1] = (head, f"{previous} {stripped}")
     return out

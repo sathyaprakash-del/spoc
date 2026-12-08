@@ -45,5 +45,8 @@ settings:
   trending_threshold:
     default: 1.5
     description: Uplift at or above this counts as trending (for the summary only).
+  ignore_future_weeks:
+    default: true
+    description: Ignore trend and ad weeks that start after as_of_date. Turn off only to measure what the rule is worth.
 use_case_types:
   - decision_intelligence

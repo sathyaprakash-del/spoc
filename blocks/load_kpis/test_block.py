@@ -83,3 +83,13 @@ def test_latest_ad_week_ignores_the_future() -> None:
     LoadKpis().run(LoadKpisInput(), make_context(store=store))
     row = store.query("SELECT fill_rate, cpm FROM kpi.ad_latest")[0]
     assert (row["fill_rate"], row["cpm"]) == (0.7, 200.0)
+
+
+def test_future_weeks_are_used_only_when_the_rule_is_off() -> None:
+    store = _store()
+    LoadKpis().run(
+        LoadKpisInput(),
+        make_context(store=store, settings={"ignore_future_weeks": False}),
+    )
+    assert store.query("SELECT latest FROM kpi.topic_uplift")[0]["latest"] == 999
+    assert store.query("SELECT cpm FROM kpi.ad_latest")[0]["cpm"] == 1.0

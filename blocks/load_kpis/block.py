@@ -36,6 +36,7 @@ class LoadKpisSettings(BaseModel):
     launch_days: int = Field(default=7, ge=1)
     trend_weeks: int = Field(default=12, ge=1)
     trending_threshold: float = Field(default=1.5, gt=0)
+    ignore_future_weeks: bool = True
 
 
 class LoadKpis(Block[LoadKpisInput, LoadKpisOutput]):
@@ -52,6 +53,13 @@ class LoadKpis(Block[LoadKpisInput, LoadKpisOutput]):
         launch_start = as_of + timedelta(days=settings.launch_offset_days)
         launch_end = launch_start + timedelta(days=settings.launch_days - 1)
         cut = as_of.isoformat()  # a validated date, safe to put in SQL
+        # weeks after as_of_date are in the future; switching this off is only for the ablation
+        ad_where = f"week <= DATE '{cut}'" if settings.ignore_future_weeks else "true"
+        trend_where = (
+            f"CAST(week AS DATE) <= DATE '{cut}'"
+            if settings.ignore_future_weeks
+            else "true"
+        )
 
         ctx.store.write_query(
             "kpi.viewing_genre_month",
@@ -69,7 +77,7 @@ class LoadKpis(Block[LoadKpisInput, LoadKpisOutput]):
             "kpi.ad_latest",
             "SELECT genre, territory, week, fill_rate, cpm FROM ("
             "SELECT *, row_number() OVER (PARTITION BY genre, territory ORDER BY week DESC) AS rn "
-            f"FROM clean.ad_weekly WHERE week <= DATE '{cut}') WHERE rn = 1",
+            f"FROM clean.ad_weekly WHERE {ad_where}) WHERE rn = 1",
         )
         n = ctx.store.write_query(
             "kpi.topic_uplift",
@@ -79,7 +87,7 @@ class LoadKpis(Block[LoadKpisInput, LoadKpisOutput]):
             "max(CASE WHEN rn = 1 THEN search_interest END) / avg(search_interest) AS uplift FROM ("
             "SELECT topic, territory, CAST(week AS DATE) AS week, search_interest, "
             "row_number() OVER (PARTITION BY topic, territory ORDER BY CAST(week AS DATE) DESC) AS rn "
-            f"FROM raw.trends_weekly WHERE CAST(week AS DATE) <= DATE '{cut}') "
+            f"FROM raw.trends_weekly WHERE {trend_where}) "
             f"WHERE rn <= {int(settings.trend_weeks)} GROUP BY topic, territory",
         )
         trending = ctx.store.query(

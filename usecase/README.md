@@ -44,8 +44,9 @@ Only where the rules cannot decide, never for the final label of a clear case:
 
 Without `MODEL_PROVIDER` the run is offline and uses rules only.
 
-## Status against the day-4 list
+## Status
 
-See the hand-over notes in the final message of the work log; the research comparison
-(model reads whole contract vs clause search vs rules over extracted fields), the
-with/without measurements and `research/decision_note.md` are not started.
+Done: data, generator, key, blocks, chain, eval, demo, ablations, fresh-seed sweep, spec draft
+(`spec.md`). Passes the pass test on 8 seeds of our generator and on the other team's folder.
+Open: the blind hand-labelled set (a person), the model methods of the rights comparison (no
+working model access yet), and a fresh seed from the other team's generator.

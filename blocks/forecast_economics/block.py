@@ -73,6 +73,7 @@ class ForecastSettings(BaseModel):
     weeks_per_month: float = Field(default=4.3, gt=0)
     channel_days: int = Field(default=7, ge=1)
     min_margin: float = Field(default=0.0, ge=0)
+    require_schedule: bool = True
 
 
 class ForecastEconomics(Block[ForecastInput, ForecastOutput]):
@@ -140,7 +141,7 @@ class ForecastEconomics(Block[ForecastInput, ForecastOutput]):
                 prep += rate * float(t["duration_min"]) / 60
             cost = prep + s.channel_days * costs["stream_cost_per_channel_day"]
             plan = plans.get(ch.channel_id)
-            feasible = bool(plan and plan.feasible)
+            feasible = bool(plan and plan.feasible) or not s.require_schedule
             profitable = revenue > cost * (1 + s.min_margin)
             decision: Literal["go", "no_go"] = (
                 "go" if feasible and profitable else "no_go"

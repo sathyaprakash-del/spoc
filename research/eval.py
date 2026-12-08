@@ -439,12 +439,12 @@ def score(results_path: Path, data_dir: Path) -> list[str]:
         lines.append(f"- Go channels without a schedule: {', '.join(go_without)}")
 
     if "titles" in got and "titles" in key:
-        joined = join(key["titles"], got["titles"], ID_FIELDS["titles"])
+        # a key may list every title and flag the ones in the rights queue (in_queue)
+        scored = [k for k in key["titles"] if k.get("in_queue", True)]
+        joined = join(scored, got["titles"], ID_FIELDS["titles"])
         cat = sum(
-            1
-            for k in key["titles"]
-            if titles[k["title_id"]]["genre"] == k["true_genre"]
-        ) / len(key["titles"])
+            1 for k in scored if titles[k["title_id"]]["genre"] == k["true_genre"]
+        ) / len(scored)
         lines += [
             "",
             "## True genre",

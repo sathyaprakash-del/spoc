@@ -32,6 +32,14 @@ TECHNIQUES: dict[str, tuple[str, dict[str, dict[str, Any]]]] = {
         "the catalogue genre is used instead",
         {"genres": {"method": "catalogue"}, "channels": {"genre_source": "catalogue"}},
     ),
+    "trend weeks up to as_of_date": (
+        "trend and ad weeks after as_of_date are used",
+        {"kpis": {"ignore_future_weeks": False}},
+    ),
+    "24-hour schedule check": (
+        "go whenever revenue beats cost",
+        {"forecast": {"require_schedule": False}},
+    ),
     "citing amendment clauses": (
         "amendment clauses are not cited",
         {"rights": {"cite_amendment_changes": False}},

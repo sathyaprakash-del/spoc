@@ -213,8 +213,21 @@ For a (title, territory) pair, using effective clauses (base clauses with amendm
 5. Otherwise `not_cleared` (no contract grants FAST for those days, including a window that
    ends before the week, starts after its first day, or covers only part of it).
 
-Unclear patterns (statement: both teams list theirs): ambiguous grant, missing date,
-conflicting exclusive grants.
+Unclear patterns (statement: both teams list theirs), agreed after running each team's system
+on the other's data:
+
+- ambiguous grant: the right is described without naming FAST ("digital platforms", "free to
+  viewers with advertising, in a form to be agreed");
+- missing date: a start or end date is "to be agreed" and the known date does not rule the grant out;
+- conditional grant: FAST is granted "subject to the Licensor's prior written approval";
+- conflict: (Team A) two exclusive FAST grants from different rights holders both reach the
+  week; (Team B) two contracts grant FAST in the territory, one covers the week and the other
+  does not (for example it ended). A system treats both as `unclear`.
+
+A grant can be written in one clause (rights, territory and dates together) or spread over
+three clauses of one contract (Team B: a rights clause, a territory clause, a period clause).
+For the spread form the cited clauses of a cleared pair are all three. A `window_partial`
+grant (covers only part of the launch week) is `not_cleared`.
 
 `clause_refs` for a `cleared` pair: every clause that grants the territory, FAST and the
 window (the amendment clause when an amendment replaced or added it), plus amendment
@@ -270,4 +283,5 @@ types and id fields, plus the predicted fields and `evidence`.
 - Genre list and the genre error rate in `titles.csv`.
 - Whether `Schedule A` is also in amendments (Team A: yes, it lists the titles the amendment changes).
 - How a theme's `genres` are written when a topic has several genre rows (Team A: one row per genre, the same years).
-- The unclear patterns of Team B.
+- The two readings of `conflict` above: both are `unclear` in both teams' systems, but each
+  generator only plants its own. Agree whether a generator may plant the other's.

@@ -40,5 +40,8 @@ settings:
   min_margin:
     default: 0.0
     description: Revenue must beat cost by this share. 0 means more than cost.
+  require_schedule:
+    default: true
+    description: Go only when the channel's titles fill at least 24 hours (a valid schedule exists). Turn off only to measure what the rule is worth.
 use_case_types:
   - decision_intelligence

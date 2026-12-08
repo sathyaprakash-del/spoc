@@ -9,6 +9,7 @@ from contract.model import FakeModel
 from contract.store import Store
 
 from .block import (
+    Known,
     ParseContracts,
     ParseContractsInput,
     parse_body,
@@ -175,7 +176,7 @@ def test_unknown_clauses_go_to_the_model_in_batches_under_a_cap(tmp_path: Path) 
     folder = tmp_path / "contracts"
     folder.mkdir()
     lines = "\n\n".join(
-        f"§1.{i} The Titles may be shown on FAST per the side letter."
+        f"§1.{i} The Titles may be shown on FAST in GB per the side letter."
         for i in range(1, 6)
     )
     (folder / "C1.md").write_text(
@@ -209,7 +210,7 @@ def test_a_failing_model_leaves_clauses_unknown(tmp_path: Path) -> None:
     folder = tmp_path / "contracts"
     folder.mkdir()
     (folder / "C1.md").write_text(
-        "## Clauses\n\n§1.1 FAST side letter.\n\n## Schedule A: Titles\n\n- T1\n",
+        "## Clauses\n\n§1.1 FAST side letter for GB.\n\n## Schedule A: Titles\n\n- T1\n",
         encoding="utf-8",
     )
     (tmp_path / "contracts.csv").write_text(
@@ -227,7 +228,7 @@ def test_a_failing_model_leaves_clauses_unknown(tmp_path: Path) -> None:
 
 
 def test_other_date_formats_and_id_formats() -> None:
-    from .block import Known, parse_dates
+    from .block import parse_dates
 
     got = [
         d for _, d in parse_dates("from March 1, 2026 to 31 Dec 2027 and 2026-06-01")
@@ -266,3 +267,94 @@ def test_other_date_formats_and_id_formats() -> None:
     assert head
     c = parse_clause("AG-1", head, head.group(4), REGIONS, known)
     assert c.amend_base == "AG-2" and c.amend_target == "§2.1"
+
+
+def test_a_grant_spread_over_three_clauses_is_read_as_parts() -> None:
+    rights = parse_body(
+        "C1",
+        "§3.1",
+        "Licensed rights. The Licensee may exploit the Titles under these rights only: FAST and AVOD.",
+        REGIONS,
+    )
+    assert (rights.kind, rights.rights, rights.conditional, rights.ambiguous) == (
+        "rights",
+        ["FAST", "AVOD"],
+        False,
+        False,
+    )
+    cond = parse_body(
+        "C1",
+        "§3.1",
+        "Rights. The Licensor grants the Licensee the following rights in the Titles: FAST, subject to the Licensor's prior written approval of each channel.",
+        REGIONS,
+    )
+    assert cond.kind == "rights" and cond.conditional
+    vague = parse_body(
+        "C1",
+        "§3.1",
+        "Rights. The Licensee may offer the Titles free to viewers with advertising.",
+        REGIONS,
+    )
+    assert vague.kind == "rights" and vague.ambiguous and vague.rights == []
+    terr = parse_body(
+        "C1",
+        "§3.2",
+        "Territory. The rights are granted for the South Asia region and GB.",
+        REGIONS | {"Europe": ["GB"]},
+    )
+    assert terr.kind == "territory" and terr.codes == ["BD", "GB", "IN", "LK", "NP"]
+    period = parse_body(
+        "C1",
+        "§4.1",
+        "Licence period. The licence period begins on 2026-04-11; the end date is to be agreed between the parties.",
+        REGIONS,
+    )
+    assert (period.kind, period.start, period.end) == (
+        "period",
+        date(2026, 4, 11),
+        None,
+    )
+    until = parse_body(
+        "C1",
+        "§4.1",
+        "Licence period. The Titles are licensed until 2026-04-11, from a start date to be confirmed by the Licensor.",
+        REGIONS,
+    )
+    assert (until.start, until.end) == (None, date(2026, 4, 11))
+    music_ok = parse_body(
+        "C1",
+        "§2.1",
+        "Music. The Licensor warrants that all music in the Titles is cleared for the licensed rights.",
+        REGIONS,
+    )
+    assert music_ok.kind == "other"
+    definition = parse_body(
+        "C1",
+        "§1.2",
+        '"Licence period" means the period during which the Licensee may exercise the rights, both dates included.',
+        REGIONS,
+    )
+    assert definition.kind == "other"
+    excl = parse_body(
+        "C1",
+        "§3.3",
+        "Exclusions. Notwithstanding the licensed territory, the Licensee shall not exercise FAST rights in LK and NP.",
+        REGIONS,
+    )
+    assert (
+        excl.kind == "exclusion"
+        and excl.codes == ["LK", "NP"]
+        and excl.rights == ["FAST"]
+    )
+    music = parse_body(
+        "C1",
+        "§2.2",
+        "Music. FAST exploitation of episodes 2 and 5 of series S9 is excluded because their music is not cleared.",
+        REGIONS,
+        Known(series={"S9"}),
+    )
+    assert (music.kind, music.scope_series, music.scope_episodes) == (
+        "music",
+        "S9",
+        [2, 5],
+    )

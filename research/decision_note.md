@@ -28,10 +28,14 @@ The use case also has a hybrid: rules first, and a model reads only clauses the 
 
 ## Data
 
-Seeds 42 and 7 from our own generator (5,000 titles, about 600 contracts, 1,559 queue pairs,
-6 real opportunities, 3 traps, at least 2 pairs for each of the five required tags). Not yet
-run on the other team's data, so the figures below describe wording the rules were written
-against.
+Seeds 42 and 7 from our own generator, and one data folder from the other team (seed 42, 5,005
+titles, 606 contracts, 1,518 queue pairs) (5,000 titles, about 600 contracts, 1,559 queue pairs,
+6 real opportunities, 3 traps, at least 2 pairs for each of the five required tags). The first
+run on the other team's data scored 35.1% right and 0 wrongly cleared, because their contracts
+spread one grant over three clauses and use other wording. After adding clause parts
+(rights, territory, period), conditional grants and their conflict rule the same run scored
+100.0% right, 6 of 6 opportunities go, 0 of 3 traps go, and revenue and cost match their key
+to the cent. Rules were then tuned on this one folder, so a fresh seed from them is the real test.
 
 ## Results
 
@@ -58,12 +62,15 @@ With and without each technique (`research/ablations.md`, seeds 42 and 7):
 |---|---|---|
 | Genre from the synopsis (classifier) | genre accuracy 88.9%; channel titles that really fit the theme 87.2% (seed 42), 86.2% (seed 7); theme titles found 93.2% and 90.3% | genre accuracy 99.9%; 99.6% and 100.0% fit; 100.0% found |
 | Citing amendment clauses | cleared pairs missing a key clause: 4 (seed 42), 2 (seed 7); rights right 99.7% and 99.9% | 0 missing; 100.0% |
-| Trend uplift from the last week on or before as_of_date | not run | |
-| Schedule cycle of at least 24 hours (go only with a valid schedule) | not run | |
+| Trend and ad weeks up to as_of_date (ignore later weeks) | our data: 0 of 6 opportunities go, because the later weeks fall and uplift drops below 1.5; other team's data: no change (it has no later weeks) | 6 of 6 go |
+| 24-hour schedule check (go only with a valid schedule) | our data: all 3 traps go, because they look profitable; other team's data: no change (their traps are also unprofitable) | 0 of 3 traps go |
 
-Decisions on the 6 real opportunities and 3 traps did not change without these techniques on
-our data: the 60% match rule absorbs the genre errors. They change which titles go on the
-channel and the economics.
+Genre and amendment citing do not change the go and no_go decisions (the 60% match rule absorbs
+the genre errors); they change which titles go on the channel, the economics and the clause refs.
+The two rules in the last rows decide the outcome on our data.
+
+Fresh seeds (`research/seed_sweep.md`): seeds 201 to 206 from our generator and the other team's
+folder all pass the pass test, rights 100%, 0 wrongly cleared.
 
 ## Decision
 

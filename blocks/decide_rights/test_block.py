@@ -207,3 +207,78 @@ def test_unreadable_fast_clause_is_never_cleared() -> None:
     )
     got = run([grant("C1", "§1.1", ["IN"], LS, LE), unk], [c], [("T1", "IN")])
     assert got[("T1", "IN")].rights == "unclear"
+
+
+def part(cid: str, label: str, kind: str, **kw: Any) -> Clause:
+    return Clause(
+        contract_id=cid, label=label, ref=f"{cid} {label}", kind=kind, text=kind, **kw
+    )
+
+
+def test_a_grant_spread_over_rights_territory_and_period_clauses() -> None:
+    c = ContractIn(contract_id="C1", amends="", titles=["T1"])
+    cl = [
+        part("C1", "§3.1", "rights", rights=["FAST", "TVOD"]),
+        part("C1", "§3.2", "territory", codes=["IN", "LK"]),
+        part("C1", "§4.1", "period", start=LS, end=LE),
+    ]
+    got = run(cl, [c], [("T1", "IN"), ("T1", "GB")])
+    assert got[("T1", "IN")].rights == "cleared"
+    assert got[("T1", "IN")].clause_refs == ["C1 §3.1", "C1 §3.2", "C1 §4.1"]
+    assert got[("T1", "GB")].rights == "not_cleared"
+    no_fast = run(
+        [part("C1", "§3.1", "rights", rights=["AVOD"]), *cl[1:]], [c], [("T1", "IN")]
+    )
+    assert no_fast[("T1", "IN")].rights == "not_cleared"
+
+
+def test_conditional_ambiguous_and_missing_period_parts_are_unclear() -> None:
+    c = ContractIn(contract_id="C1", amends="", titles=["T1"])
+    terr = part("C1", "§3.2", "territory", codes=["IN"])
+    period = part("C1", "§4.1", "period", start=LS, end=LE)
+    cond = run(
+        [part("C1", "§3.1", "rights", rights=["FAST"], conditional=True), terr, period],
+        [c],
+        [("T1", "IN")],
+    )
+    assert cond[("T1", "IN")].rights == "unclear"
+    vague = run(
+        [part("C1", "§3.1", "rights", ambiguous=True), terr, period],
+        [c],
+        [("T1", "IN")],
+    )
+    assert vague[("T1", "IN")].rights == "unclear"
+    open_end = run(
+        [
+            part("C1", "§3.1", "rights", rights=["FAST"]),
+            terr,
+            part("C1", "§4.1", "period", start=LS),
+        ],
+        [c],
+        [("T1", "IN")],
+    )
+    assert open_end[("T1", "IN")].rights == "unclear"
+    later_start = run(
+        [
+            part("C1", "§3.1", "rights", rights=["FAST"]),
+            terr,
+            part("C1", "§4.1", "period", start=date(2026, 3, 1)),
+        ],
+        [c],
+        [("T1", "IN")],
+    )
+    assert later_start[("T1", "IN")].rights == "not_cleared"
+
+
+def test_two_contracts_that_disagree_about_the_week_conflict() -> None:
+    a = ContractIn(contract_id="C1", amends="", titles=["T1"])
+    b = ContractIn(contract_id="C2", amends="", titles=["T1"])
+    ended = grant("C2", "§1.1", ["IN"], date(2020, 1, 1), date(2025, 1, 1))
+    got = run([grant("C1", "§1.1", ["IN"], LS, LE), ended], [a, b], [("T1", "IN")])
+    assert got[("T1", "IN")].rights == "unclear"
+    same = run(
+        [grant("C1", "§1.1", ["IN"], LS, LE), grant("C2", "§1.1", ["IN"], LS, LE)],
+        [a, b],
+        [("T1", "IN")],
+    )
+    assert same[("T1", "IN")].rights == "cleared"

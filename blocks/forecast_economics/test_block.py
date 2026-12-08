@@ -111,3 +111,19 @@ def test_go_needs_profit_and_a_working_schedule() -> None:
         .output.results[0]
     )
     assert blocked.decision == "no_go" and blocked.reason == "too short"
+
+
+def test_without_the_schedule_rule_a_short_channel_can_go() -> None:
+    store = _store()
+    store.write(
+        "kpi.ad_latest",
+        [{"genre": "sci-fi", "territory": "IN", "fill_rate": 1.0, "cpm": 100000.0}],
+    )
+    ctx = make_context(store=store, settings={"require_schedule": False})
+    assert (
+        ForecastEconomics()
+        .run(_inputs(["T1", "T2"], feasible=False), ctx)
+        .output.results[0]
+        .decision
+        == "go"
+    )
