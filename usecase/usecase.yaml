@@ -27,7 +27,7 @@ steps:
   block: parse_contracts
   settings:
     use_model: true
-    max_model_calls: 3
+    max_model_calls: 40
 - id: media_graph
   block: build_media_graph
   inputs:
