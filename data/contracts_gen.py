@@ -463,10 +463,8 @@ def evaluate(
             covered |= window & days
             used.append(e)
     if covered >= days:
+        # canonical schema, section 8: a music exception that does not cover the title is not listed
         refs = {e.ref for e in used} | set(refs_amend)
-        for e in eff:
-            if e.clause["kind"] == "music" and _music_mentions_series(e.clause, title):
-                refs.add(e.ref)
         return "cleared", sorted(refs), ["granted"]
 
     unclear_refs: list[str] = []
@@ -483,12 +481,9 @@ def evaluate(
                 unclear_refs.append(e.ref)
                 reasons.append("ambiguous_grant")
         elif "FAST" in cl["rights"] and (cl["start"] is None or cl["end"] is None):
-            ruled_out = (cl["start"] is not None and cl["start"] > launch_start) or (
-                cl["end"] is not None and cl["end"] < launch_end
-            )
-            if not ruled_out:
-                unclear_refs.append(e.ref)
-                reasons.append("missing_date")
+            # canonical schema, U2: a FAST grant with a missing start or end date is unclear
+            unclear_refs.append(e.ref)
+            reasons.append("missing_date")
     if unclear_refs:
         return "unclear", sorted(set(unclear_refs)), sorted(set(reasons))
     return (

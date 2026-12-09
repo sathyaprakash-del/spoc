@@ -278,7 +278,7 @@ class Generator:
             )
         rng.shuffle(raw)
         for i, r in enumerate(raw, start=1):
-            tid = f"T{i:05d}"
+            tid = f"T{i:04d}"
             wrong = rng.random() < 0.09
             cat = (
                 rng.choice([g for g in GENRES if g != r["true_genre"]])

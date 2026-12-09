@@ -1,0 +1,822 @@
+{
+  "verified_at_utc": "2026-12-09T05:42:23.355521+00:00",
+  "implementation_committed": false,
+  "implementation_push_performed": false,
+  "regression": {
+    "passed": 188,
+    "failed": 0,
+    "seconds": 405.12,
+    "generator_module_excluded": true
+  },
+  "expanded_browser": {
+    "counts": {
+      "pass": 45
+    },
+    "cases": [
+      {
+        "id": "P01",
+        "title": "Anonymous protected endpoints are denied",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL01"
+        ],
+        "edges": [
+          "E77",
+          "E83"
+        ]
+      },
+      {
+        "id": "P02",
+        "title": "Removed code payload, invalid email and client-supplied role are rejected",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL01"
+        ],
+        "edges": [
+          "E77"
+        ]
+      },
+      {
+        "id": "P03",
+        "title": "Untrusted browser origin cannot mutate a draft",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL01"
+        ],
+        "edges": [
+          "E77"
+        ]
+      },
+      {
+        "id": "P04",
+        "title": "Single Studio sign-in opens all four manual setup steps without a second form",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL01",
+          "FL02"
+        ],
+        "edges": [
+          "E71",
+          "E77"
+        ]
+      },
+      {
+        "id": "P05",
+        "title": "Empty report, approvals and unregistered run remain truthful",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL03",
+          "FL06",
+          "FL16",
+          "FL17"
+        ],
+        "edges": [
+          "E71",
+          "E74"
+        ]
+      },
+      {
+        "id": "P06",
+        "title": "Blank use-case name fails without changing saved revision",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL03",
+          "FL06"
+        ],
+        "edges": [
+          "E74"
+        ]
+      },
+      {
+        "id": "P07",
+        "title": "Two real tabs cannot overwrite a newer draft",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL03",
+          "FL05"
+        ],
+        "edges": [
+          "E75"
+        ]
+      },
+      {
+        "id": "P08",
+        "title": "Protected template mutation rejected: P08",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL05",
+          "FL06"
+        ],
+        "edges": [
+          "E72",
+          "E73"
+        ]
+      },
+      {
+        "id": "P09",
+        "title": "Protected template mutation rejected: P09",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL05",
+          "FL06"
+        ],
+        "edges": [
+          "E72",
+          "E73"
+        ]
+      },
+      {
+        "id": "P10",
+        "title": "Protected template mutation rejected: P10",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL05",
+          "FL06"
+        ],
+        "edges": [
+          "E72",
+          "E73"
+        ]
+      },
+      {
+        "id": "P11",
+        "title": "Protected template mutation rejected: P11",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL05",
+          "FL06"
+        ],
+        "edges": [
+          "E72",
+          "E73"
+        ]
+      },
+      {
+        "id": "P12",
+        "title": "Protected template mutation rejected: P12",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL05",
+          "FL06"
+        ],
+        "edges": [
+          "E72",
+          "E73"
+        ]
+      },
+      {
+        "id": "P13",
+        "title": "Protected template mutation rejected: P13",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL05",
+          "FL06"
+        ],
+        "edges": [
+          "E72",
+          "E73"
+        ]
+      },
+      {
+        "id": "P14",
+        "title": "Invalid layout types, unknown IDs and out-of-bounds positions fail",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL05"
+        ],
+        "edges": [
+          "E72"
+        ]
+      },
+      {
+        "id": "P15",
+        "title": "Missing paths, key folder and directory escape fail registration",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL04"
+        ],
+        "edges": [
+          "E47",
+          "E83"
+        ]
+      },
+      {
+        "id": "P16",
+        "title": "Deleting required canvas stage blocks validation and Restore repairs it",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL05",
+          "FL06"
+        ],
+        "edges": [
+          "E73"
+        ]
+      },
+      {
+        "id": "P17",
+        "title": "Public dataset registration shows all actual inventory and clock",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL04",
+          "FL08"
+        ],
+        "edges": [
+          "E36",
+          "E54",
+          "E63"
+        ]
+      },
+      {
+        "id": "P18",
+        "title": "Stale run revision cannot start compute",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL07"
+        ],
+        "edges": [
+          "E74"
+        ]
+      },
+      {
+        "id": "P19",
+        "title": "Real run is idempotent; busy worker and premature approval are guarded",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL07",
+          "FL17",
+          "FL20"
+        ],
+        "edges": [
+          "E64",
+          "E76",
+          "E81"
+        ]
+      },
+      {
+        "id": "P20",
+        "title": "Refresh attaches to persisted worker with real step events",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL07",
+          "FL20"
+        ],
+        "edges": [
+          "E76"
+        ]
+      },
+      {
+        "id": "P21",
+        "title": "Actual report exposes all 9 decisions, USD and corrected queue counts",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL08",
+          "FL09",
+          "FL12",
+          "FL15",
+          "FL16"
+        ],
+        "edges": [
+          "E36",
+          "E65",
+          "E66",
+          "E71"
+        ]
+      },
+      {
+        "id": "P22",
+        "title": "Pagination visits all 1500 unique compound rights identities",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL12",
+          "FL16"
+        ],
+        "edges": [
+          "E17",
+          "E65"
+        ]
+      },
+      {
+        "id": "P23",
+        "title": "Rights filters preserve each territory and label; empty filter is truthful",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL12",
+          "FL16"
+        ],
+        "edges": [
+          "E17",
+          "E84"
+        ]
+      },
+      {
+        "id": "P24",
+        "title": "Evidence modal supports focus trap, Escape and focus return",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL10",
+          "FL16"
+        ],
+        "edges": [
+          "E68",
+          "E84"
+        ]
+      },
+      {
+        "id": "P25",
+        "title": "Representative canonical clause and table evidence resolves from snapshot",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL10",
+          "FL12",
+          "FL16"
+        ],
+        "edges": [
+          "E13",
+          "E68"
+        ]
+      },
+      {
+        "id": "P26",
+        "title": "Unknown evidence, missing clauses, path escape and artifacts are denied",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL16"
+        ],
+        "edges": [
+          "E16",
+          "E83"
+        ]
+      },
+      {
+        "id": "P27",
+        "title": "Record query bounds reject invalid offset and limits",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL16"
+        ],
+        "edges": [
+          "E84"
+        ]
+      },
+      {
+        "id": "P28",
+        "title": "Independent exported schedule check enforces GO, exact week and 24h repeats",
+        "level": "artifact",
+        "status": "pass",
+        "flows": [
+          "FL13",
+          "FL14",
+          "FL15",
+          "FL16"
+        ],
+        "edges": [
+          "E19",
+          "E20",
+          "E22",
+          "E23",
+          "E29",
+          "E31",
+          "E32",
+          "E67"
+        ]
+      },
+      {
+        "id": "P29",
+        "title": "Economics drilldown and schedule selection render real rows",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL14",
+          "FL15",
+          "FL16"
+        ],
+        "edges": [
+          "E35",
+          "E37",
+          "E42",
+          "E84"
+        ]
+      },
+      {
+        "id": "P30",
+        "title": "Browser download contains complete results without rerunning",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL16",
+          "FL21"
+        ],
+        "edges": [
+          "E63",
+          "E68"
+        ]
+      },
+      {
+        "id": "P31",
+        "title": "Other author sees no private objects and cannot read/change run",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL01",
+          "FL16"
+        ],
+        "edges": [
+          "E77",
+          "E83"
+        ]
+      },
+      {
+        "id": "P32",
+        "title": "NO-GO and unknown channels cannot be proposed",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL17"
+        ],
+        "edges": [
+          "E18",
+          "E67"
+        ]
+      },
+      {
+        "id": "P33",
+        "title": "Pending proposal is idempotent and author/self-role cannot approve",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL17",
+          "FL18"
+        ],
+        "edges": [
+          "E18",
+          "E77",
+          "E78"
+        ]
+      },
+      {
+        "id": "P34",
+        "title": "Programming head rejection persists reason and never writes package",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL18",
+          "FL19"
+        ],
+        "edges": [
+          "E78"
+        ]
+      },
+      {
+        "id": "P35",
+        "title": "Concurrent exact approvals are idempotent",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL18"
+        ],
+        "edges": [
+          "E81"
+        ]
+      },
+      {
+        "id": "P36",
+        "title": "Concurrent emit and retry create one checksum-valid approved package",
+        "level": "HTTP",
+        "status": "pass",
+        "flows": [
+          "FL19"
+        ],
+        "edges": [
+          "E79",
+          "E81",
+          "E82"
+        ]
+      },
+      {
+        "id": "P37",
+        "title": "Draft edit keeps executed revision distinct and invalidates approval",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL03",
+          "FL17",
+          "FL18"
+        ],
+        "edges": [
+          "E74",
+          "E79"
+        ]
+      },
+      {
+        "id": "P38",
+        "title": "API outage displays recoverable service error instead of success",
+        "level": "controlled UI",
+        "status": "pass",
+        "flows": [
+          "FL01",
+          "FL20"
+        ],
+        "edges": [
+          "E76"
+        ]
+      },
+      {
+        "id": "P39",
+        "title": "Actual cancellation is terminal, partial and cannot be approved",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL07",
+          "FL20"
+        ],
+        "edges": [
+          "E64",
+          "E76"
+        ]
+      },
+      {
+        "id": "P40",
+        "title": "Narrow and tablet views support all four modes in both themes",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL16",
+          "FL18",
+          "FL20"
+        ],
+        "edges": [
+          "E84"
+        ]
+      },
+      {
+        "id": "P43",
+        "title": "Shared properties, schema/run output, native tabs, Assistant and fixed frame geometry",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL05",
+          "FL08",
+          "FL16"
+        ],
+        "edges": [
+          "E68",
+          "E71",
+          "E72",
+          "E84"
+        ]
+      },
+      {
+        "id": "P44",
+        "title": "Common report dashboard period, KPI, chart, comparison and export use actual inputs",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL15",
+          "FL16"
+        ],
+        "edges": [
+          "E38",
+          "E68",
+          "E84"
+        ]
+      },
+      {
+        "id": "P45",
+        "title": "Share, Go live and operations retain common template controls without bypassing approval",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL17",
+          "FL18",
+          "FL19",
+          "FL20"
+        ],
+        "edges": [
+          "E74",
+          "E77",
+          "E78",
+          "E84"
+        ]
+      },
+      {
+        "id": "P41",
+        "title": "Shared Studio logout revokes backend session and hides private workspace",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL01"
+        ],
+        "edges": [
+          "E77"
+        ]
+      },
+      {
+        "id": "P42",
+        "title": "No uncaught JavaScript exception in extended real-browser flows",
+        "level": "UI",
+        "status": "pass",
+        "flows": [
+          "FL01",
+          "FL20"
+        ],
+        "edges": [
+          "E84"
+        ]
+      }
+    ],
+    "mapped_flows": [
+      "FL01",
+      "FL02",
+      "FL03",
+      "FL04",
+      "FL05",
+      "FL06",
+      "FL07",
+      "FL08",
+      "FL09",
+      "FL10",
+      "FL12",
+      "FL13",
+      "FL14",
+      "FL15",
+      "FL16",
+      "FL17",
+      "FL18",
+      "FL19",
+      "FL20",
+      "FL21"
+    ],
+    "mapped_edges": [
+      "E13",
+      "E16",
+      "E17",
+      "E18",
+      "E19",
+      "E20",
+      "E22",
+      "E23",
+      "E29",
+      "E31",
+      "E32",
+      "E35",
+      "E36",
+      "E37",
+      "E38",
+      "E42",
+      "E47",
+      "E54",
+      "E63",
+      "E64",
+      "E65",
+      "E66",
+      "E67",
+      "E68",
+      "E71",
+      "E72",
+      "E73",
+      "E74",
+      "E75",
+      "E76",
+      "E77",
+      "E78",
+      "E79",
+      "E81",
+      "E82",
+      "E83",
+      "E84"
+    ],
+    "uncaught_errors": [],
+    "timing_scope": "Complete 45-case suite rerun after single-sign-in/code removal. Subsequent scroll changes have focused wheel/keyboard/8-layout/sample-template/MCP checks; full suite not repeated for those final UI changes."
+  },
+  "static_checks": {
+    "frontend_build": "pass",
+    "ruff_blocks_runner": "pass",
+    "ruff_api_isolated": "pass",
+    "mypy_blocks_runner": "pass: 32 source files",
+    "mypy_converse_review": "pass: 2 source files",
+    "dependency_check": "uv pip check: 46 packages checked",
+    "frontend_chunk_advisory_kb": 585.81,
+    "exploratory_strict_api_mypy": "Not a clean gate: 167 typing diagnostics from the untyped API module; configured block/runner and model-review scopes passed. API typing coverage remains incomplete.",
+    "git_diff_check": "pass"
+  },
+  "mcp_walkthrough": {
+    "manual_steps": [
+      "Decision Intelligence",
+      "Media definition",
+      "Five native subject selections",
+      "Native template composition",
+      "Save/register/validate",
+      "Actual Kimi worker run",
+      "API/report count comparison",
+      "Distinct head approval",
+      "13-file local publication",
+      "Idempotent repeat",
+      "Restored author email"
+    ],
+    "report_values_match_api": {
+      "queue_pairs": 1500,
+      "candidate_channels": 9,
+      "go_channels": 6
+    },
+    "screenshots_location": ".local-tests/media/final-mcp (ignored; local only)",
+    "single_signin": {
+      "extra_connection_form": false,
+      "password_or_code_input": false,
+      "access_code_file_exists": false,
+      "session_source": "Existing Studio email; backend configured approver emails",
+      "role_field_rejected": true
+    },
+    "library_scroll": {
+      "layouts_passed": 8,
+      "wheel_and_keyboard": "pass",
+      "subject_list_mcp_scroll_top": 162,
+      "details_mcp_scroll_top": 60,
+      "pinned_action_visible": true,
+      "sample_templates": [
+        {
+          "area": "Marketing",
+          "kpis": "KPIS\nROAS\nCAC\nSpend vs budget",
+          "pinnedAction": true,
+          "sharedScrollComponent": true
+        },
+        {
+          "area": "Finance",
+          "kpis": "KPIS\nGross margin %\nAsked for\nNet sales",
+          "pinnedAction": true,
+          "sharedScrollComponent": true
+        }
+      ]
+    }
+  },
+  "live_model": {
+    "profile": "default",
+    "identity_type": "Sugan IAM user; no root replacement",
+    "provider": "bedrock-converse",
+    "model": "bedrock-converse:us.moonshotai.kimi-k3.1",
+    "calls": 27,
+    "estimated_cost_usd": 0.193469,
+    "budget_threshold_usd": 0.5,
+    "billing_limit": "Token/list-rate estimate; per-call checks may overshoot by one in-flight request",
+    "run_id": "91ffc3a43323aa459318b761",
+    "runtime_s": 133.169
+  },
+  "local_scorecard": {
+    "overall": "PASS",
+    "rights_correct": 1500,
+    "rights_total": 1500,
+    "opportunities_go": 6,
+    "opportunities_total": 6,
+    "traps_go": 0,
+    "traps_total": 3,
+    "valid_schedules": 6,
+    "schedule_slots": 528
+  },
+  "canonical_audit_counts": {
+    "pass": 49,
+    "fail": 1
+  },
+  "dataset_files_unchanged": 616,
+  "dataset_changed_files": [],
+  "local_package": {
+    "proposal_id": "22f80bafa3d196457cb0433a",
+    "payload_files": 13,
+    "all_checksums_match": true,
+    "scope": "local outbox only"
+  },
+  "remaining_gates": [
+    "Blind human labels and independent semantic review",
+    "Fresh seed and other-team data evidence",
+    "With/without technique research comparisons",
+    "Mentor precision rule for fractional minutes",
+    "Local-only test distribution vs fresh-clone contract deliverable",
+    "Final judging/team deliverables",
+    "Complete strict typing of the API module; exploratory wider mypy scope is not green"
+  ]
+}

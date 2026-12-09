@@ -1,287 +1,277 @@
-# Data schema: statement 7, Media and Entertainment: launch a themed channel from the archive
+# data/SCHEMA.md: Statement 7 (Media), agreed layout
 
-Agreed by: <team A> and <team B>  |  Date: 2026-12-07  |  Version: 1
+Both Media teams commit this exact file as `data/SCHEMA.md`. The judges score with it. It covers only what the statement leaves open. Anything the
+statement fixes (files, columns, labels, economics, schedule rules, pass test) still applies
+and cannot be changed here. Where this file and the statement disagree, the statement wins.
 
-Both teams on this statement generate data in exactly this layout, so either
-team's system runs on the other team's data, and judges can swap them. Change it
-only by agreement of both teams, and bump the version. Where this file and the
-statement page differ, the statement wins.
+Version 1. The file is binding as written. Both teams may switch a "Choice made for you" (last
+sections) to its listed alternative together, by Tuesday 8 Dec, 12:00. After that it is frozen.
 
-Conventions (all statements): CSV is UTF-8 with a header row, comma separated;
-dates `YYYY-MM-DD`; weeks are the Monday's date; months `YYYY-MM`; lists inside a
-cell are `|` separated; an empty cell is null. Money values are INR.
+---
 
-## Files
+## 1. General formats (from the handbook, restated)
 
-| Path in DATA_DIR | Rows / files | What one row or file is |
+- CSV: UTF-8, header row, comma-separated, text containing commas in double quotes.
+- Dates `YYYY-MM-DD`. Weeks are the Monday's date. Months `YYYY-MM`.
+- Lists inside a cell are pipe-separated (`a|b|c`). Booleans `true` / `false`. Empty cell = no value.
+- Money is in US dollars, no currency symbol, unrounded in files except where stated.
+- `meta.json`: `{"statement": 7, "seed": n, "as_of_date": "YYYY-MM-DD", "params": {}}`.
+- The launch week is `as_of_date` + 7 days through `as_of_date` + 13 days (7 days, both included).
+
+## 2. Ids
+
+| Entity | Format | Example |
 |---|---|---|
-| `titles.csv` | 5,000 | one film or one episode |
-| `contracts.csv` | ~600 | one contract file (a base contract or an amendment) |
-| `contracts/<contract_id>.md` | ~600 | the contract text |
-| `title_contracts.csv` | links | a title covered by a contract (also by an amendment) |
-| `territories.csv` | 15 | a territory and its region |
-| `rights_queue.csv` | ~1,500 | a (title, territory) pair a channel may use |
-| `viewing_monthly.csv` | per title and territory, 12 months | viewing hours in one month |
-| `topics.csv` | ~100 topics | what a topic means: genre, years, cast member |
-| `trends_weekly.csv` | 100 topics x 15 territories x 52 weeks | search interest in one week |
-| `events.csv` | ~50 | an award, anniversary, sports or release event |
-| `ad_demand_weekly.csv` | 10 genres x 15 territories x 52 weeks | fill rate and CPM in one week |
-| `costs.csv` | 5 | one cost setting |
-| `meta.json` | 1 | statement, seed, as_of_date, params (below) |
-| `_key/answer_key.json` | 1 | the truth; never read by the system |
+| Title | `T` + 4 digits | `T0001` |
+| Series | `S` + 3 digits | `S010` |
+| Contract (original or amendment) | `C` + 4 digits | `C0081`, `C0412` |
+| Event | `E` + 3 digits | `E017` |
+| Theme (answer key only) | `TH` + number | `TH1` |
+| Channel (system output) | `CH` + 3 digits | `CH001` |
+| Topic | its name in `topics.csv`, unique, used as the key; never contains `\|` | `90s space sci-fi` |
 
-## Tables
+## 3. Value lists
 
-Binding columns come from the statement page and cannot change. Agreed extra
-columns are the ones both teams added. A system may rely only on binding columns
-and agreed extras.
+- **Genres (12):** `action`, `animation`, `comedy`, `crime`, `documentary`, `drama`, `family`,
+  `horror`, `music`, `sci-fi`, `war`, `western`.
+- **Territories (15) and regions (6):**
 
-### `titles.csv`
+  | territory_code | region |
+  |---|---|
+  | FR, DE, ES, IT, NL, SE | Europe |
+  | GB, IE | UK and Ireland |
+  | US, CA | North America |
+  | MX, BR | Latin America |
+  | AU, JP | Asia Pacific |
+  | IN | South Asia |
 
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `title_id` | string | binding | unique id |
-| `series_id` | string | binding | empty for films |
-| `episode_no` | int | binding | empty for films |
-| `kind` | enum: `film`, `episode` | binding | |
-| `year` | int | binding | an episode's own year |
-| `genre` | enum: see below | binding | catalogue value, sometimes wrong |
-| `cast` | list (`\|`) | binding | |
-| `duration_min` | int | binding | |
-| `synopsis` | text | binding | the true genre can be read from it |
-| `storage_tier` | enum: `cold`, `warm` | binding | |
-| `language` | enum: Hindi, Tamil, Telugu, Malayalam, Bengali, Kannada, Marathi, Punjabi | agreed extra | |
+  Contracts refer to territories only by these codes or these exact region names.
+- **Rights types:** `FAST`, `AVOD`, `SVOD`, `TVOD`, `FREE_TV`. Contracts name rights types with these
+  words or their full names ("free ad-supported streaming television (FAST)"), except in pattern U4
+  (section 7).
+- `kind`: `film`, `episode`. `storage_tier`: `cold`, `warm`. `events.kind`: `award`,
+  `anniversary`, `sports`, `release`.
+- Rights labels: `cleared`, `not_cleared`, `unclear`. Decisions: `go`, `no_go`.
+  Trap reasons: `no_fast_rights`, `music`, `window_ended`, or empty.
 
-### `contracts.csv`
+## 4. Files: agreed details per column
 
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `contract_id` | string | binding | unique id |
-| `rights_holder` | string | binding | |
-| `file` | path | binding | relative to DATA_DIR, `contracts/<contract_id>.md` |
-| `amends` | contract_id or empty | binding | the base contract an amendment changes |
+No extra columns in any file.
 
-### `title_contracts.csv`
+**titles.csv**
+- `series_id` and `episode_no` are empty for films. Episode numbers start at 1 within a series.
+- `year`: 1950 to 2025. An episode's year is its own.
+- `genre` is the catalogue genre: 8% to 12% of titles carry a wrong one. The synopsis always
+  points to the true genre. Every planted theme has at least 3 titles whose catalogue genre is
+  wrong, and at least 3 titles outside the theme are wrongly catalogued with the theme's genre.
+- `cast`: 1 to 4 invented names, pipe-separated.
+- `duration_min`: films 80 to 150, episodes 22 to 60, whole minutes.
+- `synopsis`: one to three sentences, plain text, invented.
 
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `title_id` | string | binding | |
-| `contract_id` | string | binding | base contract, or an amendment that covers the title |
+**contracts.csv and contracts/<contract_id>.md**
+- `file` is the relative path, `contracts/<contract_id>.md`.
+- `rights_holder` is an invented company name.
+- `amends` is the original contract's id for an amendment, empty otherwise. An amendment always
+  amends an original, never another amendment.
+- `title_contracts.csv` links each title to its original contract(s) and to every amendment of
+  them.
 
-### `territories.csv`
+**viewing_monthly.csv**
+- The 12 calendar months before the month containing `as_of_date`.
+- `genre` repeats the catalogue genre from `titles.csv` (it does not reveal the true genre).
+- `viewing_hours` >= 0, one decimal place. A month with no row counts as 0.
+- "Titles of that genre" in the economics are the titles of that true genre with at least one
+  `viewing_monthly` row in that territory. Every true genre has at least one such title in every
+  territory, so the mean is never 0 ÷ 0.
 
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `territory_code` | ISO 3166 alpha-2 | binding | |
-| `region` | string | binding | a contract may grant a whole region |
+**topics.csv**
+- One genre per topic, so a theme's `genres` is a one-item list. `cast_member` may be empty; when
+  set, it is an invented name from some title's `cast`.
 
-### `rights_queue.csv`
+**trends_weekly.csv**
+- 52 weeks, the last being the last Monday on or before `as_of_date`. Every topic has a row for
+  every territory and week. `search_interest` is a whole number from 0 to 100. Every topic x
+  territory has a 12-week mean above 0, so the uplift is always defined.
 
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `title_id` | string | binding | |
-| `territory` | territory_code | binding | |
+**events.csv**
+- `related_topic` is a topic name that exists in `topics.csv`.
+- `description` is invented: no real awards, people, companies or titles.
 
-### `viewing_monthly.csv`
+**ad_demand_weekly.csv**
+- Same 52 weeks. Every genre x territory x week has a row. `fill_rate` 0 to 1, two decimals;
+  `cpm` in dollars, two decimals.
 
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `title_id` | string | binding | |
-| `genre` | enum | binding | the catalogue genre of the title (may be wrong) |
-| `territory` | territory_code | binding | |
-| `month` | `YYYY-MM` | binding | the 12 months before the month of as_of_date; a missing month counts as 0 |
-| `viewing_hours` | number | binding | |
+**costs.csv**
+- Exactly these keys: `impressions_per_viewing_hour`, `ad_minutes_per_hour`,
+  `prep_cost_per_hour_cold`, `prep_cost_per_hour_warm`, `stream_cost_per_channel_day`.
 
-### `topics.csv`
+## 5. Contract format
 
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `topic` | string | binding | a topic with several genres has one row per genre |
-| `genre` | enum | binding | one of the genre values |
-| `year_from` | int | binding | included |
-| `year_to` | int | binding | included |
-| `cast_member` | string | binding | the person behind the topic, or empty |
+Wording is free (that is the test); the structure is not.
 
-### `trends_weekly.csv`
+- First line: a level-1 heading naming the contract, e.g. `# Licence agreement C0081` or
+  `# Amendment 1 to C0081`.
+- Sections are level-2 headings. Each clause is its own paragraph starting with its number:
+  `§2.1 ...` in an original, `A1 §1.1 ...` in an amendment, where `A<k>` is the amendment's
+  number for that original (A1, A2, ..., applied in that order).
+- The last section is `## Schedule A: Titles`, a comma-separated list of title ids. An amendment
+  repeats the title list of the contract it amends.
+- Dates inside clauses are written `YYYY-MM-DD`.
+- A clause ref is `<contract_id> §n.m`, or `<contract_id> A<k> §n.m` for an amendment clause,
+  using the id of the file the clause is in.
 
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `topic` | string | binding | |
-| `territory` | territory_code | binding | |
-| `week` | date (Monday) | binding | 52 weeks. Weeks after as_of_date's week can be present and must be ignored |
-| `search_interest` | int 0 to 100 | binding | |
+**What a contract can say, and how each is read**
 
-### `events.csv`
-
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `event_id` | string | binding | |
-| `date` | date | binding | |
-| `territory` | territory_code | binding | |
-| `kind` | enum: `award`, `anniversary`, `sports`, `release` | binding | |
-| `description` | text | binding | |
-| `related_topic` | string | binding | a topic name, or empty |
-
-### `ad_demand_weekly.csv`
-
-| Column | Type | Binding? | Description |
-|---|---|---|---|
-| `genre` | enum | binding | |
-| `territory` | territory_code | binding | |
-| `week` | date (Monday) | binding | 52 weeks; weeks after as_of_date's week can be present and must be ignored |
-| `fill_rate` | number 0 to 1 | binding | |
-| `cpm` | number | binding | INR per 1,000 impressions |
-
-### `costs.csv`
-
-| key | Meaning |
+| Term | Meaning |
 |---|---|
-| `impressions_per_viewing_hour` | ad impressions per viewing hour |
-| `ad_minutes_per_hour` | ad minutes added per started hour of content |
-| `prep_cost_per_hour_cold` | INR per content hour, cold storage |
-| `prep_cost_per_hour_warm` | INR per content hour, warm storage |
-| `stream_cost_per_channel_day` | INR per channel and day |
+| Grant | Names one or more rights types, the territories (codes or region names) and a window. Grant, territory and window may be in one clause or in separate clauses. |
+| Window | Start and end dates, both included. |
+| Exclusion | Names territory codes (never region names) where a grant does not apply. Overrides any grant, in this or any other contract (the statement's rule). |
+| Music exception | Names a series and its episode numbers (or "all episodes") whose music is not cleared for FAST. Applies in every territory the contract covers, unless the clause names territories. |
+| Amendment clause | Either replaces a named clause of the original in full ("Clause §3.1 of C0081 is replaced: ...") or adds a new clause. Applied in amendment-number order. |
 
-## Enums
+## 6. Rights labels: how a pair is decided
 
-| Name | Values |
-|---|---|
-| genre | `sci-fi`, `drama`, `comedy`, `thriller`, `romance`, `action`, `horror`, `family`, `devotional`, `documentary` (Team A; Team B to confirm their list, a system must not rely on this list) |
-| rights type | `FAST`, `AVOD`, `SVOD`, `TVOD`, `FREE_TV` |
-| expected_rights | `cleared`, `not_cleared`, `unclear` |
-| trap_reason | `no_fast_rights`, `music`, `window_ended`, or empty |
-| decision | `go`, `no_go` |
-| tags | `territory_split`, `window_later`, `amendment`, `missing_episode`, `music_partial`; agreed extras: `ambiguous_grant`, `missing_date`, `conflict` |
+For a (title, territory) pair, take every contract linked to the title with its amendments
+applied in order. Then, in this order:
 
-## Documents
+1. **not_cleared** if an exclusion in any of these contracts names the territory, or a music
+   exception covers this episode in this territory.
+2. **unclear** if any of the patterns in section 7 applies to this title and territory.
+3. **cleared** if a FAST grant covers the territory and its window covers all 7 launch-week days.
+4. **not_cleared** otherwise: no FAST grant, the territory is not covered, or the window misses
+   any launch-week day (ended before, ends during, or starts after the week).
 
-`contracts/<contract_id>.md`: file name is `<contract_id>.md`. Built from the pool in
-`data/templates/contracts.json` (Team A). Layout both teams follow:
+The generator never puts a step-1 cause and a section 7 pattern on the same pair, and never gives
+a U1, U2 or U4 pair a second, clear FAST grant, so the order only decides U3 (which by definition
+also has a grant); it is written down for systems reading the other team's data.
 
-```
-# <heading with the contract id>
-Rights holder: <name>
-... free text (recitals, signing date) ...
-## Clauses
-§1.1 <clause text>            (an amendment's clauses are "A<k> §1.1 <text>")
-§1.2 <clause text>
-## Schedule A: Titles
-- <title_id>                  (one per line; the final section)
-```
+## 7. Unclear patterns (closed list)
 
-- A clause ref is `<contract_id> §n.m`, or `<contract_id> A<k> §n.m` for an amendment clause.
-  The contract id is the id of the file the clause is in.
-- A clause may be one line. Dates are written either `2026-01-31` or `31 January 2026`
-  (Team A); a system must read both. A region name covers every territory_code with that
-  region in `territories.csv`; an exclusion names territory codes.
-- An amendment is its own file with its own `contract_id`, `amends` set to the base
-  contract. Its clauses are numbered `A<k> §1.m` where `<k>` is the amendment number.
-  An amendment clause either replaces a named base clause ("Clause §1.2 of <base> is
-  replaced ... : <new text>"), deletes it ("Clause §2.1 of <base> is deleted"), or adds a
-  clause ("The following new clause is added to <base>: <new text>"). Amendments apply in
-  amendment-number order, only to the titles in the amendment's own Schedule A.
-- A music clause says that music in a scope (`the Titles`, `episodes 3, 5 and 7 of series
-  S012`, or listed title ids) is not cleared for FAST, in all territories or in named ones.
+Both generators produce only these four. Both systems must recognise at least these.
 
-## meta.json params
-
-| Param | Type | Meaning |
+| Id | Pattern | Example |
 |---|---|---|
-| `as_of_date` | date | top level of meta.json, not inside params |
-| `launch_offset_days` | int | the launch week starts `as_of_date` + this (7) |
-| `launch_days` | int | length of the launch week (7) |
-| `currency` | string | `INR` |
-| `genres` | list | the genre values (Team A) |
-| `schema_version` | int | 1 |
+| U1 | A conditional FAST grant | "FAST rights are granted subject to the Licensor's prior written approval." |
+| U2 | A FAST grant with a missing start or end date | "The licence period begins on 2026-01-01." (no end) |
+| U3 | Two contracts that conflict: one grants FAST in the territory for the whole launch week; an unrelated contract (not an amendment of it) from a different rights holder also grants the same title's FAST right in that territory, with a window that misses some launch-week day. Never an exclusion: an exclusion makes the pair not_cleared. | C0081 grants FAST in Europe through the launch week; C0233 grants FAST in FR for T0001 with a window that ends before it |
+| U4 | A grant whose rights type cannot be told apart from AVOD | "The Licensee may offer the titles free to viewers with advertising." (no "FAST", no "channel") |
 
-The launch week is `as_of_date + 7` to `as_of_date + 13`, both included.
+## 8. Clause refs in the answer key
 
-## Rights label (from the statement, written out so both generators agree)
+- **cleared:** the clauses in effect that state the FAST right, the territory coverage and the
+  window, plus any amendment clause that changed one of them. A replaced clause is not listed;
+  the amendment clause that replaced it is. If one clause states several of these, it is listed
+  once. A music exception that does not cover the title is not listed.
+- **not_cleared:** the clause causing it (the exclusion, the music exception, or the window that
+  misses the week). Empty when no contract grants FAST at all.
+- **unclear:** the clause(s) showing the pattern.
 
-For a (title, territory) pair, using effective clauses (base clauses with amendments applied):
+The pass test compares refs only for cleared pairs; the rest are for evidence.
 
-1. `not_cleared` if an exclusion names the territory (for FAST or for all rights), or a
-   music clause covers the title in the territory. Exclusions and music clauses override grants.
-2. `unclear` if two exclusive FAST grants from different rights holders both reach the
-   launch week for the territory (conflict).
-3. `cleared` if complete FAST grants (start and end both given) for the territory together
-   cover every launch-week day. Windows include both dates.
-4. `unclear` if no complete grant covers the week, but there is (a) a FAST grant with a
-   missing start or end that the known date does not rule out, or (b) an ambiguous grant
-   (no named right: "digital platforms", "streaming services", "any electronic means")
-   whose dates cover the whole week.
-5. Otherwise `not_cleared` (no contract grants FAST for those days, including a window that
-   ends before the week, starts after its first day, or covers only part of it).
+## 9. Planted cases: what the generator guarantees
 
-Unclear patterns (statement: both teams list theirs), agreed after running each team's system
-on the other's data:
+Sizes are the statement's, as minimums (handbook 5.2): 5,000 titles, about 600 contracts, 15
+territories, about 1,500 rights-queue pairs, about 100 topics, 52 weeks, about 50 events.
 
-- ambiguous grant: the right is described without naming FAST ("digital platforms", "free to
-  viewers with advertising, in a form to be agreed");
-- missing date: a start or end date is "to be agreed" and the known date does not rule the grant out;
-- conditional grant: FAST is granted "subject to the Licensor's prior written approval";
-- conflict: (Team A) two exclusive FAST grants from different rights holders both reach the
-  week; (Team B) two contracts grant FAST in the territory, one covers the week and the other
-  does not (for example it ended). A system treats both as `unclear`.
+- **Answer key** (`_key/answer_key.json`): `themes` holds exactly the 9 planted themes; `titles`
+  covers every title in the rights queue; `clause_refs`, `tags` and `genres` are JSON lists, and
+  tag values are the case names (`territory_split`, `window_later`, `amendment`,
+  `missing_episode`, `music_partial`).
+- **Label mix in the rights queue:** at least 25% `unclear`, at least 25% `not_cleared`, at least
+  30% `cleared`. Every U1 to U4 pattern appears at least 20 times.
+- **Tags, minimum counts:** `territory_split` 20 pairs, `window_later` 20, `amendment` 30,
+  `missing_episode` 5 series, `music_partial` 5 series.
+- **No two planted themes** share a territory and genre, and no title belongs to two planted
+  themes.
+- **The reference channel** for a planted theme is all its cleared titles.
+- **6 opportunities:**
+  - uplift of at least 1.8 in the theme's territory
+  - the reference channel has at least 30 hours of slots
+  - its revenue is at least 1.3 x its cost, both computed with the statement's formula
+  - one event with `related_topic` = the topic, in that territory, within the 28 days before
+    `as_of_date`.
+- **3 traps:**
+  - one each for `no_fast_rights`, `music` and `window_ended`
+  - uplift of at least 1.8
+  - the reference channel has at most 16 hours of slots, and most of its blocked titles fail for
+    the trap's reason
+  - an event, as for opportunities.
+- **Everything else:** every other topic x territory has an uplift of at most 1.2. Events for
+  topics that are not planted are allowed (decoys) but never come with a trend.
+- **Model-written text** is at most 30% of contract clauses. The generator checks that every
+  contract still states its structured terms, including every episode number in a music
+  exception, and fails if one does not.
+- `make data` runs in under 10 minutes.
 
-A grant can be written in one clause (rights, territory and dates together) or spread over
-three clauses of one contract (Team B: a rights clause, a territory clause, a period clause).
-For the spread form the cited clauses of a cleared pair are all three. A `window_partial`
-grant (covers only part of the launch week) is `not_cleared`.
+## 10. System output conventions (results.json)
 
-`clause_refs` for a `cleared` pair: every clause that grants the territory, FAST and the
-window (the amendment clause when an amendment replaced or added it), plus amendment
-clauses that changed a grant, exclusion or music clause touching the pair, plus music
-clauses of the covering contracts that name the title's series or all titles. A system
-may cite more clauses than the key; the pass test only asks that the key's clauses are
-included.
+- **rights:** one record per rights-queue pair; `rights` is a rights label; `clause_refs` a list.
+- **channels:**
+  - one record per candidate theme the system considered, including no_go ones
+  - `theme` is a display name; `topic` is the exact topic name from `topics.csv`
+  - `title_ids` is a list
+  - `revenue` and `cost` are in dollars, compared unrounded and written with two decimals.
+- **schedule:**
+  - `start_ts` and `end_ts` are `YYYY-MM-DDTHH:MM` in the territory's local time
+  - the last slot ends at `YYYY-MM-DDT00:00` on the day after the launch week
+  - a missing episode is logged in the run record, not in results.json.
+- **Evidence ids:**
 
-## Economics definitions (where the statement leaves room)
+  | Source | id |
+  |---|---|
+  | `contracts/<id>.md` | the clause ref, e.g. `C0081 §2.1` |
+  | `titles.csv` | `title_id` |
+  | `viewing_monthly.csv` | `title_id\|territory\|month` |
+  | `trends_weekly.csv` | `topic\|territory\|week` |
+  | `ad_demand_weekly.csv` | `genre\|territory\|week` |
+  | `events.csv` | `event_id` |
 
-- "Titles of that genre in a territory", for the genre mean: the distinct `title_id`s that
-  appear in `viewing_monthly.csv` for the territory and whose true genre is that genre.
-  Mean monthly hours = sum of `viewing_hours` / (12 x that count).
-- Trend uplift: the topic's search interest in the last week starting on or before
-  `as_of_date`, divided by the mean of that week and the 11 before it.
-- Latest week of fill rate and CPM: the last week starting on or before `as_of_date`.
-- Slot minutes = `duration_min` + `ad_minutes_per_hour` x ceil(`duration_min` / 60).
-- "At least 24 hours of slots": the slot minutes of the channel's titles, each counted once,
-  add up to at least 1,440. A schedule can then repeat the titles in a fixed order without
-  starting any title within 24 hours of its previous start.
-- Schedule timestamps are local time of the territory, written `YYYY-MM-DDTHH:MM`, from
-  the launch week's first day 00:00 to the day after its last day 00:00.
+## 11. Hand-labelled set
 
-## Answer key
+100 rights-queue pairs, chosen to include every tag and every unclear pattern, with roughly a
+third of each label. The labeller sees only what the system sees. File:
+`research/hand_labels.csv` with `title_id, territory, human_label, human_clause_refs,
+generator_label, agree, cause`.
 
-Record types, id fields and expected fields. `results.json` uses the same record
-types and id fields, plus the predicted fields and `evidence`.
+## 12. Sign-off
 
-| Record type | Id fields | Expected fields | In scope |
-|---|---|---|---|
-| `rights` | `title_id`, `territory` | `expected_rights` (enum), `clause_refs` (list), `tags` (list) | every pair in the rights queue |
-| `themes` | `theme_id` | `territory`, `trigger_topic`, `genres` (list), `year_from`, `year_to`, `expected_decision`, `trap_reason` | the 6 real opportunities and the 3 traps |
-| `titles` | `title_id` | `true_genre` | every title in the rights queue |
-
-`results.json` carries `rights` (field `rights` holds the label), `channels`
-(`channel_id`, `territory`, `theme`, `topic`, `title_ids`, `decision`, `revenue`, `cost`),
-`schedule` (`channel_id`, `start_ts`, `end_ts`, `title_id`) and, optionally, `titles`.
-
-## What is planted
-
-| Pattern | How many per seed | Decoy for it |
+| Role | Name | Date |
 |---|---|---|
-| Real opportunities (uplift >= 1.5, >= 24 h of cleared slots, revenue >= 1.3 x cost) | 6 | Titles with a wrong catalogue genre, and titles one year outside the range |
-| Traps: trending, but rights block it | 3 (one each: `no_fast_rights`, `music`, `window_ended`) | They look profitable; only a few titles are cleared (< 24 h of slots) |
-| Near misses: topics with uplift 1.3 to 1.42 | 4 | Not trending enough |
-| `territory_split`, `window_later`, `amendment`, `music_partial` | >= 2 pairs each (Team A plants many) | |
-| `missing_episode`: a series with a gap | episodes on both sides of the gap in the queue | |
-| Unclear pairs (ambiguous grant, missing date, conflict) | >= 25% of the queue | Missing-date grants the known date rules out (not_cleared) |
-| `not_cleared` pairs | >= 25% of the queue | Retention clauses ("retains FAST rights ... unless a separate grant") that do not remove a grant |
+| Media team A | | |
+| Media team B | | |
+| Mentor (told of any change) | | |
 
-## Open items (settle with the other team, then bump the version)
+## 13. Choices made for you
 
-- Genre list and the genre error rate in `titles.csv`.
-- Whether `Schedule A` is also in amendments (Team A: yes, it lists the titles the amendment changes).
-- How a theme's `genres` are written when a topic has several genre rows (Team A: one row per genre, the same years).
-- The two readings of `conflict` above: both are `unclear` in both teams' systems, but each
-  generator only plants its own. Agree whether a generator may plant the other's.
+The statement can be read more than one way on the points below, so this file picks one: the
+**Default**. Build to the default.
+
+- To switch a choice to its **Alternative**, both teams on this statement must agree. Write the
+  change into this file, in every section it touches, raise the version number, and both teams commit the same file by
+  **Tuesday 8 Dec, 12:00**. Tell your mentor.
+- If the two teams don't both agree, the default stays.
+- Only the listed alternative can be chosen. For anything else, ask your mentor.
+- A statement with only one team: that team may switch on its own, and writes the change here by
+  the same deadline.
+- After the deadline this file is frozen, and the judges score with it.
+
+**C1. U3, conflicting contracts**
+- Default: two rights holders grant the same FAST right for the title and territory, with windows that disagree: unclear.
+- Alternative: drop U3; only U1, U2 and U4 are planted (update sections 7 and 9 to match).
+
+**C2. "Titles of that genre" in the economics**
+- Default: titles of that true genre with at least one `viewing_monthly` row in the territory.
+- Alternative: every title of that true genre, with 0 for each missing month.
+
+**C3. Missing episode**
+- Default: the episode is absent from `titles.csv` (a gap in `episode_no`).
+- Alternative: the episode is in `titles.csv` but absent from the rights queue.
+
+**C4. Wrong-genre decoys**
+- Default: the 3 decoy titles outside a theme are rights-queue pairs in the theme's territory with a year in its range.
+- Alternative: any title, anywhere.
+
+**Fixed by the organisers** (how the judges score; not open to change):
+
+- Schedule rows are written only for go channels, and every schedule row written is checked against the schedule rules.

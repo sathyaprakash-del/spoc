@@ -1,0 +1,38 @@
+{
+  "review_date": "2026-12-08",
+  "branch": "media-plan-audit",
+  "local_links_checked": 73,
+  "broken_local_links": [],
+  "documents_checked": [
+    "docs\\README.md",
+    "docs\\media\\ENVIRONMENT_SETUP.md",
+    "docs\\media\\MEDIA_ARCHITECTURE_AUDIT.md",
+    "docs\\media\\MEDIA_BACKEND_ARCHITECTURE.md",
+    "docs\\media\\MEDIA_DATA_REQUIREMENTS_AUDIT.md",
+    "docs\\media\\MEDIA_FLOW_REQUIREMENTS.md",
+    "docs\\media\\MEDIA_UI_FLOW.md",
+    "docs\\media\\README.md",
+    "docs\\media\\audit\\MEDIA_OFFLINE_BASELINE_SCORECARD.md",
+    "docs\\media\\audit\\SCORER_EDGE_PROBES.md"
+  ],
+  "architecture_requirement_rows": 58,
+  "architecture_correction_groups": 12,
+  "architecture_edge_cases": 84,
+  "flow_requirements": 26,
+  "data_checks": {
+    "pass": 77,
+    "warning": 10
+  },
+  "csv_rows_scanned": 999855,
+  "dataset_files_reverified_unchanged": 616,
+  "root_environment_present": true,
+  "generated_files_ignored": true,
+  "application_source_changes": [],
+  "offline_baseline": "actual model=None dry-run completed; local scorer PASS; no provider calls/outbox writes",
+  "remaining_limits": [
+    "human labels incomplete",
+    "schema/template/provenance reconciliation",
+    "fresh-seed/independent semantics not certified",
+    "optional uv pip check outside sandbox not executed due automatic review usage limit"
+  ]
+}

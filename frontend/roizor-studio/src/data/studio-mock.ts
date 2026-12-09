@@ -35,6 +35,7 @@ export type FieldDef =
   | { key: string; label: string; type: "text"; required?: boolean; placeholder?: string; hint?: string };
 
 export type BlockType = {
+  startsFlow?: boolean;
   type: string;
   kind: StepKind;
   title: string;

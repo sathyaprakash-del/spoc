@@ -1,0 +1,494 @@
+# Media implementation — live progress log
+
+This file is updated as implementation steps finish or fail. A planned step is not a completed implementation. Existing `data/out` must not be regenerated. Browser test cases and output stay local/ignored; required block tests remain part of the project contract.
+
+## Progress
+
+| Step | State | Result / next action |
+| --- | --- | --- |
+| 0. Review baseline | Complete | Architecture, canonical audit, all-flow requirements, references and 10 screenshots committed. Canonical checks: 47 pass / 3 non-input failures; independent semantic review still pending. |
+| 1. Git destination | Complete | Main review and policy commits pushed to GitHub. Accidental Bitbucket review branch deleted and absence verified. Bitbucket remote retained; default pushes target GitHub only. |
+| 2. Backend canonical alignment | Verified locally | Official schema unchanged; USD, rights precedence, evidence normalization; 22 targeted tests passed. Existing data not regenerated. |
+| 3. Validation and output lineage | Verified on current data | New independent validators/corrected KPI/finalizer chain completed 16/16 stages. Local scorecard passed with 1,500/1,500 rights correct, 6/6 opportunity GO, 0/3 trap GO, valid schedules. |
+| 4. Runtime agent and graph | Verified locally; provider research pending | Graph-tool/cap/ungrounded-output/fallback tests pass. Actual default runs made zero model calls. |
+| 5. Media API and persistence | Verified locally | Real worker, persisted events, role/digest/revision guards, recovery, rejection and idempotent approved package covered. |
+| 6. Studio integration | Verified in Edge | Final production build and 10/10 real-browser checks pass; canvas geometry and report/mobile screenshots visually inspected. |
+| 7. Final verification | Complete for this local checkpoint | 174 non-generation tests pass; Ruff and mypy pass. Canonical recheck 49/50; 616 input files unchanged. Human labels/fresh-seed/cross-team/provider research and fresh-clone test distribution remain gates. |
+
+## Events
+
+- Implementation authorized by the user on 9 December 2026. User requested step-by-step verification and this live file.
+- User requested new Playwright cases/results be excluded from Git; use `.local-tests/media/` for those files.
+- No implementation step is marked passed solely because its design is written or its local scorer accepts an output.
+
+- Step 1 complete: GitHub-only policy commit pushed successfully. Bitbucket remote retained at user request; `remote.pushDefault=spoc` and branch push remote both target GitHub.
+- Step 2 changes applied: official schema copied unchanged to `data/SCHEMA.md`; schema paths protected from newline conversion. Rights use full-week grants and canonical unclear precedence; no nonapplicable music ref. Evidence uses file-local clause IDs; launcher uses USD.
+- Verification attempt 1: 17 tests passed; 2 launch tests had Windows sandbox temp-directory setup errors. Not a logic pass/fail; rerun uses ignored project-local temp storage.
+- Test source changes remain local during implementation and must not be staged for publication under the user's local-test instruction.
+- Verification attempt 2: 20 tests passed; 2 temp-fixture setup errors because the chosen project-local parent directory did not exist yet. Creating that directory and rerunning with a fresh test temp path; setup errors are not counted as passes.
+- Verification attempt 3 PASSED: 22/22 rights, schedule, launcher, genre and economics tests; fresh project-local temp directory removed the setup errors.
+- Root environment dependencies installed and locked: FastAPI, Uvicorn and their dependencies. No global install or frontend dependency relocation.
+- Region verification: parser reads region/country mappings from raw.territories and all queue territories are processed. Current dataset has 15 territories / 6 regions. Execution is data-driven; the challenge's allowed value list remains fixed. No arbitrary new territory was added.
+- Step 3 in progress: independent rights/evidence and schedule validators, corrected KPI materialization, and post-forecast GO-only output finalization. New stages will be tested before being marked complete.
+- Contract verification PASSED: 70 tests, including manifest/type/SDK-isolation checks across the new blocks and existing KPI tests.
+- Integrated dry run PASSED: 16/16 stages; 1,500 rights pairs, 9 candidates, 6 GO and 3 NO-GO, 528 final slots; 0 model calls, 13 planned files, no actual outbox writes. Approval stays pending in dry run.
+- Runner event instrumentation initially had an indentation compile error; corrected immediately. Runner regression tests then PASSED: 12/12. Stopped runs now produce complete=false.
+- API persistence, public snapshot registration, isolated worker, authenticated local demo roles, evidence endpoints, proposal approval and local emission code written; API behavior is not yet marked verified.
+- Static checks: Ruff passed. Mypy found two missing container annotations in newly added code; fixed and awaiting rerun.
+- Open schema precision question sent to the user: fractional ad slots versus minute-only timestamps. Existing data uses integral slots; unsupported fractional values currently fail explicitly instead of silently rounding.
+- Local scorecard PASSED on the new chain: 100% clause-aware rights agreement (1,500/1,500), zero unsafe guarded clearances, 6/6 real opportunities GO, 0/3 traps GO, six schedules without local scorer violations. Results/scorecard remain under ignored runs/media-implementation/.
+- Frontend build attempt 1 found an unused import and an unsupported canvas error-state literal. Both were corrected; production build attempt 2 PASSED. Large-chunk advisory remains a performance observation, not a build failure.
+- API test attempt 1: three local block/agent tests passed, then an asynchronous API request stalled. Minimal TestClient health request also stalled. Interrupted only these owned diagnostic/test sessions; rerunning the local API test outside the Windows sandbox with a traceback timeout to distinguish environment limitations from application defects.
+- API integration verification PASSED outside the sandbox: 4/4 tests in 113.31s. Real existing-data runner, graph tools/fallback, source evidence resolution, auth/origin guards, stale revisions, mandatory approval, exact digest, 13-file approved local emission and idempotent repeat checked. The 45s diagnostic captured dataset fingerprint I/O, not a proven deadlock; the complete run finished successfully.
+- Frontend development server available locally. Sandboxed API process did not expose port 8000; stopping only that owned server and starting the same local service outside sandbox for browser verification.
+- Full non-generation regression suite started with tests/test_generator_and_pipeline.py explicitly excluded to honor no-regeneration. Static typing/lint rerun started after annotation fixes.
+- Full regression result PASSED: 165 tests in 273.79s, excluding the generator-executing module. Ruff and mypy rerun passed before the latest recovery/calendar additions.
+- Dataset registration strengthened with public-only row validation: canonical enums/IDs, foreign references, duplicate logical keys, numeric/date/precision checks and complete weekly grids. Snapshot staging is unique per registration. A relative-state-path diagnostic exposed a path normalization bug; normalized fingerprint/state paths to absolute paths before proceeding.
+- Worker heartbeat/reconciliation and queued-run cancellation added so an interrupted process cannot permanently block new explicit runs. API integration rerun covers these updated paths.
+- External browser connector could not reach the loopback Studio. Local Playwright test tooling is being installed under the ignored .local-tests/media folder; no global installation or test publication.
+
+- Browser verification 2026-12-08T20:06:38.852Z: PASSED Prototype sign-in and Media entry.
+- Browser attempt 1: prototype sign-in/Media entry passed. Canvas-count assertion ran before async flow initialization completed. Added an explicit readiness wait plus a product loading message, and corrected toolbar overlap found in the captured screenshot. No UI pass claimed from that attempt.
+
+- Browser verification 2026-12-08T20:10:26.912Z: PASSED Prototype sign-in and Media entry.
+- Browser verification 2026-12-08T20:10:28.686Z: PASSED Server-authenticated author connection and actual canvas.
+- Browser verification 2026-12-08T20:11:11.473Z: PASSED Register existing public dataset and validate saved flow.
+- Browser verification 2026-12-08T20:11:36.028Z: PASSED Real worker run survives browser reload.
+- Browser verification 2026-12-08T20:11:37.885Z: PASSED GO schedule, rights filtering, pagination and source evidence.
+- Browser verification 2026-12-08T20:11:41.520Z: PASSED Author requests approval but cannot self-approve.
+- Browser verification 2026-12-08T20:11:47.403Z: PASSED Programming head reviews and approves exact proposal.
+- Browser verification 2026-12-08T20:12:05.365Z: PASSED Approved package writes once and repeat is idempotent.
+- Browser verification 2026-12-08T20:12:05.747Z: PASSED Dark theme and narrow layout.
+- Browser verification 2026-12-08T20:12:05.750Z: PASSED No uncaught frontend exceptions.
+- Browser attempt 2 PASSED all 10 functional steps on real local Edge/API/worker, including reload recovery, 6/9 GO report, rights filters/evidence/pagination, author approval denial, programming-head approval, 13-file idempotent outbox, dark mode and narrow layout. No uncaught frontend exceptions.
+- Screenshot review found the canvas viewport had zero height despite DOM nodes; fixed its grid container and delayed Canvas mount until the actual graph is available. Final browser check now asserts actual viewport/node geometry, not just DOM count.
+- Final recovery hardening: cancellation keeps completed earlier outputs with complete=false; jobs retain useful failure reasons; stale/expired approvals are distinguished from published receipts; new drafts use idempotent client keys; graph includes series/holders/regions/amendment links; model-extracted dates validate before downstream use. Targeted reruns pending.
+- Recovery verification found 84 passes and one cancellation-status failure: result collection changed a deliberately stopped run into failed when later mapped outputs were absent. Corrected the status transition; cancellation now retains stopped/partial semantics. Final rerun pending.
+- Added public contract Schedule A/link/amendment consistency checks and source-proof title membership. Source clause matching supports wrapped paragraph whitespace. Added a regression for a music exception with implicit territory scope so it cannot block an unrelated territory's grant.
+- Added an explicit publication question: Playwright files remain local; existing tracked block expectations and required block test files need a user decision before any test changes are published. No test changes have been pushed.
+
+- Final source is being frozen for verification. Removed a computed schedule explanation from the optional verbatim quote field; its source ID remains the actual title row. Added rejection/no-emission, invalid row shape, cancellation partial-output, scoped music and startup recovery checks.
+
+- Final non-generation suite PASSED: 173 tests in 149.79s, including cancellation partial outputs and the earlier recovery fixes.
+- Two final requirement checks added: an author cannot approve their own proposal even when holding the demo programming-head role; incomplete series are withheld before scheduling so they do not invalidate an otherwise feasible film pool. Targeted verification and final browser rerun follow.
+
+- Browser verification 2026-12-08T20:49:15.724Z: PASSED Prototype sign-in and Media entry.
+- Browser verification 2026-12-08T20:49:18.251Z: PASSED Server-authenticated author connection and actual canvas.
+- Browser verification 2026-12-08T20:49:54.820Z: PASSED Register existing public dataset and validate saved flow.
+- Browser verification 2026-12-08T20:50:19.691Z: PASSED Real worker run survives browser reload.
+- Browser verification 2026-12-08T20:50:21.945Z: PASSED GO schedule, rights filtering, pagination and source evidence.
+- Browser verification 2026-12-08T20:50:29.732Z: PASSED Author requests approval but cannot self-approve.
+- Browser verification 2026-12-08T20:50:40.979Z: PASSED Programming head reviews and approves exact proposal.
+- Browser verification 2026-12-08T20:50:56.901Z: PASSED Approved package writes once and repeat is idempotent.
+- Browser verification 2026-12-08T20:50:57.194Z: PASSED Dark theme and narrow layout.
+- Browser verification 2026-12-08T20:50:57.223Z: PASSED No uncaught frontend exceptions.
+- Final real-browser run passed all 10 steps with visible canvas geometry. Server logs exposed a role-switch race requesting results for an empty/previous run ID; guarded all three result fetches by matching the current active ID. Final browser rerun now also checks no product error banner.
+
+- Browser verification 2026-12-08T20:57:11.595Z: PASSED Prototype sign-in and Media entry.
+- Browser verification 2026-12-08T20:57:14.515Z: PASSED Server-authenticated author connection and actual canvas.
+- Browser verification 2026-12-08T20:57:54.916Z: PASSED Register existing public dataset and validate saved flow.
+- Browser verification 2026-12-08T20:58:20.226Z: PASSED Real worker run survives browser reload.
+- Browser verification 2026-12-08T20:58:22.608Z: PASSED GO schedule, rights filtering, pagination and source evidence.
+- Browser verification 2026-12-08T20:58:30.801Z: PASSED Author requests approval but cannot self-approve.
+- Browser verification 2026-12-08T20:58:43.464Z: PASSED Programming head reviews and approves exact proposal.
+- Browser verification 2026-12-08T20:59:00.438Z: PASSED Approved package writes once and repeat is idempotent.
+- Browser verification 2026-12-08T20:59:00.739Z: PASSED Dark theme and narrow layout.
+- Browser verification 2026-12-08T20:59:00.746Z: PASSED No uncaught frontend exceptions.
+
+- Final verification completed 9 December: 174 non-generation tests passed in 152.88s outside the Windows sandbox. Final build, both Ruff checks, strict block/runner mypy (32 files), and git diff whitespace checks passed.
+- Final Edge rerun passed all 10 steps after the role-switch fix, including no product error banner. Connected design, report and narrow dark screenshots were visually inspected.
+- Latest real worker job e307d717291d4987104775e7 completed with 1,500 rights, 9 channels, 528 GO-only slots and 1,480 genre results. Local scorer: 1,500/1,500 correct, zero unsafe among 390 guarded pairs, 6/6 opportunities GO, 0/3 traps GO, six valid schedules. Zero model calls; no external delivery.
+- Post-implementation canonical audit: 49/50 checks pass; only research/hand_labels.csv is missing. All 616 original input hashes/inventory unchanged; official schema copy exact. Historical audits retained and current documentation linked to the implementation guide/verification record.
+- New tests/results/screenshots remain ignored/local and implementation is uncommitted. No implementation push was performed; GitHub-only policy preserved. Fresh-clone test packaging, human review, cross-team/fresh-seed and provider/technique research are not claimed complete.
+
+- Final document/input integrity check passed: 18 Markdown documents, 192 local links checked with zero broken links before adding the final scorecard/integrity links; 616 input hashes/inventory unchanged and official/root/user schema copies equal. Current counts are in audit/MEDIA_IMPLEMENTATION_DOCUMENT_VALIDATION.json.
+
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Invalid code, email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: PASS — Media entry and invalid-code UI recover to authenticated design.
+- Extended Playwright P05: PASS — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: PASS — Blank use-case name fails without changing saved revision.
+- Extended Playwright P07: FAIL — Two real tabs cannot overwrite a newer draft.
+- Extended Playwright P08: PASS — Protected template mutation rejected: P08.
+- Extended Playwright P09: PASS — Protected template mutation rejected: P09.
+- Extended Playwright P10: PASS — Protected template mutation rejected: P10.
+- Extended Playwright P11: FAIL — Protected template mutation rejected: P11.
+- Extended Playwright P12: PASS — Protected template mutation rejected: P12.
+- Extended Playwright P13: PASS — Protected template mutation rejected: P13.
+- Extended Playwright P14: PASS — Invalid layout types, unknown IDs and out-of-bounds positions fail.
+- Extended Playwright P15: PASS — Missing paths, key folder and directory escape fail registration.
+- Extended Playwright P16: PASS — Deleting required canvas stage blocks validation and Restore repairs it.
+- Extended Playwright P17: PASS — Public dataset registration shows all actual inventory and clock.
+- Extended Playwright P18: PASS — Stale run revision cannot start compute.
+- Extended Playwright P19: FAIL — Real run is idempotent; busy worker and premature approval are guarded.
+- Expanded verification requested: saved comprehensive Playwright plan mapping all 26 flows and 84 audit scenarios. Added 42 named live browser/UI/HTTP/artifact checks, with generator/human/provider/cross-team boundaries explicit. Tests remain local; original data is not regenerated.
+
+- Extended Playwright P20: FAIL — Refresh attaches to persisted worker with real step events.
+- Extended Playwright P21: FAIL — Actual report exposes all 9 decisions, USD and corrected queue counts.
+- Extended Playwright P22: FAIL — Pagination visits all 1500 unique compound rights identities.
+- Extended Playwright P23: FAIL — Rights filters preserve each territory and label; empty filter is truthful.
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Invalid code, email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: PASS — Media entry and invalid-code UI recover to authenticated design.
+- Extended Playwright P05: PASS — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: PASS — Blank use-case name fails without changing saved revision.
+- Extended Playwright P07: PASS — Two real tabs cannot overwrite a newer draft.
+- Extended Playwright P08: PASS — Protected template mutation rejected: P08.
+- Extended Playwright P09: PASS — Protected template mutation rejected: P09.
+- Extended Playwright P10: PASS — Protected template mutation rejected: P10.
+- Extended Playwright P11: PASS — Protected template mutation rejected: P11.
+- Extended Playwright P12: PASS — Protected template mutation rejected: P12.
+- Extended Playwright P13: PASS — Protected template mutation rejected: P13.
+- Extended Playwright P14: PASS — Invalid layout types, unknown IDs and out-of-bounds positions fail.
+- Extended Playwright P15: PASS — Missing paths, key folder and directory escape fail registration.
+- Extended Playwright P16: PASS — Deleting required canvas stage blocks validation and Restore repairs it.
+- Extended Playwright P17: PASS — Public dataset registration shows all actual inventory and clock.
+- Extended Playwright P18: PASS — Stale run revision cannot start compute.
+- Extended Playwright P19: PASS — Real run is idempotent; busy worker and premature approval are guarded.
+- Extended Playwright P20: PASS — Refresh attaches to persisted worker with real step events.
+- Extended Playwright P21: PASS — Actual report exposes all 9 decisions, USD and corrected queue counts.
+- Extended Playwright P22: PASS — Pagination visits all 1500 unique compound rights identities.
+- Extended Playwright P23: PASS — Rights filters preserve each territory and label; empty filter is truthful.
+- Extended Playwright P24: PASS — Evidence modal supports focus trap, Escape and focus return.
+- Extended Playwright P25: PASS — Representative canonical clause and table evidence resolves from snapshot.
+- Extended Playwright P26: PASS — Unknown evidence, missing clauses, path escape and artifacts are denied.
+- Extended Playwright P27: PASS — Record query bounds reject invalid offset and limits.
+- Extended Playwright P28: PASS — Independent exported schedule check enforces GO, exact week and 24h repeats.
+- Extended Playwright P29: PASS — Economics drilldown and schedule selection render real rows.
+- Extended Playwright P30: FAIL — Browser download contains complete results without rerunning.
+- Extended Playwright P31: PASS — Other author sees no private objects and cannot read/change run.
+- Extended Playwright P32: PASS — NO-GO and unknown channels cannot be proposed.
+- Extended Playwright P33: PASS — Pending proposal is idempotent and author/self-role cannot approve.
+- Extended Playwright P34: PASS — Programming head rejection persists reason and never writes package.
+- Extended Playwright P35: PASS — Concurrent exact approvals are idempotent.
+- Extended Playwright P36: PASS — Concurrent emit and retry create one checksum-valid approved package.
+- Extended Playwright P37: PASS — Draft edit keeps executed revision distinct and invalidates approval.
+- Extended Playwright P38: PASS — API outage displays recoverable service error instead of success.
+- Extended Playwright P39: PASS — Actual cancellation is terminal, partial and cannot be approved.
+- Extended Playwright P40: PASS — Narrow and tablet views support all four modes in both themes.
+- Extended Playwright P41: PASS — Disconnect invalidates server session and does not show private report.
+- Extended Playwright P42: PASS — No uncaught JavaScript exception in extended real-browser flows.
+- Manual MCP walkthrough exposed a missing subject confirmation/composition path and retail defaults in Media onboarding. Added Media-specific definition fields/KPIs, required-field gating, explicit Step 3 subject confirmation and Step 4 composition, retained owner email and typed server-persisted setup metadata. Back to definition preserves entered values. New build passed; full rerun pending. MCP manually filled definition, confirmed subject and reviewed composition using the user-corrected email. Earlier completion covered the shortcut path, not this manual setup; coverage corrected explicitly.
+
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Invalid code, email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: PASS — All four manual setup steps and invalid-code UI recover to authenticated design.
+- Extended Playwright P05: PASS — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: PASS — Blank use-case name fails without changing saved revision.
+- Extended Playwright P07: PASS — Two real tabs cannot overwrite a newer draft.
+- Extended Playwright P08: PASS — Protected template mutation rejected: P08.
+- Extended Playwright P09: PASS — Protected template mutation rejected: P09.
+- Extended Playwright P10: PASS — Protected template mutation rejected: P10.
+- Extended Playwright P11: PASS — Protected template mutation rejected: P11.
+- Extended Playwright P12: PASS — Protected template mutation rejected: P12.
+- Extended Playwright P13: PASS — Protected template mutation rejected: P13.
+- Extended Playwright P14: PASS — Invalid layout types, unknown IDs and out-of-bounds positions fail.
+- Extended Playwright P15: PASS — Missing paths, key folder and directory escape fail registration.
+- Extended Playwright P16: PASS — Deleting required canvas stage blocks validation and Restore repairs it.
+- Extended Playwright P17: PASS — Public dataset registration shows all actual inventory and clock.
+- Extended Playwright P18: PASS — Stale run revision cannot start compute.
+- Extended Playwright P19: PASS — Real run is idempotent; busy worker and premature approval are guarded.
+- Extended Playwright P20: PASS — Refresh attaches to persisted worker with real step events.
+- Extended Playwright P21: PASS — Actual report exposes all 9 decisions, USD and corrected queue counts.
+- Extended Playwright P22: PASS — Pagination visits all 1500 unique compound rights identities.
+- Extended Playwright P23: PASS — Rights filters preserve each territory and label; empty filter is truthful.
+- Extended Playwright P24: PASS — Evidence modal supports focus trap, Escape and focus return.
+- Extended Playwright P25: PASS — Representative canonical clause and table evidence resolves from snapshot.
+- Extended Playwright P26: PASS — Unknown evidence, missing clauses, path escape and artifacts are denied.
+- Extended Playwright P27: PASS — Record query bounds reject invalid offset and limits.
+- Extended Playwright P28: PASS — Independent exported schedule check enforces GO, exact week and 24h repeats.
+- Extended Playwright P29: PASS — Economics drilldown and schedule selection render real rows.
+- Extended Playwright P30: PASS — Browser download contains complete results without rerunning.
+- Extended Playwright P31: PASS — Other author sees no private objects and cannot read/change run.
+- Extended Playwright P32: PASS — NO-GO and unknown channels cannot be proposed.
+- Extended Playwright P33: PASS — Pending proposal is idempotent and author/self-role cannot approve.
+- Extended Playwright P34: PASS — Programming head rejection persists reason and never writes package.
+- Extended Playwright P35: PASS — Concurrent exact approvals are idempotent.
+- Extended Playwright P36: PASS — Concurrent emit and retry create one checksum-valid approved package.
+- Extended Playwright P37: PASS — Draft edit keeps executed revision distinct and invalidates approval.
+- Extended Playwright P38: PASS — API outage displays recoverable service error instead of success.
+- Extended Playwright P39: PASS — Actual cancellation is terminal, partial and cannot be approved.
+- Extended Playwright P40: PASS — Narrow and tablet views support all four modes in both themes.
+- Extended Playwright P41: PASS — Disconnect invalidates server session and does not show private report.
+- Extended Playwright P42: PASS — No uncaught JavaScript exception in extended real-browser flows.
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Invalid code, email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: PASS — All four manual setup steps and invalid-code UI recover to authenticated design.
+- Extended Playwright P05: FAIL — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: PASS — Blank use-case name fails without changing saved revision.
+- Extended Playwright P07: PASS — Two real tabs cannot overwrite a newer draft.
+- Extended Playwright P08: PASS — Protected template mutation rejected: P08.
+- Extended Playwright P09: PASS — Protected template mutation rejected: P09.
+- Extended Playwright P10: PASS — Protected template mutation rejected: P10.
+- Extended Playwright P11: PASS — Protected template mutation rejected: P11.
+- Extended Playwright P12: PASS — Protected template mutation rejected: P12.
+- Extended Playwright P13: PASS — Protected template mutation rejected: P13.
+- Extended Playwright P14: PASS — Invalid layout types, unknown IDs and out-of-bounds positions fail.
+- Extended Playwright P15: PASS — Missing paths, key folder and directory escape fail registration.
+- Extended Playwright P16: PASS — Deleting required canvas stage blocks validation and Restore repairs it.
+- Extended Playwright P17: PASS — Public dataset registration shows all actual inventory and clock.
+- Extended Playwright P18: PASS — Stale run revision cannot start compute.
+- Extended Playwright P19: PASS — Real run is idempotent; busy worker and premature approval are guarded.
+- UI alignment: replaced the separate Media header/sidebar with the existing TopBar, LibraryPanel (Blocks/Data/Outline), IconRail, Canvas/TemplatesMenu, PropertiesPanel and AssistantPanel in the original resizable Studio frame. Subject confirmation now uses the native library and composition the native template picker; standalone setup screens are superseded. Added API-owned manifest schemas and authorized saved step-output previews. First aligned run passed manual setup and two-tab/protection cases; found and fixed a missing disabled binding on Test run before dataset selection. Full rerun still pending.
+
+- Extended Playwright P20: PASS — Refresh attaches to persisted worker with real step events.
+- Extended Playwright P21: PASS — Actual report exposes all 9 decisions, USD and corrected queue counts.
+- Extended Playwright P22: PASS — Pagination visits all 1500 unique compound rights identities.
+- Extended Playwright P23: PASS — Rights filters preserve each territory and label; empty filter is truthful.
+- Extended Playwright P24: PASS — Evidence modal supports focus trap, Escape and focus return.
+- Extended Playwright P25: PASS — Representative canonical clause and table evidence resolves from snapshot.
+- Extended Playwright P26: PASS — Unknown evidence, missing clauses, path escape and artifacts are denied.
+- Extended Playwright P27: PASS — Record query bounds reject invalid offset and limits.
+- Extended Playwright P28: PASS — Independent exported schedule check enforces GO, exact week and 24h repeats.
+- Extended Playwright P29: PASS — Economics drilldown and schedule selection render real rows.
+- Extended Playwright P30: PASS — Browser download contains complete results without rerunning.
+- Extended Playwright P31: PASS — Other author sees no private objects and cannot read/change run.
+- Extended Playwright P32: PASS — NO-GO and unknown channels cannot be proposed.
+- Extended Playwright P33: PASS — Pending proposal is idempotent and author/self-role cannot approve.
+- Extended Playwright P34: PASS — Programming head rejection persists reason and never writes package.
+- Extended Playwright P35: PASS — Concurrent exact approvals are idempotent.
+- Extended Playwright P36: PASS — Concurrent emit and retry create one checksum-valid approved package.
+- Extended Playwright P37: PASS — Draft edit keeps executed revision distinct and invalidates approval.
+- Extended Playwright P38: PASS — API outage displays recoverable service error instead of success.
+- Extended Playwright P39: PASS — Actual cancellation is terminal, partial and cannot be approved.
+- Extended Playwright P40: PASS — Narrow and tablet views support all four modes in both themes.
+- Extended Playwright P41: FAIL — Disconnect invalidates server session and does not show private report.
+- Extended Playwright P42: FAIL — No uncaught JavaScript exception in extended real-browser flows.
+- Removed the obsolete standalone MediaSetup source and unused custom Media shell/header/sidebar/canvas CSS selectors. Media now uses the starter shared Studio frame and components. Domain-specific data/report/API adapters remain necessary. Backend regression passed 178 tests in 187.00s before the added observed-dashboard route; dashboard-specific verification and final UI/MCP rerun follow.
+
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Invalid code, email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: FAIL — All four manual setup steps and invalid-code UI recover to authenticated design.
+- Extended Playwright P05: PASS — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: FAIL — Blank use-case name fails without changing saved revision.
+- Extended Playwright P07: FAIL — Two real tabs cannot overwrite a newer draft.
+- Extended Playwright P08: FAIL — Protected template mutation rejected: P08.
+- Extended Playwright P09: FAIL — Protected template mutation rejected: P09.
+- Extended Playwright P10: FAIL — Protected template mutation rejected: P10.
+- Extended Playwright P11: FAIL — Protected template mutation rejected: P11.
+- Extended Playwright P12: FAIL — Protected template mutation rejected: P12.
+- Extended Playwright P13: FAIL — Protected template mutation rejected: P13.
+- Extended Playwright P14: FAIL — Invalid layout types, unknown IDs and out-of-bounds positions fail.
+- Extended Playwright P15: PASS — Missing paths, key folder and directory escape fail registration.
+- Extended Playwright P16: FAIL — Deleting required canvas stage blocks validation and Restore repairs it.
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Invalid code, email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: PASS — All four manual setup steps and invalid-code UI recover to authenticated design.
+- Extended Playwright P05: PASS — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: PASS — Blank use-case name fails without changing saved revision.
+- Extended Playwright P07: PASS — Two real tabs cannot overwrite a newer draft.
+- Extended Playwright P08: PASS — Protected template mutation rejected: P08.
+- Extended Playwright P09: PASS — Protected template mutation rejected: P09.
+- Extended Playwright P10: PASS — Protected template mutation rejected: P10.
+- Extended Playwright P11: PASS — Protected template mutation rejected: P11.
+- Extended Playwright P12: PASS — Protected template mutation rejected: P12.
+- Extended Playwright P13: PASS — Protected template mutation rejected: P13.
+- Extended Playwright P14: PASS — Invalid layout types, unknown IDs and out-of-bounds positions fail.
+- Extended Playwright P15: PASS — Missing paths, key folder and directory escape fail registration.
+- Extended Playwright P16: PASS — Deleting required canvas stage blocks validation and Restore repairs it.
+- Extended Playwright P17: PASS — Public dataset registration shows all actual inventory and clock.
+- Extended Playwright P18: PASS — Stale run revision cannot start compute.
+- Extended Playwright P19: PASS — Real run is idempotent; busy worker and premature approval are guarded.
+- Extended Playwright P20: PASS — Refresh attaches to persisted worker with real step events.
+- Extended Playwright P21: PASS — Actual report exposes all 9 decisions, USD and corrected queue counts.
+- Extended Playwright P22: PASS — Pagination visits all 1500 unique compound rights identities.
+- Extended Playwright P23: PASS — Rights filters preserve each territory and label; empty filter is truthful.
+- Extended Playwright P24: PASS — Evidence modal supports focus trap, Escape and focus return.
+- Extended Playwright P25: PASS — Representative canonical clause and table evidence resolves from snapshot.
+- Extended Playwright P26: PASS — Unknown evidence, missing clauses, path escape and artifacts are denied.
+- Extended Playwright P27: PASS — Record query bounds reject invalid offset and limits.
+- Extended Playwright P28: PASS — Independent exported schedule check enforces GO, exact week and 24h repeats.
+- Extended Playwright P29: PASS — Economics drilldown and schedule selection render real rows.
+- Extended Playwright P30: PASS — Browser download contains complete results without rerunning.
+- Extended Playwright P31: PASS — Other author sees no private objects and cannot read/change run.
+- Extended Playwright P32: PASS — NO-GO and unknown channels cannot be proposed.
+- Extended Playwright P33: PASS — Pending proposal is idempotent and author/self-role cannot approve.
+- Extended Playwright P34: PASS — Programming head rejection persists reason and never writes package.
+- Extended Playwright P35: PASS — Concurrent exact approvals are idempotent.
+- Extended Playwright P36: PASS — Concurrent emit and retry create one checksum-valid approved package.
+- Extended Playwright P37: PASS — Draft edit keeps executed revision distinct and invalidates approval.
+- Extended Playwright P38: PASS — API outage displays recoverable service error instead of success.
+- Extended Playwright P39: PASS — Actual cancellation is terminal, partial and cannot be approved.
+- Extended Playwright P40: PASS — Narrow and tablet views support all four modes in both themes.
+- Extended Playwright P43: FAIL — Shared properties, schema/run output, native tabs, Assistant and fixed frame geometry.
+- Extended Playwright P44: FAIL — Common report dashboard period, KPI, chart, comparison and export use actual inputs.
+- Extended Playwright P45: PASS — Share, Go live and operations retain common template controls without bypassing approval.
+- Extended Playwright P41: FAIL — Disconnect invalidates server session and does not show private report.
+- Extended Playwright P42: FAIL — No uncaught JavaScript exception in extended real-browser flows.
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Invalid code, email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: PASS — All four manual setup steps and invalid-code UI recover to authenticated design.
+- Extended Playwright P05: PASS — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: PASS — Blank use-case name fails without changing saved revision.
+- Extended Playwright P07: PASS — Two real tabs cannot overwrite a newer draft.
+- Extended Playwright P08: PASS — Protected template mutation rejected: P08.
+- Extended Playwright P09: PASS — Protected template mutation rejected: P09.
+- Extended Playwright P10: PASS — Protected template mutation rejected: P10.
+- Extended Playwright P11: PASS — Protected template mutation rejected: P11.
+- Extended Playwright P12: PASS — Protected template mutation rejected: P12.
+- Extended Playwright P13: PASS — Protected template mutation rejected: P13.
+- Extended Playwright P14: PASS — Invalid layout types, unknown IDs and out-of-bounds positions fail.
+- Extended Playwright P15: PASS — Missing paths, key folder and directory escape fail registration.
+- Extended Playwright P16: PASS — Deleting required canvas stage blocks validation and Restore repairs it.
+- Extended Playwright P17: PASS — Public dataset registration shows all actual inventory and clock.
+- Extended Playwright P18: PASS — Stale run revision cannot start compute.
+- Extended Playwright P19: PASS — Real run is idempotent; busy worker and premature approval are guarded.
+- Extended Playwright P20: PASS — Refresh attaches to persisted worker with real step events.
+- Extended Playwright P21: PASS — Actual report exposes all 9 decisions, USD and corrected queue counts.
+- Extended Playwright P22: PASS — Pagination visits all 1500 unique compound rights identities.
+- Extended Playwright P23: PASS — Rights filters preserve each territory and label; empty filter is truthful.
+- Extended Playwright P24: PASS — Evidence modal supports focus trap, Escape and focus return.
+- Extended Playwright P25: PASS — Representative canonical clause and table evidence resolves from snapshot.
+- Extended Playwright P26: PASS — Unknown evidence, missing clauses, path escape and artifacts are denied.
+- Extended Playwright P27: PASS — Record query bounds reject invalid offset and limits.
+- Extended Playwright P28: PASS — Independent exported schedule check enforces GO, exact week and 24h repeats.
+- Extended Playwright P29: PASS — Economics drilldown and schedule selection render real rows.
+- Extended Playwright P30: PASS — Browser download contains complete results without rerunning.
+- Extended Playwright P31: PASS — Other author sees no private objects and cannot read/change run.
+- Extended Playwright P32: PASS — NO-GO and unknown channels cannot be proposed.
+- Extended Playwright P33: PASS — Pending proposal is idempotent and author/self-role cannot approve.
+- Extended Playwright P34: PASS — Programming head rejection persists reason and never writes package.
+- Extended Playwright P35: PASS — Concurrent exact approvals are idempotent.
+- Extended Playwright P36: PASS — Concurrent emit and retry create one checksum-valid approved package.
+- Extended Playwright P37: PASS — Draft edit keeps executed revision distinct and invalidates approval.
+- Extended Playwright P38: PASS — API outage displays recoverable service error instead of success.
+- Extended Playwright P39: PASS — Actual cancellation is terminal, partial and cannot be approved.
+- Extended Playwright P40: PASS — Narrow and tablet views support all four modes in both themes.
+- Extended Playwright P43: PASS — Shared properties, schema/run output, native tabs, Assistant and fixed frame geometry.
+- Extended Playwright P44: PASS — Common report dashboard period, KPI, chart, comparison and export use actual inputs.
+- Extended Playwright P45: PASS — Share, Go live and operations retain common template controls without bypassing approval.
+- Extended Playwright P41: FAIL — Disconnect invalidates server session and does not show private report.
+- Extended Playwright P42: FAIL — No uncaught JavaScript exception in extended real-browser flows.
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Invalid code, email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: PASS — All four manual setup steps and invalid-code UI recover to authenticated design.
+- Extended Playwright P05: PASS — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: PASS — Blank use-case name fails without changing saved revision.
+- Extended Playwright P07: PASS — Two real tabs cannot overwrite a newer draft.
+- Extended Playwright P08: PASS — Protected template mutation rejected: P08.
+- Extended Playwright P09: PASS — Protected template mutation rejected: P09.
+- Extended Playwright P10: PASS — Protected template mutation rejected: P10.
+- Extended Playwright P11: PASS — Protected template mutation rejected: P11.
+- Extended Playwright P12: PASS — Protected template mutation rejected: P12.
+- Extended Playwright P13: PASS — Protected template mutation rejected: P13.
+- Extended Playwright P14: PASS — Invalid layout types, unknown IDs and out-of-bounds positions fail.
+- Extended Playwright P15: PASS — Missing paths, key folder and directory escape fail registration.
+- Extended Playwright P16: PASS — Deleting required canvas stage blocks validation and Restore repairs it.
+- Extended Playwright P17: PASS — Public dataset registration shows all actual inventory and clock.
+- Extended Playwright P18: PASS — Stale run revision cannot start compute.
+- Extended Playwright P19: PASS — Real run is idempotent; busy worker and premature approval are guarded.
+- Extended Playwright P20: PASS — Refresh attaches to persisted worker with real step events.
+- Extended Playwright P21: PASS — Actual report exposes all 9 decisions, USD and corrected queue counts.
+- Extended Playwright P22: PASS — Pagination visits all 1500 unique compound rights identities.
+- Extended Playwright P23: PASS — Rights filters preserve each territory and label; empty filter is truthful.
+- Extended Playwright P24: PASS — Evidence modal supports focus trap, Escape and focus return.
+- Extended Playwright P25: PASS — Representative canonical clause and table evidence resolves from snapshot.
+- Extended Playwright P26: PASS — Unknown evidence, missing clauses, path escape and artifacts are denied.
+- Extended Playwright P27: PASS — Record query bounds reject invalid offset and limits.
+- Extended Playwright P28: PASS — Independent exported schedule check enforces GO, exact week and 24h repeats.
+- Extended Playwright P29: PASS — Economics drilldown and schedule selection render real rows.
+- Extended Playwright P30: PASS — Browser download contains complete results without rerunning.
+- Extended Playwright P31: PASS — Other author sees no private objects and cannot read/change run.
+- Extended Playwright P32: PASS — NO-GO and unknown channels cannot be proposed.
+- Extended Playwright P33: PASS — Pending proposal is idempotent and author/self-role cannot approve.
+- Extended Playwright P34: PASS — Programming head rejection persists reason and never writes package.
+- Extended Playwright P35: PASS — Concurrent exact approvals are idempotent.
+- Extended Playwright P36: PASS — Concurrent emit and retry create one checksum-valid approved package.
+- Extended Playwright P37: PASS — Draft edit keeps executed revision distinct and invalidates approval.
+- Extended Playwright P38: PASS — API outage displays recoverable service error instead of success.
+- Extended Playwright P39: PASS — Actual cancellation is terminal, partial and cannot be approved.
+- Extended Playwright P40: PASS — Narrow and tablet views support all four modes in both themes.
+- Extended Playwright P43: PASS — Shared properties, schema/run output, native tabs, Assistant and fixed frame geometry.
+- Extended Playwright P44: PASS — Common report dashboard period, KPI, chart, comparison and export use actual inputs.
+- Extended Playwright P45: PASS — Share, Go live and operations retain common template controls without bypassing approval.
+- Extended Playwright P41: PASS — Disconnect invalidates server session and does not show private report.
+- Extended Playwright P42: PASS — No uncaught JavaScript exception in extended real-browser flows.
+- AWS terminal check: default profile successfully resolves to the Sugan IAM user. The expired sugan profile was not replaced with a root login. Catalogue access is being checked; no live model success claimed. Expanded real-browser suite: all 45 named checks passed, including disconnect recovery.
+
+- Live AWS Kimi 3.1 smoke passed using default Sugan IAM profile. US inference-profile token estimates configured from AWS Standard US pricing. Final non-generation regression: 183 passed in 229.61 seconds; original generator module excluded. No OTP or credential stored.
+
+- User screenshot exposed a disconnected-state visual defect: inline native form controls and a grid-stretched card. Replaced fields with shared TextField controls and added content-sized scrollable connection layout; authentication remains unchanged. Responsive/error checks pending.
+
+- Connection-form MCP check passed at desktop and narrow viewport: content-sized card (about 422px high on desktop), both shared styled inputs 40px high, no horizontal overflow, invalid access rejected. Disabled breadcrumb rename for disconnected/read-only Media sessions to prevent a misleading rename permission error. Kimi-enabled Media run completed with 24 real model calls and estimated token cost USD 0.230688; final scorer comparison pending.
+
+
+## Final local checkpoint — 9 December 2026
+
+- Shared template alignment verified with 183 non-generation regression tests and 45 expanded browser/HTTP/artifact cases; all passed. The final screenshot-driven connection-form/rename fix was subsequently built and checked through MCP at desktop/narrow widths, invalid access and reconnect.
+- Live default Sugan IAM profile / Kimi 3.1 Media run completed with 24 calls, USD 0.230688 estimated token cost and a passing local scorecard. Distinct head approved the exact digest; local 13-file package was published, repeat emission checked and every payload checksum verified.
+- uv dependency check succeeded for 46 packages after using a project-local cache; pip itself is not installed in the uv-created venv. Static checks and build passed.
+- Original 616 input hashes remain unchanged. Canonical audit 49 pass / 1 missing-human-label failure. No data regeneration or implementation push.
+- The user asked whether the extra Connect Media gate is needed. Clarified that backend authorization is required, but this second form is a local workaround. Unified sign-in remains an entry-flow parity task; permission checks were not removed.
+- Current report: [final implementation report](MEDIA_FINAL_IMPLEMENTATION_REPORT.md). Remaining submission gates and unexecuted scenarios are explicitly retained there.
+
+- User explicitly requested removing both the connection UI and access-code mechanism. Removed the form, code payload validation/generation and local code file. Media reuses Studio email sign-in automatically; backend role comes from configured programming-head emails. Local-demo identity remains email-only; approval/digest/ownership guards are retained. Verification is being rerun for this superseding change.
+
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Removed code payload, invalid email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: PASS — Single Studio sign-in opens all four manual setup steps without a second form.
+- Extended Playwright P05: PASS — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: PASS — Blank use-case name fails without changing saved revision.
+- Extended Playwright P01: PASS — Anonymous protected endpoints are denied.
+- Extended Playwright P02: PASS — Removed code payload, invalid email and client-supplied role are rejected.
+- Extended Playwright P03: PASS — Untrusted browser origin cannot mutate a draft.
+- Extended Playwright P04: PASS — Single Studio sign-in opens all four manual setup steps without a second form.
+- Extended Playwright P05: PASS — Empty report, approvals and unregistered run remain truthful.
+- Extended Playwright P06: PASS — Blank use-case name fails without changing saved revision.
+- Extended Playwright P07: PASS — Two real tabs cannot overwrite a newer draft.
+- Extended Playwright P08: PASS — Protected template mutation rejected: P08.
+- Extended Playwright P09: PASS — Protected template mutation rejected: P09.
+- Extended Playwright P10: PASS — Protected template mutation rejected: P10.
+- Extended Playwright P11: PASS — Protected template mutation rejected: P11.
+- Extended Playwright P12: PASS — Protected template mutation rejected: P12.
+- Extended Playwright P13: PASS — Protected template mutation rejected: P13.
+- Extended Playwright P14: PASS — Invalid layout types, unknown IDs and out-of-bounds positions fail.
+- Extended Playwright P15: PASS — Missing paths, key folder and directory escape fail registration.
+- Extended Playwright P16: PASS — Deleting required canvas stage blocks validation and Restore repairs it.
+- Extended Playwright P17: PASS — Public dataset registration shows all actual inventory and clock.
+- Extended Playwright P18: PASS — Stale run revision cannot start compute.
+- Extended Playwright P19: PASS — Real run is idempotent; busy worker and premature approval are guarded.
+- Extended Playwright P20: PASS — Refresh attaches to persisted worker with real step events.
+- Extended Playwright P21: PASS — Actual report exposes all 9 decisions, USD and corrected queue counts.
+- Extended Playwright P22: PASS — Pagination visits all 1500 unique compound rights identities.
+- Extended Playwright P23: PASS — Rights filters preserve each territory and label; empty filter is truthful.
+- Extended Playwright P24: PASS — Evidence modal supports focus trap, Escape and focus return.
+- Extended Playwright P25: PASS — Representative canonical clause and table evidence resolves from snapshot.
+- Extended Playwright P26: PASS — Unknown evidence, missing clauses, path escape and artifacts are denied.
+- Extended Playwright P27: PASS — Record query bounds reject invalid offset and limits.
+- Extended Playwright P28: PASS — Independent exported schedule check enforces GO, exact week and 24h repeats.
+- Extended Playwright P29: PASS — Economics drilldown and schedule selection render real rows.
+- Extended Playwright P30: PASS — Browser download contains complete results without rerunning.
+- Extended Playwright P31: PASS — Other author sees no private objects and cannot read/change run.
+- Extended Playwright P32: PASS — NO-GO and unknown channels cannot be proposed.
+- Extended Playwright P33: PASS — Pending proposal is idempotent and author/self-role cannot approve.
+- Extended Playwright P34: PASS — Programming head rejection persists reason and never writes package.
+- Extended Playwright P35: PASS — Concurrent exact approvals are idempotent.
+- Extended Playwright P36: PASS — Concurrent emit and retry create one checksum-valid approved package.
+- Extended Playwright P37: PASS — Draft edit keeps executed revision distinct and invalidates approval.
+- Extended Playwright P38: PASS — API outage displays recoverable service error instead of success.
+- Extended Playwright P39: PASS — Actual cancellation is terminal, partial and cannot be approved.
+- Extended Playwright P40: PASS — Narrow and tablet views support all four modes in both themes.
+- Extended Playwright P43: PASS — Shared properties, schema/run output, native tabs, Assistant and fixed frame geometry.
+- Extended Playwright P44: PASS — Common report dashboard period, KPI, chart, comparison and export use actual inputs.
+- Extended Playwright P45: PASS — Share, Go live and operations retain common template controls without bypassing approval.
+- Extended Playwright P41: PASS — Shared Studio logout revokes backend session and hides private workspace.
+- Extended Playwright P42: PASS — No uncaught JavaScript exception in extended real-browser flows.
+
+- Superseding final checkpoint: removed both connection UI and code-based authentication. Existing Studio email opens Media directly; roles derive from local configured approver emails; shared logout revokes backend session. Code file is absent and old code/client-role payloads are rejected.
+- Complete post-removal regression: 188 passed in 405.12s. Complete post-removal expanded browser suite: 45/45 passed, no uncaught JS errors. Latest Kimi run: 27 calls, USD 0.193469 estimated; local scorer PASS (1500 exact rights, 6 opportunities, zero trap GO, six valid schedules).
+- Latest screenshot-driven scrolling changes: 8 layout/rail combinations passed, wheel and Home/End keyboard scroll passed, pinned details action retained, partial selection helper added, Marketing/Finance KPI/detail comparison passed. Final build passed. Full 45-case suite was not repeated after these final scroll-only edits.
+- Ruff passed. Configured strict block/runner/model mypy scopes passed; wider exploratory API strict-mypy check is not green (167 typing diagnostics). API typing remains a documented engineering gap.
+
+
+## Data and Outline parity continuation — 9 December 2026
+
+Completed screenshot-led Media comparison with Marketing/Finance and Playwright MCP verification. Shared Data/Outline structure, canonical sources/order, single selection, persisted edits, read-only ownership and dirty-flow guards are covered. Regression: 188 passed. Expanded browser/HTTP/artifact suite: 44/45 passed, with the refresh case passing a targeted MCP-compatible rerun; 7 additional Data/Outline cases passed. Final saved revision 4 produced 1,500 rights decisions, 9 candidates, 6 GO channels and 528 slots using offline rules (zero model calls). All 616 original hashes matched. Full-scroll evidence: 33 full-page captures and 6 stitched panels. Build passed with the existing bundle-size warning. No commit/push or data regeneration. Full evidence and scope: [UI parity review](MEDIA_UI_PARITY_REVIEW.md).

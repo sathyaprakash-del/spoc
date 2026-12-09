@@ -160,7 +160,7 @@ class InferGenre(Block[InferGenreInput, InferGenreOutput]):
                 method=method[str(r["title_id"])],
                 evidence=[
                     Evidence(
-                        source="titles",
+                        source="titles.csv",
                         id=str(r["title_id"]),
                         quote=synopsis[str(r["title_id"])][:200],
                     )

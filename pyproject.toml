@@ -6,9 +6,11 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "duckdb>=1.1",
+    "fastapi>=0.165.2",
     "networkx>=3.2",
     "pydantic>=2.6",
     "pyyaml>=6.0",
+    "uvicorn>=0.56.0",
 ]
 
 [project.optional-dependencies]
@@ -34,7 +36,7 @@ package = false
 [tool.ruff]
 line-length = 88
 target-version = "py311"
-extend-exclude = ["demo", "data/out"]
+extend-exclude = ["demo", "data/out", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]

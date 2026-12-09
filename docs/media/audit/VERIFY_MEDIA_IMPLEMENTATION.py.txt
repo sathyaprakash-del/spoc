@@ -1,0 +1,55 @@
+"""Read-only documentation/input integrity check for the implemented checkpoint.
+
+Run from repository root with .venv/Scripts/python.exe. No data generation.
+"""
+from pathlib import Path
+from urllib.parse import unquote
+import hashlib
+import json
+import re
+
+root = Path.cwd()
+docs = sorted((root / 'docs').rglob('*.md'))
+broken = []
+checked = 0
+for doc in docs:
+    for target in re.findall(r'!?\[[^\]]*\]\(([^)]+)\)', doc.read_text(encoding='utf-8')):
+        if target.startswith(('http:', 'https:', 'mailto:', '#')):
+            continue
+        target = target.split('#', 1)[0].strip('<>')
+        if target:
+            checked += 1
+            if not (doc.parent / unquote(target)).exists():
+                broken.append({'document': str(doc.relative_to(root)), 'target': target})
+
+baseline = json.loads((root / 'docs/media/audit/MEDIA_DATA_VALIDATION_RESULTS.json').read_text(encoding='utf-8'))
+hashes = baseline['source_file_sha256']
+data = root / 'data/out'
+changed = [name for name, expected in hashes.items()
+           if hashlib.sha256((data / name).read_bytes()).hexdigest() != expected]
+inventory = {str(path.relative_to(data)) for path in data.rglob('*') if path.is_file()}
+reference = root / 'docs/references/Statement_7_Media_SCHEMA.md'
+source = Path(r'C:\Users\suganeshwaran\Downloads\Statement_7_Media_SCHEMA.md')
+verification = json.loads((root / 'docs/media/audit/MEDIA_IMPLEMENTATION_VERIFICATION.json').read_text(encoding='utf-8'))
+latest_path = root / 'docs/media/audit/MEDIA_FINAL_VERIFICATION.json'
+latest = json.loads(latest_path.read_text(encoding='utf-8')) if latest_path.exists() else None
+report = {
+    'local_file_links_checked': checked,
+    'broken_local_file_links': broken,
+    'documents_checked': len(docs),
+    'dataset_files_rehashed': len(hashes),
+    'changed_dataset_files': changed,
+    'dataset_inventory_unchanged': inventory == set(hashes),
+    'repo_schema_equals_official_reference': (root / 'data/SCHEMA.md').read_bytes() == reference.read_bytes(),
+    'reference_equals_user_file': reference.read_bytes() == source.read_bytes(),
+    'implementation_verification_record': 'MEDIA_FINAL_VERIFICATION.json' if latest else 'MEDIA_IMPLEMENTATION_VERIFICATION.json',
+    'regression_passed': (latest or verification)['regression']['passed'],
+    'browser_passed': latest['expanded_browser']['counts']['pass'] if latest else sum(step['status'] == 'pass' for step in verification['browser']['steps']),
+    'limitations': ['Local file paths only; external URLs and every Markdown anchor are not certified',
+                   'Historical planning/audit results are retained and marked with current implementation addenda',
+                   'Coverage catalogues describe acceptance requirements; not every catalogued scenario has an executed test']
+}
+(root / 'docs/media/audit/MEDIA_IMPLEMENTATION_DOCUMENT_VALIDATION.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+print(json.dumps(report, indent=2))
+assert not broken and not changed and report['dataset_inventory_unchanged']
+assert report['repo_schema_equals_official_reference'] and report['reference_equals_user_file']

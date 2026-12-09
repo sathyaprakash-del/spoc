@@ -46,6 +46,8 @@ export function signIn(email: string) {
 }
 
 export function signOut() {
+  // Revoke the local Media session as well as the prototype browser identity.
+  void fetch("/api/media/session", { method: "DELETE", credentials: "same-origin" }).catch(() => {});
   localStorage.removeItem(KEY);
   notify();
 }

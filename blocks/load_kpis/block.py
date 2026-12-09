@@ -60,6 +60,12 @@ class LoadKpis(Block[LoadKpisInput, LoadKpisOutput]):
             if settings.ignore_future_weeks
             else "true"
         )
+        if settings.ignore_future_weeks:
+            latest = as_of - timedelta(days=as_of.weekday())
+            first = latest - timedelta(weeks=settings.trend_weeks - 1)
+            trend_where = (
+                f"CAST(week AS DATE) BETWEEN DATE '{first}' AND DATE '{latest}'"
+            )
 
         ctx.store.write_query(
             "kpi.viewing_genre_month",
@@ -93,6 +99,13 @@ class LoadKpis(Block[LoadKpisInput, LoadKpisOutput]):
         trending = ctx.store.query(
             f"SELECT count(*) AS n FROM kpi.topic_uplift WHERE uplift >= {float(settings.trending_threshold)}"
         )[0]["n"]
+        invalid = ctx.store.query(
+            f"SELECT count(*) AS n FROM kpi.topic_uplift WHERE weeks_in_window != {settings.trend_weeks} OR mean_window <= 0"
+        )[0]["n"]
+        if invalid:
+            raise ValueError(
+                "Incomplete canonical trend window or nonpositive 12-week mean"
+            )
         summary = (
             f"as of {as_of}, launch week {launch_start} to {launch_end}; "
             f"{n} topic/territory pairs, {trending} trending (uplift >= {settings.trending_threshold})"
@@ -114,9 +127,4 @@ class LoadKpis(Block[LoadKpisInput, LoadKpisOutput]):
         raw = ctx.store.meta.get("as_of_date")
         if raw:
             return date.fromisoformat(str(raw))
-        # No meta.json: the latest week in the trend table is the best guess.
-        rows = ctx.store.query(
-            "SELECT max(CAST(week AS DATE)) AS w FROM raw.trends_weekly"
-        )
-        ctx.note("meta.json has no as_of_date: using the latest trend week")
-        return date.fromisoformat(str(rows[0]["w"]))
+        raise ValueError("meta.json must provide as_of_date; no inferred dataset clock")

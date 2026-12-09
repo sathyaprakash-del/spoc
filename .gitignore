@@ -11,3 +11,17 @@ research/results.json
 research/scorecard.md
 research/testset/disagreements.md
 .DS_Store
+
+# Local browser automation output and documentation audit scratch files.
+.playwright-cli/
+tmp/
+.local-tests/
+output/playwright/
+
+# New Media block tests are local-only at the user request.
+blocks/refresh_media_kpis/test_block.py
+blocks/verify_rights_evidence/test_block.py
+blocks/validate_media_plan/test_block.py
+blocks/finalize_media_outputs/test_block.py
+blocks/build_media_graph/test_block.py
+blocks/review_contract_clauses/test_block.py

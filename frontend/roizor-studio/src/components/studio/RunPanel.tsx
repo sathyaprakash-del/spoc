@@ -4,7 +4,7 @@
  * step from running · Timeline – the latest run, step by step, on a time axis · Runs – every test run, newest first,
  * each opening to its steps as they run. Built from affectUI's SegmentedControl, CodeBlock, Spinner, Badge and Button.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -131,7 +131,7 @@ function Timeline({ run }: { run: TestRun | undefined }) {
   );
 }
 
-export function RunPanel({ graph, title, spec, runs, running, onStart, onShowStep, onClose, tab, onTab }: {
+export function RunPanel({ graph, title, spec, runs, running, onStart, onShowStep, onClose, tab, onTab, connected, startDisabled }: {
   graph: Graph;
   title: string;
   spec: Spec | null;
@@ -140,6 +140,8 @@ export function RunPanel({ graph, title, spec, runs, running, onStart, onShowSte
   onStart: () => void;
   onShowStep: (id: string) => void;
   onClose: () => void;
+  connected?: Partial<Record<RunTab, ReactNode>>;
+  startDisabled?: boolean;
   tab: RunTab;
   onTab: (t: RunTab) => void;
 }) {
@@ -175,6 +177,7 @@ export function RunPanel({ graph, title, spec, runs, running, onStart, onShowSte
       </header>
 
       <ScrollArea className="runpanel__body" fade>
+        {connected ? connected[tab] : <>
         {tab === "payload" && (
           <div className="runpanel__pad">
             <p className="muted small runpanel__label">Test payload</p>
@@ -237,11 +240,12 @@ export function RunPanel({ graph, title, spec, runs, running, onStart, onShowSte
               ))}
             </ol>
           ))}
+        </>}
       </ScrollArea>
 
       <footer className="runpanel__foot">
-        <span className="muted small">{running ? "Running…" : runs[0] ? `Last run ${clock(runs[0].startedAt)}${runs[0].ms != null ? ` · ${fmtMs(runs[0].ms)}` : ""}` : "Sample data only"}</span>
-        <Button variant="secondary" size="sm" icon={<Icon icon={PlayIcon} />} loading={running} onClick={onStart}>
+        <span className="muted small">{connected ? (running ? "Actual worker running…" : "Actual dataset · persisted run history") : running ? "Running…" : runs[0] ? `Last run ${clock(runs[0].startedAt)}${runs[0].ms != null ? ` · ${fmtMs(runs[0].ms)}` : ""}` : "Sample data only"}</span>
+        <Button variant="secondary" size="sm" icon={<Icon icon={PlayIcon} />} loading={running} disabled={startDisabled} onClick={onStart}>
           {running ? "Running" : "Start test run"}
         </Button>
       </footer>

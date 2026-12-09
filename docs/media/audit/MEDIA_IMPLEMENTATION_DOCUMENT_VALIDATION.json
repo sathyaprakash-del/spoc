@@ -1,0 +1,18 @@
+{
+  "local_file_links_checked": 234,
+  "broken_local_file_links": [],
+  "documents_checked": 22,
+  "dataset_files_rehashed": 616,
+  "changed_dataset_files": [],
+  "dataset_inventory_unchanged": true,
+  "repo_schema_equals_official_reference": true,
+  "reference_equals_user_file": true,
+  "implementation_verification_record": "MEDIA_FINAL_VERIFICATION.json",
+  "regression_passed": 188,
+  "browser_passed": 45,
+  "limitations": [
+    "Local file paths only; external URLs and every Markdown anchor are not certified",
+    "Historical planning/audit results are retained and marked with current implementation addenda",
+    "Coverage catalogues describe acceptance requirements; not every catalogued scenario has an executed test"
+  ]
+}
