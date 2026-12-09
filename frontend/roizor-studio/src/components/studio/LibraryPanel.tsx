@@ -8,7 +8,7 @@
  * the canvas to place it.
  */
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
-import { ArrowLeftIcon, ChevronDownIcon, ChevronRightIcon, ArrowRightIcon, GripIcon, PlusIcon, SearchIcon, TableIcon, XIcon } from "@/lib/icons";
+import { ArrowLeftIcon, BadgeCheckIcon, ChevronDownIcon, ChevronRightIcon, ArrowRightIcon, GripIcon, PlusIcon, SearchIcon, TableIcon, XIcon } from "@/lib/icons";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,7 @@ import { Icon } from "./Icon";
 import { PanelSection } from "./PropertiesPanel";
 import { KindTile } from "./StepNode";
 import { FieldHead, SpecField } from "./SpecFields";
+import { displayTitle } from "@/lib/blockInfo";
 
 /**
  * One block in the library: a bordered row (affectUI's secondary Button) with the block's icon, its name and a
@@ -78,7 +79,7 @@ export function PaletteItem({ type, onAdd, onInspect, inspected, compact }: {
       {/* The tile goes in the label: the Button's icon slot is icon-sized and would clip it */}
       <span className="palette-item__who">
         <KindTile type={type} small />
-        {def.title}
+        {displayTitle(def.title)}
       </span>
     </Button>
   );
@@ -120,9 +121,12 @@ export function PaletteSection({ group, onAdd, onInspect, inspected, compact, op
         </h3>
       )}
       {g.tables && !compact && (
-        <ul className="palette-group__tables" aria-label={`Tables in ${group.title}`}>
-          {g.tables.map((t) => <li key={t}>{t}</li>)}
-        </ul>
+        <div className="palette-group__reads small muted">
+          {g.tables.length === 1 ? "Reads the table" : "Reads the tables"}
+          <ul className="palette-group__tables" aria-label={`Tables in ${group.title}`}>
+            {g.tables.map((t) => <li key={t}>{t}</li>)}
+          </ul>
+        </div>
       )}
       {shown && (
         <div className="palette-group__list">
@@ -198,7 +202,7 @@ export function BlockDetails({ type, onAdd, addLabel, onClose }: { type: string;
         <>
           <KindTile type={type} />
           <span className="details__name">
-            <span className="details__title" title={def.title}>{def.title}</span>
+            <span className="details__title" title={displayTitle(def.title)}>{displayTitle(def.title)}</span>
             <span className="details__sub">{info.from ? `${kindLabel[def.kind]} · ${info.from.name}` : kindLabel[def.kind]}</span>
           </span>
         </>
@@ -725,7 +729,7 @@ function SpecDisclosure({ spec, onSpec, owner, children }: { spec: Spec; onSpec:
         <Icon icon={ChevronRightIcon} size={14} className="outline-spec__chev" />
         <span className="eyebrow outline-spec__title">Spec</span>
         <span className="outline-spec__counts">
-          {needed ? <Badge tone="warning" dot>{`${needed} needed`}</Badge> : <Badge tone="success" dot>Complete</Badge>}
+          {needed ? <Badge tone="warning" dot>{`${needed} needed`}</Badge> : <Badge tone="success" icon={BadgeCheckIcon}>Complete</Badge>}
           {proposed.length > 0 && <Badge tone="purple">{`${proposed.length} proposed`}</Badge>}
         </span>
       </summary>

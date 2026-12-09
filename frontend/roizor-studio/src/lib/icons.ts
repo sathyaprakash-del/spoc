@@ -75,6 +75,8 @@ import {
   Plus,
   Redo2,
   Rocket,
+  TvMinimalPlay,
+  Clapperboard,
   Search,
   Send,
   ShieldCheck,
@@ -92,6 +94,24 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   type IconNode,
+  CircleX,
+  ShieldQuestion,
+  ShieldX,
+  BadgeCheck,
+  Printer,
+  FileSpreadsheet,
+  Hash,
+  Receipt,
+  CalendarClock,
+  PackageCheck,
+  ListFilter,
+  ScrollText,
+  RefreshCw,
+  CircleDashed,
+  Hourglass,
+  Save,
+  Settings2,
+  Calculator,
 } from "lucide";
 
 /** An icon as shape data: what affectUI's `icon` props and the studio's <Icon> take */
@@ -174,6 +194,8 @@ export const PlusIcon = lu(Plus);
 export const PointerIcon = lu(MousePointer2);
 export const RedoIcon = lu(Redo2);
 export const RocketIcon = lu(Rocket);
+export const MediaIcon = lu(TvMinimalPlay);
+export const ClapperboardIcon = lu(Clapperboard);
 export const SearchIcon = lu(Search);
 export const SendIcon = lu(Send);
 export const ShieldCheckIcon = lu(ShieldCheck);
@@ -187,3 +209,22 @@ export const UploadIcon = lu(Upload);
 export const UserCheckIcon = lu(UserCheck);
 export const WorkflowIcon = lu(Workflow);
 export const XIcon = lu(X);
+export const CircleXIcon = lu(CircleX);
+export const ShieldQuestionIcon = lu(ShieldQuestion);
+export const ShieldXIcon = lu(ShieldX);
+export const BadgeCheckIcon = lu(BadgeCheck);
+export const PrinterIcon = lu(Printer);
+export const FileSpreadsheetIcon = lu(FileSpreadsheet);
+export const HashIcon = lu(Hash);
+export const ReceiptIcon = lu(Receipt);
+export const CalendarClockIcon = lu(CalendarClock);
+export const PackageCheckIcon = lu(PackageCheck);
+export const ListFilterIcon = lu(ListFilter);
+export const ScrollTextIcon = lu(ScrollText);
+export const RefreshCwIcon = lu(RefreshCw);
+export const CircleDashedIcon = lu(CircleDashed);
+export const HourglassIcon = lu(Hourglass);
+export const SaveIcon = lu(Save);
+export const FlaskConicalIcon = lu(FlaskConical);
+export const Settings2Icon = lu(Settings2);
+export const CalculatorIcon = lu(Calculator);

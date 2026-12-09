@@ -1,0 +1,83 @@
+/* ---------- Loading (src/components/studio/Loading.tsx): skeletons in the shape of the content ---------- */
+:root { --ld-a: color-mix(in srgb, var(--page-ink) 6%, transparent); --ld-b: color-mix(in srgb, var(--page-ink) 12%, transparent); }
+.ld { position: relative; display: grid; gap: 14px; color: var(--page-muted); font-size: 14px; }
+.ld--inline { padding: 24px 0; place-items: center; }
+.ld--inline .ld__shape { display: none; }
+.ld--report { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 36px 56px; box-sizing: border-box; align-self: start; }
+/* The status sits over the skeleton, centred, so the shape keeps the content's exact size */
+.ld__status {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 10px;
+  padding: 8px 14px; border-radius: 999px; background: var(--page-surface); color: var(--page-ink); font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 0 0 1px var(--page-line);
+}
+.ld--report .ld__status { top: 200px; }
+.ld--inline .ld__status { position: static; transform: none; box-shadow: none; background: none; color: var(--page-muted); }
+.ld__sk {
+  display: block; border-radius: 6px; flex: none; max-width: 100%;
+  background: linear-gradient(90deg, var(--ld-a) 0%, var(--ld-b) 50%, var(--ld-a) 100%);
+  background-size: 200% 100%; animation: ld-shimmer 1.4s ease-in-out infinite;
+}
+.ld__col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ld__row { display: flex; align-items: center; gap: 10px; }
+.ld__between { justify-content: space-between; }
+.ld__box { border: 1px solid var(--page-line); border-radius: 12px; background: var(--page-surface); padding: 16px 20px; }
+.ld__tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.ld__tile { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid var(--page-line); border-radius: 12px; background: var(--page-surface); }
+/* report: the same box as .mrep (1180px, 32px 36px padding, 64px between sections), measured heights */
+.ld__report { display: grid; gap: 64px; }
+.ld__hero { display: grid; grid-template-columns: 1fr auto; column-gap: 20px; height: 189px; box-sizing: border-box; padding: 24px 24px 20px; border: 1px solid var(--page-line); border-radius: 16px; background: var(--page-surface); }
+.ld__hero > .ld__row { align-self: start; }
+.ld__facts { grid-column: 1 / -1; align-self: end; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding-top: 22px; border-top: 1px solid var(--page-line); }
+.ld__section { display: grid; gap: 12px; }
+.ld__shead { display: grid; grid-template-columns: 36px 1fr; gap: 20px; align-items: start; height: 47px; }
+.ld__summary { display: grid; grid-template-columns: 5fr 7fr; gap: 14px; height: 225px; }
+.ld__summary .ld__box { box-sizing: border-box; }
+.ld__tiles--6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.ld__tiles--6 .ld__tile { height: 132px; box-sizing: border-box; }
+.ld__assume { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; height: 134px; box-sizing: border-box; padding: 22px 20px; border: 1px dashed var(--page-line); border-radius: 12px; }
+/* table */
+.ld__table { display: grid; }
+.ld__tr { display: grid; gap: 16px; align-items: center; padding: 13px 4px; border-bottom: 1px solid var(--page-line); }
+.ld__tr--head { padding-block: 10px; }
+.ld__tr:last-child { border-bottom: 0; }
+/* studio: the Design screen's measured frame (12px margins, 310px side card, canvas from 332px) */
+.ld--studio { padding: 0; height: 100%; box-sizing: border-box; }
+.ld--studio .ld__status { top: 40%; }
+.ld__studio { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 10px; height: 100%; }
+.ld__side { display: grid; grid-template-columns: 48px 1fr; border: 1px solid var(--page-line); border-radius: 12px; background: var(--page-surface); overflow: hidden; }
+.ld__rail { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 14px 0; border-right: 1px solid var(--page-line); }
+.ld__panel { display: flex; flex-direction: column; padding: 10px 10px; }
+.ld__canvas { position: relative; border: 1px solid var(--page-line); border-radius: 12px; overflow: hidden;
+  background: var(--page-surface) radial-gradient(var(--canvas-dot, #ddd) 1px, transparent 1px) 0 0 / 16px 16px; }
+.ld__chips { position: absolute; left: 16px; top: 14px; display: flex; gap: 8px; }
+.ld__stage { position: absolute; top: 62px; width: 320px; }
+.ld__node { position: absolute; left: 0; right: 0; height: 140px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 22px 16px 16px; border: 1px solid var(--page-line); border-radius: 12px; background: var(--page-surface); }
+/* timeline: the schedule card body (627px in all) */
+.ld--timeline { padding: 0; }
+.ld__timeline { display: grid; gap: 16px; }
+.ld__tl-kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; height: 92px; box-sizing: border-box; padding: 16px; border: 1px solid var(--page-line); border-radius: 12px; }
+.ld__tl-bar { display: grid; gap: 14px; align-content: center; height: 72px; }
+.ld__tl-chart { display: grid; grid-template-rows: 22px repeat(7, 1fr) 22px; gap: 4px; height: 383px; }
+.ld__tl-row { display: grid; grid-template-columns: 72px 1fr; gap: 12px; align-items: center; min-height: 0; }
+.ld__tl-axis { display: flex; justify-content: space-between; }
+.ld__tl-lane { display: flex; gap: 2px; height: 100%; max-height: 40px; overflow: hidden; }
+/* bars */
+.ld__bars { display: grid; gap: 14px; padding: 12px 0; }
+.ld__bar-row { display: grid; grid-template-columns: 180px 1fr 48px; gap: 12px; align-items: center; }
+.ld__bar-row > :first-child { justify-self: end; }
+/* dashboard */
+.ld__dash { display: grid; gap: 16px; }
+.ld__chart { height: 200px; display: flex; }
+.ld__chart svg { width: 100%; height: 100%; }
+.ld__chart path { fill: none; stroke: var(--ld-b); stroke-width: 3; vector-effect: non-scaling-stroke; }
+/* cards: the Decision console (tabs 36px + 16px, panel 4px padding, cards 435px) */
+.ld__tabs { display: flex; gap: 26px; align-items: center; height: 36px; margin-bottom: 16px; border-bottom: 1px solid var(--page-line); }
+.ld__tabs + .ld__cons-panel { padding-top: 4px; }
+.ld__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.ld__card { display: flex; flex-direction: column; gap: 14px; height: 435px; box-sizing: border-box; padding: 22px 20px; border: 1px solid var(--page-line); border-radius: 14px; background: var(--page-surface); }
+.ld__grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; }
+@keyframes ld-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .ld__sk { animation: none; } }
+@media (max-width: 900px) { .ld__tiles, .ld__facts, .ld__tiles--6 { grid-template-columns: repeat(2, 1fr); } .ld__summary { grid-template-columns: 1fr; height: auto; } .ld__studio { grid-template-columns: 1fr; } .ld__side { display: none; } }
+@media print { .ld { display: none; } }
+.ld--studio .ld__shape { height: 100%; min-height: 0; }

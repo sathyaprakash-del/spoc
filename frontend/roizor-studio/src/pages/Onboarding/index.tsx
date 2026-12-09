@@ -1,16 +1,16 @@
 /*
- * New use case: the start screen, laid out like affectUI's Onboarding screen – a checklist of the steps on the left,
- * the current step on the right with Back and Continue.
+ * New use case: the start screen.
  *
- * 1 Pick a kind – what the use case is allowed to do (or describe it, and it's drafted for you)
+ * 1 Start – the Media FAST launch, already set up, as the featured card (it opens the use case in the Studio and
+ *   shows what the latest run found); below it, start a new Archive to FAST use case, or describe one in a sentence
  * 2 Define it – the business area that owns the outcome, then the fields the kind needs, each marked needed,
  *   proposed or default
- * 3 Subject areas and 4 Compose the flow happen in the Studio's left panel and canvas.
+ * Subject areas and the flow are set in the Studio's left panel and canvas.
  * The Assistant sits on the right, as in the Studio: it reads the setup (src/lib/setupAssistant.ts) and proposes the
  * kind, the area, field values or a draft from a description, which you apply.
  * Nothing runs from here: it only writes the spec, kept as a draft in this browser (src/lib/spec.ts).
  */
-import { useEffect, useState, type KeyboardEvent } from "react";
+import { useState } from "react";
 import { mediaStarter } from "@/components/studio/MediaStudio";
 
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +28,7 @@ import { IconRail } from "@/components/studio/IconRail";
 import { Logo } from "@/components/studio/Logo";
 import { useCase as sampleUseCase } from "@/data/studio-mock";
 import { areaOf, businessAreas, industry, kindOf, kinds, type IntakeValue, type Kind } from "@/data/taxonomy";
-import { ArrowRightIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, SparklesIcon } from "@/lib/icons";
+import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon, MediaIcon, SparklesIcon } from "@/lib/icons";
 import { countStates, draftFromText, fieldsFor, groupFields, resolvedValues, starterGraph, statusOf, suggestedSubjects, titleFrom, valueOf } from "@/lib/intake";
 import { navigate } from "@/lib/router";
 import { useRailOpen } from "@/lib/rail";
@@ -71,101 +71,74 @@ function fillFrom(text: string, kind: Kind, hadArea: boolean) {
 
 /* ---------- The checklist on the left ---------- */
 
-function Checklist({ intake, onStep }: { intake: Intake; onStep: (s: 1 | 2) => void }) {
-  const kind = intake.kind ? kindOf(intake.kind) : null;
-  const area = areaOf(intake.area);
-  const done = intake.step - 1;
-  const steps = [
-    { n: 1, title: "Pick a kind", sub: kind ? kind.title : "Under a minute" },
-    { n: 2, title: "Define it", sub: intake.step === 2 ? (area ? `${area.name} · in progress` : "In progress") : "About 2 min" },
-    { n: 3, title: "Subject area", sub: "In the Studio's left panel" },
-    { n: 4, title: "Compose the flow", sub: "On the canvas, or from a template" },
-  ];
-  return (
-    <aside className="onb__checklist" aria-label="Steps">
-      <p className="muted small">New use case</p>
-      <h1 className="onb__hello">Set up a use case</h1>
-      <p className="muted small">Four quick steps – about three minutes.</p>
-      <div className="onb__progress" role="progressbar" aria-valuemin={0} aria-valuemax={4} aria-valuenow={done} aria-label="Progress">
-        <span style={{ width: `${(done / 4) * 100}%` }} />
-      </div>
-      <p className="small onb__count">
-        <strong>{done}</strong> <span className="muted">of 4 done</span>
-      </p>
-      <ol className="onb__steps">
-        {steps.map((s) => {
-          const state = s.n < intake.step ? "done" : s.n === intake.step ? "current" : "todo";
-          const canGo = s.n < intake.step;
-          return (
-            <li key={s.n}>
-              <button type="button" className="onb__step" data-state={state} aria-current={state === "current" ? "step" : undefined} disabled={!canGo && state !== "current"} onClick={() => canGo && onStep(s.n as 1 | 2)}>
-                <span className="onb__mark" aria-hidden>
-                  {state === "done" && <Icon icon={CheckIcon} size={12} />}
-                </span>
-                <span className="onb__step-text">
-                  <span className="onb__step-title">{s.title}</span>
-                  <span className="muted small">{state === "current" && s.n === 1 ? "In progress" : s.sub}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </aside>
-  );
-}
-
 /* ---------- Step 1: pick a kind ---------- */
 
-/** One kind, as a choice card: its tile and a radio mark, its name and one line, then what it changes and who
- *  switches it on. Arrow keys move between the cards (a radio group); the chosen one is outlined in purple */
-function KindRow({ kind, selected, onPick, tabbable }: { kind: Kind; selected: boolean; onPick: () => void; tabbable: boolean }) {
+/** The featured card: the Media FAST launch, already set up. The whole card opens it in the Studio; the purple
+ *  "Open in Studio" pill on its right only shows that it's clickable */
+function ReadyCard() {
+  const open = () => {
+    startUseCase(mediaStarter());
+    navigate("/");
+  };
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      tabIndex={tabbable ? 0 : -1}
-      className="onb-row onb-kind"
-      data-selected={selected || undefined}
-      data-kind-id={kind.id}
-      onClick={onPick}
-    >
-      <span className="onb-kind__top">
-        <span className="onb-tile" data-kind={kind.id}>
-          <Icon icon={kind.icon} size={18} />
+    <button type="button" className="onb-hero" onClick={open} aria-label="Open the Media FAST launch in the Studio">
+      <span className="onb-hero__main">
+        <span className="onb-hero__top">
+          <span className="onb-tile onb-tile--lg" data-kind="media">
+            <Icon icon={MediaIcon} size={22} />
+          </span>
+          <Badge tone="success" dot>Ready to run</Badge>
         </span>
-        <span className="onb-radio" aria-hidden>
-          {selected && <Icon icon={CheckIcon} size={12} />}
+        <span className="onb-hero__title">Media FAST launch</span>
+        <span className="onb-hero__line">
+          Turn the archive into themed FAST channels. It finds trending themes, checks every title's rights, schedules
+          and costs each channel, then asks the programming head to approve.
         </span>
       </span>
-      <span className="onb-row__text">
-        <span className="onb-row__title">{kind.title}</span>
-        <span className="onb-kind__line">{kind.oneLiner}</span>
-      </span>
-      <span className="onb-kind__facts">
-        <span className="onb-kind__fact">
-          <span className="onb-kind__label">What it changes</span>
-          {kind.sideEffect}
-        </span>
-        <span className="onb-kind__fact">
-          <span className="onb-kind__label">Switched on by</span>
-          {kind.switchOn}
-        </span>
+      <span className="onb-hero__cta">
+        Open in Studio
+        <Icon icon={ArrowRightIcon} size={16} />
       </span>
     </button>
   );
 }
 
-/** This build offers one use case: the Archive to FAST channel decision, on the Decision Intelligence kind */
+/** A secondary start card: start a new use case of this kind. The whole card goes on to Define it */
+function NewCard({ kind, onOpen }: { kind: Kind; onOpen: () => void }) {
+  return (
+    <button type="button" className="onb-card" onClick={onOpen} aria-label={`Start a new ${kind.title} use case`}>
+      <span className="onb-card__top">
+        <span className="onb-tile" data-kind={kind.id}>
+          <Icon icon={kind.icon} size={18} />
+        </span>
+        <Badge>New</Badge>
+      </span>
+      <span className="onb-card__title">{kind.title}</span>
+      <span className="onb-card__line">{kind.oneLiner}</span>
+      <span className="onb-card__facts">
+        <span>
+          <span className="onb-card__label">What it changes</span>
+          {kind.sideEffect}
+        </span>
+        <span>
+          <span className="onb-card__label">Switched on by</span>
+          {kind.switchOn}
+        </span>
+      </span>
+      <span className="onb-card__cta">
+        Start from scratch
+        <Icon icon={ArrowRightIcon} size={15} />
+      </span>
+    </button>
+  );
+}
+
+/** This build offers one new use case: the Archive to FAST channel decision, on the Decision Intelligence kind */
 const shownKinds: Kind[] = kinds
   .filter((k) => k.id === "decision")
   .map((k) => ({ ...k, title: "Archive to FAST channel", oneLiner: "Launch themed FAST channels from the archive; the programming head approves", sideEffect: "A local launch package, after approval" }));
 
-function StepKind({ intake, onDraft }: { intake: Intake; onDraft: (text: string) => void }) {
-  useEffect(() => {
-    if (!intake.kind) setIntake((x) => (x ? { ...x, kind: "decision" } : x));
-  }, [intake.kind]);
+function StepKind({ intake, onDraft, onNew }: { intake: Intake; onDraft: (text: string) => void; onNew: (kind: Kind["id"]) => void }) {
   const [text, setText] = useState(intake.described ?? "");
   const [busy, setBusy] = useState(false);
   const draft = () => {
@@ -176,53 +149,40 @@ function StepKind({ intake, onDraft }: { intake: Intake; onDraft: (text: string)
       onDraft(text);
     }, 700);
   };
-  /** A radio group: the arrow keys pick the next or previous kind and move the focus with it */
-  const moveKind = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const group = e.currentTarget;
-    const at = Math.max(0, shownKinds.findIndex((k) => k.id === intake.kind));
-    const next = shownKinds[(at + step + shownKinds.length) % shownKinds.length];
-    setIntake((x) => (x ? { ...x, kind: next.id } : x));
-    requestAnimationFrame(() => group.querySelector<HTMLElement>(`[data-kind-id="${next.id}"]`)?.focus());
-  };
   return (
-    <>
-      <div className="onb-kinds" role="radiogroup" aria-label="Kind of use case" onKeyDown={moveKind}>
-        {shownKinds.map((k, i) => (
-          <KindRow
-            key={k.id}
-            kind={k}
-            selected={intake.kind === k.id}
-            tabbable={intake.kind ? intake.kind === k.id : i === 0}
-            onPick={() => setIntake((x) => (x ? { ...x, kind: k.id } : x))}
-          />
+    <div className="onb-start">
+      <ReadyCard />
+      <p className="onb-divider"><span>Or start something new</span></p>
+      <div className="onb-start__new">
+        {shownKinds.map((k) => (
+          <NewCard key={k.id} kind={k} onOpen={() => onNew(k.id)} />
         ))}
-      </div>
-      <div className="onb-describe">
-        <div className="onb-describe__head">
-          <Icon icon={SparklesIcon} />
-          <span className="onb-row__title">Or describe it</span>
-          <span className="muted small">– the Assistant drafts the use case for you</span>
+        <div className="onb-describe">
+          <div className="onb-describe__head">
+            <span className="onb-tile" data-kind="assist">
+              <Icon icon={SparklesIcon} size={18} />
+            </span>
+            <span className="onb-card__title">Describe it</span>
+            <span className="onb-card__line">Write it in a sentence; the Assistant picks the kind and fills in what it can.</span>
+          </div>
+          <TextArea
+            aria-label="Describe the use case"
+            placeholder="e.g. Every Monday, explain gross margin to the Finance team"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onSubmitShortcut={draft}
+            minRows={3}
+            maxRows={6}
+          />
+          <div className="onb-describe__foot">
+            <span className="muted small">⌘ Enter drafts it</span>
+            <Button variant="secondary" size="sm" icon={<Icon icon={SparklesIcon} />} loading={busy} disabled={!text.trim()} onClick={draft}>
+              {busy ? "Drafting" : "Draft it"}
+            </Button>
+          </div>
         </div>
-        <TextArea
-          aria-label="Describe the use case"
-          placeholder="e.g. Every Monday, explain gross margin to the Finance team"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onSubmitShortcut={draft}
-          minRows={2}
-          maxRows={5}
-        />
-        <div className="onb-describe__foot">
-          <span className="muted small">It picks the kind and fills in what it can; you check the rest. ⌘ Enter drafts it.</span>
-          <Button variant="secondary" size="sm" icon={<Icon icon={SparklesIcon} />} loading={busy} disabled={!text.trim()} onClick={draft}>
-            {busy ? "Drafting" : "Draft it"}
-          </Button>
-        </div>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -448,15 +408,14 @@ export default function OnboardingPage() {
         </aside>
         <main className="surface onb__main">
           <div className="onb__grid">
-            <Checklist intake={intake} onStep={go} />
             <section className="onb__content" aria-labelledby="onb-title">
-              <p className="muted small">{`Step ${intake.step} of 4`}</p>
+              <p className="onb__eyebrow">{intake.step === 1 ? "New use case" : "Step 2 of 4 · Define it"}</p>
               <h2 id="onb-title" className="onb__title">
-                {intake.step === 1 ? (first ? `What kind of use case is this, ${first}?` : "What kind of use case is this?") : `Define your ${kind?.title ?? "use case"}`}
+                {intake.step === 1 ? (first ? `Where would you like to start, ${first}?` : "Where would you like to start?") : `Define your ${kind?.title ?? "use case"}`}
               </h2>
               <p className="muted onb__lead">
                 {intake.step === 1
-                  ? "The kind decides the workflow, the checks, and who may switch it on."
+                  ? "Open the Media FAST launch that's ready to run, or start a new use case from scratch."
                   : "The business area that owns the outcome, then what this kind needs. Nothing runs from here – this only writes the spec."}
               </p>
 
@@ -464,18 +423,14 @@ export default function OnboardingPage() {
                 <StepKind
                   intake={intake}
                   onDraft={startDraft}
+                  onNew={(id) => setIntake((i) => (i ? { ...i, kind: id, step: 2 } : i))}
                 />
               ) : (
                 kind && <StepDefine intake={intake} kind={kind} showErrors={tried} />
               )}
 
-              <footer className="onb__foot">
-                <Button variant="secondary" size="sm" onClick={() => { startUseCase(mediaStarter()); navigate("/"); }}>Open Media FAST launch</Button>
-                {intake.step === 1 ? (
-                  <Button variant="ghost" size="sm" onClick={openSample}>
-                    Skip – open the sample use case
-                  </Button>
-                ) : (
+              {intake.step === 2 && (
+                <footer className="onb__foot">
                   <span className="small onb__tally" aria-live="polite">
                     {counts && (
                       <>
@@ -485,24 +440,16 @@ export default function OnboardingPage() {
                       </>
                     )}
                   </span>
-                )}
-                <span className="onb__nav">
-                  {intake.step === 2 && (
+                  <span className="onb__nav">
                     <Button variant="secondary" size="sm" icon={<Icon icon={ChevronLeftIcon} />} onClick={() => go(1)}>
                       Back
                     </Button>
-                  )}
-                  {intake.step === 1 ? (
-                    <Button variant="primary" size="sm" iconRight={<Icon icon={ChevronRightIcon} />} disabled={!kind} onClick={() => go(2)}>
-                      Continue
-                    </Button>
-                  ) : (
                     <Button variant="primary" size="sm" iconRight={<Icon icon={ChevronRightIcon} />} onClick={finish}>
                       Continue to the Studio
                     </Button>
-                  )}
-                </span>
-              </footer>
+                  </span>
+                </footer>
+              )}
               {intake.step === 2 && neededCount > 0 && (
                 <p className="muted small onb__later">Needed fields can wait: the use case won't validate until they're filled, and you can fill them in the Studio.</p>
               )}
