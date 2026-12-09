@@ -10,7 +10,7 @@
  * kind, the area, field values or a draft from a description, which you apply.
  * Nothing runs from here: it only writes the spec, kept as a draft in this browser (src/lib/spec.ts).
  */
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { mediaStarter } from "@/components/studio/MediaStudio";
 
 import { Badge } from "@/components/ui/badge";
@@ -157,7 +157,15 @@ function KindRow({ kind, selected, onPick, tabbable }: { kind: Kind; selected: b
   );
 }
 
+/** This build offers one use case: the Archive to FAST channel decision, on the Decision Intelligence kind */
+const shownKinds: Kind[] = kinds
+  .filter((k) => k.id === "decision")
+  .map((k) => ({ ...k, title: "Archive to FAST channel", oneLiner: "Launch themed FAST channels from the archive; the programming head approves", sideEffect: "A local launch package, after approval" }));
+
 function StepKind({ intake, onDraft }: { intake: Intake; onDraft: (text: string) => void }) {
+  useEffect(() => {
+    if (!intake.kind) setIntake((x) => (x ? { ...x, kind: "decision" } : x));
+  }, [intake.kind]);
   const [text, setText] = useState(intake.described ?? "");
   const [busy, setBusy] = useState(false);
   const draft = () => {
@@ -174,15 +182,15 @@ function StepKind({ intake, onDraft }: { intake: Intake; onDraft: (text: string)
     if (!step) return;
     e.preventDefault();
     const group = e.currentTarget;
-    const at = Math.max(0, kinds.findIndex((k) => k.id === intake.kind));
-    const next = kinds[(at + step + kinds.length) % kinds.length];
+    const at = Math.max(0, shownKinds.findIndex((k) => k.id === intake.kind));
+    const next = shownKinds[(at + step + shownKinds.length) % shownKinds.length];
     setIntake((x) => (x ? { ...x, kind: next.id } : x));
     requestAnimationFrame(() => group.querySelector<HTMLElement>(`[data-kind-id="${next.id}"]`)?.focus());
   };
   return (
     <>
       <div className="onb-kinds" role="radiogroup" aria-label="Kind of use case" onKeyDown={moveKind}>
-        {kinds.map((k, i) => (
+        {shownKinds.map((k, i) => (
           <KindRow
             key={k.id}
             kind={k}

@@ -26,6 +26,9 @@
 .cons__row--sched { grid-template-columns: 70px 120px 110px minmax(0, 2fr) 80px; }
 .cons__row--pipe { grid-template-columns: minmax(200px, 2fr) 170px 150px minmax(0, 4fr); }
 .cons__row--check { grid-template-columns: 80px minmax(0, 3fr) minmax(0, 2fr); }
+.cons__row--appr { grid-template-columns: minmax(0, 2fr) 170px 70px 90px minmax(0, 2fr) minmax(0, 2fr); }
+.cons__row--hist { grid-template-columns: 150px minmax(0, 1.4fr) 70px 70px 150px minmax(0, 3fr); }
+.cons__preview { margin: 0; padding: 6px 10px; border-left: 3px solid var(--gold); background: var(--page-bg); }
 .cons__row--tags { grid-template-columns: minmax(0, 2fr) 90px 130px 130px; }
 .cons__detail { display: grid; gap: 6px; padding: 8px 14px 12px; background: var(--page-bg); border-top: 1px solid var(--page-line); }
 .cons__quote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--brand); background: var(--page-surface); }
@@ -35,5 +38,5 @@
 .cons__list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 4px; }
 .cons__err { color: var(--aui-red, #e5484d); }
 @media (max-width: 900px) {
-  .cons__row, .cons__row--sched, .cons__row--pipe, .cons__row--check, .cons__row--tags { grid-template-columns: minmax(0, 1fr); }
+  .cons__row, .cons__row--sched, .cons__row--pipe, .cons__row--check, .cons__row--tags, .cons__row--appr, .cons__row--hist { grid-template-columns: minmax(0, 1fr); }
 }

@@ -32,6 +32,7 @@ import {
   type Opportunity,
   type RightsItem,
   type RightsLabel,
+  type RunSaved,
   type RunView,
   type ScheduleView,
   type Scorecard,
@@ -40,7 +41,7 @@ import { AlertIcon, CheckIcon, PlayIcon, RocketIcon, ShieldCheckIcon } from "@/l
 import { navigate } from "@/lib/router";
 import { useRailOpen } from "@/lib/rail";
 
-type Tab = "opportunities" | "rights" | "schedule" | "pipeline" | "scorecard" | "approve";
+type Tab = "opportunities" | "rights" | "schedule" | "pipeline" | "scorecard" | "approve" | "history";
 
 const TABS: { value: Tab; label: string }[] = [
   { value: "opportunities", label: "Opportunities" },
@@ -49,6 +50,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "pipeline", label: "Pipeline" },
   { value: "scorecard", label: "Scorecard" },
   { value: "approve", label: "Approve" },
+  { value: "history", label: "History" },
 ];
 
 const money = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
@@ -249,7 +251,8 @@ function Schedule({ dataset, channels, channel, onChannel }: { dataset: string; 
       ) : (
         <>
           <SegmentedControl size="sm" aria-label="Day" value={day} onChange={setDay} options={days.map((d, i) => ({ value: d, label: `Day ${i + 1}`, ariaLabel: d }))} />
-          <p className="muted small">{`${day}: ${data.slots.filter((s) => dayOf(s.start) === day).length} slots, continuous, local time`}</p>
+          <p className="muted small">{`${day}: ${data.slots.filter((s) => dayOf(s.start) === day).length} slots, continuous, local time. Ad time that day: ${Math.round(data.slots.filter((s) => dayOf(s.start) === day).reduce((t, s) => t + s.adMinutes, 0))} min of ${data.slots.filter((s) => dayOf(s.start) === day).length} slots (ad_minutes_per_hour × started hours of each title).`}</p>
+          <p className="muted small">Illustrative allocation: each slot's ad minutes are spread through the slot. The official schedule has title and time rows only, no ad rows.</p>
           <div className="cons__table" role="table" aria-label="Schedule">
             <div className="cons__row cons__row--sched cons__row--head" role="row">
               <span>Start</span><span>End</span><span>Title</span><span>What</span><span>Minutes</span>
@@ -271,6 +274,35 @@ function Schedule({ dataset, channels, channel, onChannel }: { dataset: string; 
 }
 
 /* ---------------------------------------------------------------- Pipeline */
+
+/** Every run the API saved, newest first: it is still here after a refresh or a restart */
+function History({ current }: { current: string }) {
+  const h = useLoad<RunSaved[]>(() => api.history(), [current]);
+  if (h.error) return <Problem error={h.error} />;
+  if (h.loading) return <Spinner label="Loading" />;
+  const rows = h.data ?? [];
+  if (!rows.length) return <p className="muted small">No saved runs yet.</p>;
+  return (
+    <div className="cons__stack">
+      <p className="muted small">{`${rows.length} saved run${rows.length === 1 ? "" : "s"}, newest first. Kept on the server in runs/console, so a refresh does not lose them.`}</p>
+      <div className="cons__table" role="table" aria-label="Run history">
+        <div className="cons__row cons__row--hist cons__row--head" role="row">
+          <span>Saved</span><span>Data</span><span>Status</span><span>Time</span><span>Model calls</span><span>Results</span>
+        </div>
+        {rows.map((r) => (
+          <div key={r.runId + r.savedAt} className="cons__row cons__row--hist" role="row">
+            <span className="small">{r.savedAt.replace("T", " ")}</span>
+            <span className="small">{r.label}</span>
+            <span><Badge tone={r.status === "ok" ? "success" : "neutral"}>{r.status}</Badge></span>
+            <span className="small">{`${r.seconds.toFixed(1)} s`}</span>
+            <span className="small">{r.useModel ? `${r.modelCalls} (${r.model})` : "rules only"}</span>
+            <span className="small muted">{Object.entries(r.counts).map(([k, v]) => `${v} ${k}`).join(" · ")}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Pipeline({ run }: { run: RunView }) {
   const total = run.steps.reduce((t, s) => t + s.seconds, 0) || 1;
@@ -350,6 +382,7 @@ function ApproveView({ dataset, run, opps }: { dataset: string; run: RunView; op
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const go = opps.filter((o) => o.decision === "go");
+  const held = opps.filter((o) => o.decision !== "go");
   const approval = run.steps.find((s) => s.kind === "approval");
   const approve = () => {
     setBusy(true);
@@ -366,27 +399,41 @@ function ApproveView({ dataset, run, opps }: { dataset: string; run: RunView; op
         <CardHeader
           title="Programming head's approval"
           description={approval?.approval?.question ?? "Approve the launch of the go channels."}
-          action={<Badge tone={result ? "success" : "warning"}>{result ? "Approved" : "Waiting"}</Badge>}
+          action={<Badge tone={result ? "success" : "warning"}>{result ? "Approved" : "Approval pending"}</Badge>}
         />
         <CardContent>
-          <p className="small">{`${go.length} channels are ready to launch:`}</p>
-          <ul className="cons__list small">
+          {!result && (
+            <p className="small cons__preview">Preview only: approval pending; no outbox write. Nothing is written until you approve.</p>
+          )}
+          <p className="small">{`${go.length} go channels are ready for your decision. Approval cannot override a no go, a missing clause or an invalid schedule: only channels that passed every check are listed.`}</p>
+          <div className="cons__table" role="table" aria-label="Channels to approve">
+            <div className="cons__row cons__row--appr cons__row--head" role="row">
+              <span>Channel</span><span>Launch week</span><span>Titles</span><span>Slot hours</span><span>Revenue / cost / profit</span><span>Checks</span>
+            </div>
             {go.map((o) => (
-              <li key={o.channelId}>
-                <strong>{o.channelId}</strong>{` ${o.theme} in ${o.territory}: revenue ${money(o.revenue)}, cost ${money(o.cost)}, ${o.titles} titles`}
-              </li>
+              <div key={o.channelId} className="cons__row cons__row--appr" role="row">
+                <span><strong>{o.channelId}</strong><span className="muted small">{` ${o.theme} · ${o.territory}`}</span></span>
+                <span className="small">{`${o.launch[0]} to ${o.launch[1]}`}</span>
+                <span>{o.titles}</span>
+                <span>{o.slotHours.toFixed(1)}</span>
+                <span className="small">{`${money(o.revenue)} / ${money(o.cost)} / ${money(o.profit)}`}</span>
+                <span><Badge tone="success">Rights, schedule and economics validated</Badge></span>
+              </div>
             ))}
-          </ul>
-          <p className="small muted">Approving writes each channel's plan and schedule and one launch request to the outbox folder. Nothing is sent anywhere else.</p>
+          </div>
+          {held.length > 0 && (
+            <p className="small muted">{`Not for approval (no go): ${held.map((o) => `${o.channelId} ${o.theme}`).join("; ")}.`}</p>
+          )}
+          <p className="small muted">Approving writes each channel's plan and schedule and one launch request to the local outbox folder, bound to this run. Nothing is sent to a streaming platform. If the data or code changes, approve again.</p>
           {err && <p className="small cons__err">{err}</p>}
           <Button icon={<Icon icon={result ? CheckIcon : RocketIcon} />} disabled={busy || !!result || go.length === 0} onClick={approve}>
-            {busy ? "Writing the files…" : result ? "Approved" : "Approve and write the launch request"}
+            {busy ? "Writing the files…" : result ? "Approved" : "Approve and write the local launch package"}
           </Button>
         </CardContent>
       </Card>
       {result && (
         <Card>
-          <CardHeader title="In the outbox" description={result.summary} />
+          <CardHeader title="Written to the local outbox" description={result.summary} />
           <CardContent>
             <ul className="cons__list small">
               {result.files.map((f) => (
@@ -454,6 +501,7 @@ export default function ConsolePage() {
           {tab === "schedule" && <Schedule dataset={dataset} channels={opps.data ?? []} channel={channel} onChannel={setChannel} />}
           {tab === "pipeline" && <Pipeline run={run} />}
           {tab === "scorecard" && <ScorecardView dataset={dataset} />}
+          {tab === "history" && <History current={run.runId} />}
           {tab === "approve" && <ApproveView dataset={dataset} run={run} opps={opps.data ?? []} />}
         </div>
       </>

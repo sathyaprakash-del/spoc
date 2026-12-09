@@ -14,11 +14,13 @@ The system itself never sees `_key/`.
 from __future__ import annotations
 
 import csv
+import json
 import os
 import re
 import tempfile
 import threading
 import time
+from datetime import datetime
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -44,6 +46,8 @@ app.add_middleware(
 )
 LOCK = threading.Lock()
 RESULTS_DIR = Path(tempfile.mkdtemp(prefix="spoc_results_"))
+# Every run is kept here (runs/ is gitignored), so a refresh or a restart does not lose it
+HISTORY_FILE = ROOT / "runs" / "console" / "history.jsonl"
 
 
 def datasets() -> dict[str, tuple[str, Path]]:
@@ -91,8 +95,32 @@ def titles_of(dataset_id: str) -> dict[str, dict[str, str]]:
     return cache["titles"]
 
 
+def read_history() -> list[dict[str, Any]]:
+    """Saved runs, newest first."""
+    if not HISTORY_FILE.is_file():
+        return []
+    rows = []
+    for line in HISTORY_FILE.read_text(encoding="utf-8").splitlines():
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            continue
+    return rows[::-1]
+
+
+def restore(dataset_id: str) -> Latest | None:
+    """After a restart: replay the dataset's last saved run. Only offline runs are replayed, because a
+    model run would spend money again and might not give the same answer."""
+    for row in read_history():
+        if row.get("dataset") == dataset_id:
+            if row.get("useModel"):
+                return None
+            return execute(dataset_id, False, save=False)
+    return None
+
+
 def latest(dataset_id: str) -> Latest:
-    got = STATE.get(dataset_id)
+    got = STATE.get(dataset_id) or restore(dataset_id)
     if got is None:
         raise HTTPException(409, "no run yet for this dataset: POST /api/run first")
     return got
@@ -188,13 +216,12 @@ def run_view(dataset_id: str, got: Latest) -> dict[str, Any]:
     }
 
 
-@app.post("/api/run")
-def run(body: RunBody) -> dict[str, Any]:
+def execute(dataset_id: str, use_model: bool, save: bool = True) -> Latest:
     """Run the whole use case on a dataset, unattended (a dry run: approval stays pending)."""
-    _label, path = dataset(body.dataset)
+    _label, path = dataset(dataset_id)
     if not path.is_dir():
         raise HTTPException(404, f"{path} does not exist")
-    out = RESULTS_DIR / f"{body.dataset}.json"
+    out = RESULTS_DIR / f"{dataset_id}.json"
     with LOCK:
         t0 = time.perf_counter()
         result = run_usecase(
@@ -203,21 +230,43 @@ def run(body: RunBody) -> dict[str, Any]:
             unattended=True,
             results_out=out,
             write_record=False,
-            model="from_env" if body.use_model else None,
+            model="from_env" if use_model else None,
             log=lambda _line: None,
         )
         seconds = round(time.perf_counter() - t0, 2)
         results: dict[str, list[dict[str, Any]]] = {}
         if result.results is not None:
             results = {k: [r.model_dump() for r in v] for k, v in result.results.records.items()}
-        STATE[body.dataset] = Latest(result, results, body.use_model, seconds, out)
-    return run_view(body.dataset, STATE[body.dataset])
+        got = Latest(result, results, use_model, seconds, out)
+        STATE[dataset_id] = got
+        if save:
+            entry = {
+                "savedAt": datetime.now().isoformat(timespec="seconds"),
+                "label": _label,
+                **run_view(dataset_id, got),
+            }
+            entry.pop("steps", None)
+            HISTORY_FILE.parent.mkdir(parents=True, exist_ok=True)
+            with HISTORY_FILE.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(entry) + "\n")
+    return got
+
+
+@app.post("/api/run")
+def run(body: RunBody) -> dict[str, Any]:
+    return run_view(body.dataset, execute(body.dataset, body.use_model))
+
+
+@app.get("/api/runs")
+def history() -> list[dict[str, Any]]:
+    """Every saved run, newest first: the history the console shows after a refresh."""
+    return read_history()
 
 
 @app.get("/api/run")
 def last_run(dataset: str = "d1") -> dict[str, Any] | None:
     dataset_id = dataset
-    got = STATE.get(dataset_id)
+    got = STATE.get(dataset_id) or restore(dataset_id)
     return run_view(dataset_id, got) if got else None
 
 
@@ -230,6 +279,8 @@ def opportunities(dataset: str = "d1") -> list[dict[str, Any]]:
     got = latest(dataset)
     themes = {(t.territory, t.topic): t for t in got.result.outputs["themes"].themes}  # type: ignore[attr-defined]
     plans = {p.channel_id: p for p in got.result.outputs["schedule"].plans}  # type: ignore[attr-defined]
+    kpis = got.result.outputs.get("kpis")
+    launch = [str(getattr(kpis, "launch_start", "")), str(getattr(kpis, "launch_end", ""))]
     out = []
     for c in got.results.get("channels", []):
         theme = themes.get((c["territory"], c["topic"]))
@@ -243,6 +294,8 @@ def opportunities(dataset: str = "d1") -> list[dict[str, Any]]:
                 "reason": c["reason"],
                 "revenue": c["revenue"],
                 "cost": c["cost"],
+                "profit": round(c["revenue"] - c["cost"], 2),
+                "launch": launch,
                 "uplift": c["uplift"],
                 "slotHours": c["slot_hours"],
                 "titles": len(c["title_ids"]),
@@ -313,8 +366,11 @@ def schedule(channel_id: str, dataset: str = "d1") -> dict[str, Any]:
         plan = next((p for p in got.result.outputs["schedule"].plans if p.channel_id == channel_id), None)  # type: ignore[attr-defined]
         return {"channelId": channel_id, "slots": [], "reason": plan.reason if plan else "unknown channel"}
     out = []
+    fmt = "%Y-%m-%dT%H:%M"
     for s in sorted(slots, key=lambda x: x["start_ts"]):
         t = titles.get(s["title_id"], {})
+        length = (datetime.strptime(s["end_ts"], fmt) - datetime.strptime(s["start_ts"], fmt)).total_seconds() / 60
+        content = min(length, float(t.get("duration_min") or 0))
         out.append(
             {
                 "start": s["start_ts"],
@@ -324,6 +380,7 @@ def schedule(channel_id: str, dataset: str = "d1") -> dict[str, Any]:
                 "series": t.get("series_id", ""),
                 "episode": t.get("episode_no", ""),
                 "minutes": t.get("duration_min", ""),
+                "adMinutes": round(max(0.0, length - content), 1),
             }
         )
     return {"channelId": channel_id, "slots": out, "reason": ""}

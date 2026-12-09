@@ -1,15 +1,125 @@
 {
   "genres": {
-    "sci-fi": ["starship", "android", "galaxy", "time machine", "alien signal", "orbital colony", "robot uprising", "wormhole"],
-    "drama": ["family estate", "inheritance", "courtroom", "village elder", "sacrifice", "reunion", "betrayal of a friend", "struggling teacher"],
-    "comedy": ["mistaken identity", "wedding mix-up", "prank", "hapless clerk", "slapstick chase", "neighbourly feud", "silly bet", "talking parrot"],
-    "thriller": ["conspiracy", "missing witness", "ransom note", "undercover inspector", "stolen ledger", "midnight pursuit", "blackmail", "hidden bunker"],
-    "romance": ["love letter", "first monsoon kiss", "arranged match", "long-lost sweetheart", "hill station", "wedding season", "secret courtship", "heartbreak"],
-    "action": ["bomb defusal", "rooftop fight", "armoured convoy", "gang war", "daring heist", "highway chase", "commando raid", "street brawl"],
-    "horror": ["haunted haveli", "cursed well", "possessed doll", "night spirit", "abandoned hospital", "witch ritual", "ghostly whisper", "graveyard shift"],
-    "family": ["school holidays", "grandmother's recipes", "pet puppy", "festival preparations", "sibling rivalry", "lost kite", "joint household", "birthday surprise"],
-    "devotional": ["temple pilgrimage", "divine blessing", "saint's miracle", "bhajan evening", "sacred river", "holy festival", "guru's teaching", "devotee's vow"],
-    "documentary": ["archival footage", "expert interviews", "field expedition", "oral history", "restoration project", "wildlife survey", "craft traditions", "census of rivers"]
+    "action": [
+      "bomb defusal",
+      "rooftop fight",
+      "armoured convoy",
+      "gang war",
+      "daring heist",
+      "highway chase",
+      "commando raid",
+      "street brawl"
+    ],
+    "comedy": [
+      "mistaken identity",
+      "wedding mix-up",
+      "prank",
+      "hapless clerk",
+      "slapstick chase",
+      "neighbourly feud",
+      "silly bet",
+      "talking parrot"
+    ],
+    "documentary": [
+      "archival footage",
+      "expert interviews",
+      "field expedition",
+      "oral history",
+      "restoration project",
+      "wildlife survey",
+      "craft traditions",
+      "census of rivers"
+    ],
+    "drama": [
+      "family estate",
+      "inheritance",
+      "courtroom",
+      "village elder",
+      "sacrifice",
+      "reunion",
+      "betrayal of a friend",
+      "struggling teacher"
+    ],
+    "family": [
+      "school holidays",
+      "grandmother's recipes",
+      "pet puppy",
+      "festival preparations",
+      "sibling rivalry",
+      "lost kite",
+      "joint household",
+      "birthday surprise"
+    ],
+    "horror": [
+      "haunted haveli",
+      "cursed well",
+      "possessed doll",
+      "night spirit",
+      "abandoned hospital",
+      "witch ritual",
+      "ghostly whisper",
+      "graveyard shift"
+    ],
+    "sci-fi": [
+      "starship",
+      "android",
+      "galaxy",
+      "time machine",
+      "alien signal",
+      "orbital colony",
+      "robot uprising",
+      "wormhole"
+    ],
+    "crime": [
+      "conspiracy",
+      "missing witness",
+      "ransom note",
+      "undercover inspector",
+      "stolen ledger",
+      "midnight pursuit",
+      "blackmail",
+      "hidden bunker"
+    ],
+    "music": [
+      "bhajan evening",
+      "concert hall",
+      "folk singer",
+      "orchestra rehearsal",
+      "record label",
+      "festival stage",
+      "ghazal night",
+      "street band"
+    ],
+    "animation": [
+      "talking animals",
+      "hand-drawn village",
+      "magic paintbrush",
+      "toy workshop",
+      "cartoon dragon",
+      "clay figures",
+      "paper kite kingdom",
+      "friendly robot pup"
+    ],
+    "war": [
+      "frontline trench",
+      "border outpost",
+      "bomber crew",
+      "resistance fighters",
+      "field hospital",
+      "armistice",
+      "regiment march",
+      "occupied city"
+    ],
+    "western": [
+      "dusty frontier",
+      "lone sheriff",
+      "gold prospectors",
+      "saloon standoff",
+      "cattle drive",
+      "outlaw gang",
+      "railroad survey",
+      "ghost town"
+    ]
   },
   "frames": [
     "A story of {k1}, where {k2} changes everything and {k3} decides the ending.",
@@ -19,5 +129,12 @@
     "Told through {k1}, the tale follows {k2} towards an unexpected {k3}.",
     "Everything begins with {k1}. Soon {k2} and {k3} leave no one safe."
   ],
-  "openers": ["Set in a small town,", "Set in a bustling city,", "Across three generations,", "Over one long summer,", "In the final days of the season,", "Through a single night,"]
+  "openers": [
+    "Set in a small town,",
+    "Set in a bustling city,",
+    "Across three generations,",
+    "Over one long summer,",
+    "In the final days of the season,",
+    "Through a single night,"
+  ]
 }

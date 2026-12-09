@@ -53,3 +53,21 @@ The statement's pass test, computed by `make eval`: at least 95% of rights pairs
 - `conflict` has two readings (see `data/SCHEMA.md`); both give `unclear`.
 - No model method has been measured yet (no working model access), so the rules versus model decision in `research/decision_note.md` is provisional.
 - A launch is a dry run: the system writes request files only.
+
+## Planned: live trend data from the web (not built yet)
+
+Today `trends_weekly.csv` and `events.csv` come from the generator. In a later phase, separate
+agents will collect them from websites and other public sources, and write them in the same
+canonical format, so nothing downstream changes:
+
+- Agents fetch search-interest series per topic and territory, and upcoming events (awards,
+  anniversaries, releases, sports), and write `trends_weekly.csv` and `events.csv` into a dataset
+  folder under `data/`, with `meta.json` carrying the as-of date.
+- The 52-week grid, integer interest 0-100 and the 15 territories stay as the statement defines
+  them, so the Media Studio validator accepts the folder without a change.
+- Scraped data is untrusted input. Agents run outside the blocks (blocks never call the web),
+  record the source URL and fetch time for each row in a side file, and respect each site's terms.
+- Archive tables (titles, contracts, rights queue, viewing) stay as they are.
+
+Until then the use case runs on generated data (`make data SEED=n OUT=data/out`), which passes the
+Media Studio validator.

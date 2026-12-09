@@ -21,6 +21,8 @@ export type StepView = {
   error: string | null;
 };
 
+export type RunSaved = Omit<RunView, "steps"> & { savedAt: string; label: string };
+
 export type RunView = {
   dataset: string;
   runId: string;
@@ -43,6 +45,8 @@ export type Opportunity = {
   reason: string;
   revenue: number;
   cost: number;
+  profit: number;
+  launch: string[];
   uplift: number;
   slotHours: number;
   titles: number;
@@ -73,7 +77,7 @@ export type RightsItem = {
 
 export type RightsPage = { total: number; counts: Record<string, number>; territories: string[]; items: RightsItem[] };
 
-export type Slot = { start: string; end: string; titleId: string; kind: string; series: string; episode: string; minutes: string };
+export type Slot = { start: string; end: string; titleId: string; kind: string; series: string; episode: string; minutes: string; adMinutes: number };
 export type ScheduleView = { channelId: string; slots: Slot[]; reason: string };
 
 export type Scorecard = {
@@ -112,6 +116,7 @@ const q = (params: Record<string, string | number | undefined>) => {
 
 export const api = {
   datasets: () => call<Dataset[]>("/datasets"),
+  history: () => call<RunSaved[]>("/runs"),
   lastRun: (dataset: string) => call<RunView | null>(`/run?${q({ dataset })}`),
   run: (dataset: string, useModel: boolean) => call<RunView>("/run", { method: "POST", body: JSON.stringify({ dataset, use_model: useModel }) }),
   opportunities: (dataset: string) => call<Opportunity[]>(`/opportunities?${q({ dataset })}`),

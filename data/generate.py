@@ -34,29 +34,31 @@ import contracts_gen as cg  # noqa: E402
 STATEMENT = 7
 TEMPLATES = Path(__file__).parent / "templates"
 
+# The statement's 15 territories and 6 regions (the media API's validator accepts exactly these)
 REGIONS: dict[str, list[str]] = {
-    "South Asia": ["IN", "BD", "LK", "NP"],
-    "Southeast Asia": ["SG", "MY"],
-    "Middle East": ["AE", "SA", "QA"],
-    "Europe": ["GB"],
+    "Europe": ["FR", "DE", "ES", "IT", "NL", "SE"],
+    "UK and Ireland": ["GB", "IE"],
     "North America": ["US", "CA"],
-    "Oceania": ["AU"],
-    "Africa": ["MU", "ZA"],
+    "Latin America": ["MX", "BR"],
+    "Asia Pacific": ["AU", "JP"],
+    "South Asia": ["IN"],
 }
 TERRITORIES = [c for codes in REGIONS.values() for c in codes]
 REGION_OF = {c: r for r, codes in REGIONS.items() for c in codes}
 MULTI_REGIONS = [r for r, codes in REGIONS.items() if len(codes) >= 2]
 GENRES = [
-    "sci-fi",
-    "drama",
-    "comedy",
-    "thriller",
-    "romance",
     "action",
-    "horror",
-    "family",
-    "devotional",
+    "animation",
+    "comedy",
+    "crime",
     "documentary",
+    "drama",
+    "family",
+    "horror",
+    "music",
+    "sci-fi",
+    "war",
+    "western",
 ]
 LANGUAGES = [
     "Hindi",
@@ -152,7 +154,7 @@ class Generator:
         kinds = [
             "decade",
             "decade",
-            "double",
+            "decade",
             "actor",
             "decade",
             "actor",
@@ -176,15 +178,12 @@ class Generator:
         rng.shuffle(decades)
         for i in range(9):
             kind = kinds[i]
-            g = [genres[i]] + ([genres[9]] if kind == "double" else [])
+            g = [genres[i]]
             decade = decades[i]
             actor = rng.choice(self.actors)
             if kind == "actor":
                 yf, yt = decade, decade + 19 if decade < 2000 else 2024
                 topic = f"{actor} {g[0]} hits"
-            elif kind == "double":
-                yf, yt = decade, decade + 9
-                topic = f"{str(decade)[2:]}s {g[0]} and {g[1]}"
             else:
                 yf, yt = decade, decade + 9
                 topic = f"{str(decade)[2:]}s {g[0]}"
@@ -253,7 +252,9 @@ class Generator:
                         "kind": "episode",
                         "year": min(2024, y0 + (ep - 1) // 12),
                         "true_genre": true_genre,
-                        "duration_min": max(20, dur + rng.choice([-2, 0, 0, 1, 3])),
+                        "duration_min": min(
+                            60, max(22, dur + rng.choice([-2, 0, 0, 1, 3]))
+                        ),
                         "cast": cast,
                         "language": lang,
                         "storage_tier": tier,
@@ -269,7 +270,7 @@ class Generator:
                     "kind": "film",
                     "year": rng.randint(1978, 2024),
                     "true_genre": rng.choice(GENRES),
-                    "duration_min": rng.randint(88, 172),
+                    "duration_min": rng.randint(82, 148),
                     "cast": rng.sample(self.actors, 3),
                     "language": rng.choice(LANGUAGES),
                     "storage_tier": rng.choice(["cold", "cold", "warm"]),
@@ -695,7 +696,9 @@ class Generator:
         codes = self.codes_of(spec)
         base = self.new_base(titles)
         plan = Plan([base])
-        covered = titles if rng.random() < 0.6 else titles[: max(2, len(titles) // 2)]
+        covered = (
+            titles  # an amendment repeats its original's title list (statement rule)
+        )
         involved: set[str] = set(codes)
         s_cov, e_cov = self.cover_window()
         if variant == "ended_to_cover":
@@ -1167,7 +1170,7 @@ class Generator:
 
     def week_starts(self) -> list[date]:
         as_of_week = self.as_of - timedelta(days=self.as_of.weekday())
-        return [as_of_week + timedelta(days=7 * k) for k in range(-49, 3)]
+        return [as_of_week + timedelta(days=7 * k) for k in range(-51, 1)]
 
     def make_topics(self) -> list[dict[str, Any]]:
         rng = self.rng
@@ -1302,7 +1305,7 @@ class Generator:
                     "description": desc[kind].format(
                         actor=rng.choice(self.actors), topic=topic
                     ),
-                    "related_topic": topic if rng.random() < 0.7 else "",
+                    "related_topic": topic,
                 }
             )
         rows.sort(key=lambda r: r["event_id"])
@@ -1320,7 +1323,7 @@ class Generator:
                     fill = min(0.97, max(0.2, fill + rng.uniform(-0.03, 0.03)))
                     cpm = max(60.0, cpm * rng.uniform(0.95, 1.05))
                     rows.append({"genre": g, "territory": terr, "week": w.isoformat(),
-                                 "fill_rate": round(fill, 3), "cpm": round(cpm, 2)})  # fmt: skip
+                                 "fill_rate": round(fill, 2), "cpm": round(cpm, 2)})  # fmt: skip
         return rows
 
     # ---------------------------------------------------------------- economics (reference)
@@ -1380,13 +1383,22 @@ class Generator:
         }
 
 
+def _cell(column: str, value: Any) -> Any:
+    """Ad fields are written with exactly two decimals, as the statement requires."""
+    if value is None:
+        return ""
+    if column in ("fill_rate", "cpm"):
+        return f"{float(value):.2f}"
+    return value
+
+
 def write_csv(path: Path, rows: list[dict[str, Any]], columns: list[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=columns, lineterminator="\n")
         w.writeheader()
         for r in rows:
-            w.writerow({c: ("" if r.get(c) is None else r.get(c)) for c in columns})
+            w.writerow({c: _cell(c, r.get(c)) for c in columns})
 
 
 def generate(seed: int, out: Path) -> None:
@@ -1459,7 +1471,7 @@ def generate(seed: int, out: Path) -> None:
         for f in d.glob("*"):
             f.unlink()
     title_cols = ["title_id", "series_id", "episode_no", "kind", "year", "genre", "cast", "duration_min",
-                  "synopsis", "storage_tier", "language"]  # fmt: skip
+                  "synopsis", "storage_tier"]  # fmt: skip
     write_csv(
         out / "titles.csv",
         sorted(g.titles.values(), key=lambda t: t["title_id"]),
@@ -1608,9 +1620,7 @@ def self_check(
     for c in g.contracts:
         text = (out / "contracts" / f"{c.cid}.md").read_text(encoding="utf-8")
         sched = text.split("## Schedule A: Titles", 1)[1]
-        listed = {
-            line[2:].strip() for line in sched.splitlines() if line.startswith("- ")
-        }
+        listed = {part.strip() for part in sched.strip().split(",") if part.strip()}
         assert listed == by_contract[c.cid], (
             f"{c.cid}: Schedule A differs from title_contracts.csv"
         )

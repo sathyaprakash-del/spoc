@@ -240,8 +240,7 @@ def render_contract(rng: Any, c: Contract) -> str:
         lines.append("")
     lines.append("## Schedule A: Titles")
     lines.append("")
-    for t in c.titles:
-        lines.append(f"- {t}")
+    lines.append(", ".join(c.titles))
     lines.append("")
     return "\n".join(lines)
 
