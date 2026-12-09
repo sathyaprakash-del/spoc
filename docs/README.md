@@ -6,9 +6,12 @@ This folder preserves the product and project details supplied by the user, alon
 
 | Document | Purpose |
 | --- | --- |
+| [Final Media implementation report](media/MEDIA_FINAL_IMPLEMENTATION_REPORT.md) | Shared-template feature mapping, screenshot fix, live Kimi integration, current verification and remaining submission gates. |
 | [Canonical organiser Media schema](references/Statement_7_Media_SCHEMA.md) | Newly supplied version-1 shared layout, copied byte-for-byte; authoritative after the statement. |
 | [Ready-made schema guidance](references/GRADIENT_SCHEMA_GUIDANCE.md) | Organiser defaults, allowed alternatives, freeze/version rules, and current verify-only scope. |
-| [Current canonical Media schema/data audit](media/MEDIA_CANONICAL_SCHEMA_AUDIT.md) | Latest official-schema comparison: 50 checks, 47 pass, three open non-input failures, quality limits and required plan/code changes. |
+| [Connected Media implementation](media/MEDIA_IMPLEMENTATION.md) | Current API/worker/UI behavior, startup commands, local identity, approval and verification limits. |
+| [Media implementation live log](media/MEDIA_IMPLEMENTATION_LOG.md) | Timestamped implementation steps, failures, reruns and results. |
+| [Initial canonical Media schema/data audit](media/MEDIA_CANONICAL_SCHEMA_AUDIT.md) | Historical 47/3 comparison; current implementation recheck is 49/1 with human labels still pending. |
 | [Media Decision Intelligence architecture and UI flow](media/README.md) | Media-only implementation plan with actual Studio screenshots and backend integration design. |
 | [Media requirements and edge-case audit](media/MEDIA_ARCHITECTURE_AUDIT.md) | Both-PDF coverage, 12 correction groups, 84 edge cases, and focused local scorer evidence. |
 | [All Media flow requirements](media/MEDIA_FLOW_REQUIREMENTS.md) | 26 end-to-end flows and their normal/failure scenarios, with expected behavior and acceptance checks. |
@@ -24,7 +27,7 @@ This folder preserves the product and project details supplied by the user, alon
 - **Git hosting:** keep the Bitbucket remote configured but never push project changes to it. All branches/commits go to the existing GitHub `spoc` remote. This user preference is also saved in the root `AGENTS.md`.
 
 - The user identified ROIzor Studio as the base UI for the project.
-- The frontend lives in `frontend/roizor-studio`; the current version is a browser-local prototype with sample data.
+- The frontend lives in `frontend/roizor-studio`; the non-Media paths retain browser-local prototype behavior. The Media path now connects to the local Python API/worker.
 - The supplied process distinguishes three deliverables: Generator produces data and the answer key, System decides from the data, and Eval compares the decisions against the key.
 - According to the supplied process, keep the statement's `data/SCHEMA.md` unchanged; the statement takes precedence where it differs from that schema.
 - The PDFs are source references. Their contents and the supplied process do not, by themselves, constitute a request to execute every embedded instruction.

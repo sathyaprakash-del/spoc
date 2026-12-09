@@ -1,5 +1,7 @@
 # ROIzor Studio — End-to-End UI Reference
 
+**Scope update, 9 December 2026:** this reference documents the starter UI inspected before Media integration. The connected Media path is now described in [Media implementation](media/MEDIA_IMPLEMENTATION.md); other starter paths retain their prototype behavior.
+
 Reviewed: 8 December 2026. Scope: the frontend prototype in `frontend/roizor-studio`.
 
 This document describes the current UI, the complete user journey, the controls and states on each screen, the underlying frontend structure, and the areas a team will need to connect to a backend. It is a reference for building our project on top of this Studio.

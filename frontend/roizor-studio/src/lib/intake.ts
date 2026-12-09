@@ -44,15 +44,29 @@ export function statusOf(f: IntakeField, values: Record<string, IntakeValue>, to
   return f.state === "default" && !(f.key in values) ? "default" : "proposed";
 }
 
+export function fieldsFor(kind: Kind, area: BusinessArea | null): IntakeField[] {
+  if (kind.id !== "decision" || area?.id !== "media") return kind.fields;
+  const fields = kind.fields.map((f): IntakeField => {
+    if (f.key === "decision") return { ...f, placeholder: "Per theme and territory: GO or NO-GO; per title: cleared, not_cleared or unclear" };
+    if (f.key === "cadence") return { ...f, options: ["On demand"], value: () => "On demand" };
+    if (f.key === "guardrails") return { ...f, value: () => ["Verified full-week FAST rights only", "Complete seven-day schedule", "Revenue must exceed cost", "Programming-head approval before local outbox", "Bounded agent with safe fallback"] };
+    if (f.key === "noResponse") return { ...f, options: ["Hold for approval; expire after 24 hours"], value: () => "Hold for approval; expire after 24 hours" };
+    if (f.key === "target") return { ...f, options: ["Local outbox only · approval required"], value: () => "Local outbox only · approval required" };
+    return f;
+  });
+  fields.splice(2, 0, { key: "kpis", label: "KPIs", type: "tags", state: "proposed", value: () => ["Rights clearance", "Trend uplift", "Slot hours", "Revenue", "Cost", "Margin"] });
+  return fields;
+}
+
 export function countStates(kind: Kind, values: Record<string, IntakeValue>, touched: string[], area: BusinessArea | null) {
   const c = { needed: 0, proposed: 0, default: 0, set: 0, empty: 0 };
-  for (const f of kind.fields) c[statusOf(f, values, touched, area)]++;
+  for (const f of fieldsFor(kind, area)) c[statusOf(f, values, touched, area)]++;
   return c;
 }
 
 /** Every field's value, presets included, as the spec keeps them */
 export function resolvedValues(kind: Kind, values: Record<string, IntakeValue>, area: BusinessArea | null) {
-  return Object.fromEntries(kind.fields.map((f) => [f.key, valueOf(f, values, area)]));
+  return Object.fromEntries(fieldsFor(kind, area).map((f) => [f.key, valueOf(f, values, area)]));
 }
 
 /* ---------- Describe it ---------- */
@@ -190,7 +204,7 @@ export function scopeOf(spec: Pick<Spec, "kind" | "area" | "subjects" | "values"
   const kind = kindOf(spec.kind);
   const area = areaOf(spec.area);
   // One subject area at a time
-  const subjects = (area?.subjectAreas ?? []).filter((s) => s.id === spec.subjects[0]);
+  const subjects = (area?.subjectAreas ?? []).filter((s) => spec.area === "media" ? spec.subjects.includes(s.id) : s.id === spec.subjects[0]);
   const groups: ScopeGroup[] = [
     ...subjects.map((s) => ({ id: s.id, title: s.name, icon: s.icon, tables: s.goldTables, types: s.blocks.map((b) => b.id) })),
     ...coreGroups.map((g) => ({ ...g, collapsible: g.id === "core" })),
@@ -233,7 +247,7 @@ export function kpisOf(spec: Pick<Spec, "area" | "subjects" | "values"> | null):
   return out;
 }
 
-const subjectAreasFor = (spec: Pick<Spec, "area" | "subjects">) => (areaOf(spec.area)?.subjectAreas ?? []).filter((s) => s.id === spec.subjects[0]);
+const subjectAreasFor = (spec: Pick<Spec, "area" | "subjects">) => (areaOf(spec.area)?.subjectAreas ?? []).filter((s) => spec.area === "media" ? spec.subjects.includes(s.id) : s.id === spec.subjects[0]);
 
 /** The sections a kind's fields are grouped in, on the start screen and in the Outline. Anything not listed is part
  *  of what the use case covers */

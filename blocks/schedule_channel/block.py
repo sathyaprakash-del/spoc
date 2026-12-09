@@ -68,7 +68,12 @@ class ScheduleChannelSettings(BaseModel):
 
 
 def slot_minutes(duration_min: int, ad_minutes_per_hour: float) -> int:
-    return int(round(duration_min + ad_minutes_per_hour * math.ceil(duration_min / 60)))
+    minutes = duration_min + ad_minutes_per_hour * math.ceil(duration_min / 60)
+    if not math.isfinite(minutes) or minutes <= 0 or not float(minutes).is_integer():
+        raise ValueError(
+            "Slot duration must be positive whole minutes; fractional-minute policy needs mentor clarification"
+        )
+    return int(minutes)
 
 
 def order_titles(titles: list[dict[str, object]]) -> list[str]:
@@ -189,9 +194,8 @@ class ScheduleChannel(Block[ScheduleChannelInput, ScheduleChannelOutput]):
                         title_id=title,
                         evidence=[
                             Evidence(
-                                source="titles",
+                                source="titles.csv",
                                 id=title,
-                                quote=f"{info[title]['duration_min']} min + ads = {slots[title]} min",
                             )
                         ],
                     )

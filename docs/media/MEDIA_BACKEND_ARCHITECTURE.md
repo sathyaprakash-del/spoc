@@ -1,12 +1,14 @@
 # Media Decision Intelligence — End-to-End Backend Architecture Plan
 
+**Current local checkpoint, 9 December 2026:** See the [final implementation report](MEDIA_FINAL_IMPLEMENTATION_REPORT.md) and [machine verification](audit/MEDIA_FINAL_VERIFICATION.json) for shared-template alignment, the connection-form fix, live Kimi 3.1 run and current verification. Earlier counts/planning text below are historical where superseded. The separate connection gate and access-code mechanism have now been removed; Media reuses the Studio email with server-configured local roles.
+
 Prepared 8 December 2026; reviewed against all 5 statement pages and all 10 handbook pages on the same date; updated 9 December against the newly supplied official version-1 schema. **Scope: Decision Intelligence → Media and Entertainment → launch a themed FAST channel from the archive.**
 
-The [canonical schema audit](MEDIA_CANONICAL_SCHEMA_AUDIT.md) supersedes older local-schema assumptions: 50 checks, 47 pass, with three open repository/research/output failures. No input mismatch was found by those checks, but independent semantic review remains pending. Document updates do not implement the backend or replace the repository schema.
+**Implementation checkpoint, 9 December:** the connected Media path is implemented and exercised locally. Read [current implementation and verification](MEDIA_IMPLEMENTATION.md) for executable commands, actual stage/API/UI behavior, evidence and remaining gates. The design sections below retain target requirements; they do not claim every acceptance scenario has been executed. The [live log](MEDIA_IMPLEMENTATION_LOG.md) records failures and reruns.
 
-See the [requirements and edge-case audit](MEDIA_ARCHITECTURE_AUDIT.md) for the page-by-page coverage matrix, corrections, reproducible scorer probes, and outstanding agreement/implementation checks. Review branch: `media-plan-audit`. Document coverage is not certification that the future implementation passes.
+The initial [canonical schema audit](MEDIA_CANONICAL_SCHEMA_AUDIT.md) found 47/50 checks passing. The [post-implementation recheck](audit/MEDIA_IMPLEMENTATION_CANONICAL_RESULTS.json) now has 49/50 passing: unchanged official repository schema and canonical output evidence are fixed; human labels remain absent. Original input data is unchanged. Review branch: `media-plan-audit`.
 
-This is a source-grounded implementation plan. It includes proposed behavior and interfaces; no backend service or Media UI integration was implemented in this documentation task. The [UI walkthrough](MEDIA_UI_FLOW.md) contains 10 actual screenshots and explains the changes screen by screen.
+The [requirements and edge-case audit](MEDIA_ARCHITECTURE_AUDIT.md) supplies source coverage and required acceptance scenarios. The [10-screen UI walkthrough](MEDIA_UI_FLOW.md) is historical prototype evidence; current connected browser screenshots stay local as the user requested.
 
 ## 1. Architecture decision
 
@@ -14,7 +16,7 @@ Keep ROIzor Studio as the authoring and review UI. Add one Media template and a 
 
 Use deterministic code for data preparation, known contract wording, rights policy, schedule construction/validation, and economics. Add a bounded, tool-using agent only for unresolved contract interpretation. Keep the programming head's approval as an explicit gate over an immutable channel proposal. An approved action creates a local outbox package; it never starts a real streaming channel.
 
-The first implementation should be a local modular application: React/Vite frontend, a proposed FastAPI boundary, a separate Python worker, SQLite metadata/job storage, per-run files, and the existing in-memory DuckDB data store and NetworkX graph helper. This avoids new distributed infrastructure while preserving the starter's block contract. API and persistence clients stay outside blocks. SQLite is a local metadata store, not a replacement for the contract Store.
+The implemented local application uses React/Vite frontend, a FastAPI boundary, a separate Python worker, SQLite metadata/job storage, per-run files, and the existing in-memory DuckDB data store and NetworkX graph helper. This avoids new distributed infrastructure while preserving the starter's block contract. API and persistence clients stay outside blocks. SQLite is a local metadata store, not a replacement for the contract Store.
 
 FastAPI documents response/background-work separation and cautions about heavier computation; use a worker process and persisted jobs rather than treating an in-process background callback as durable execution. File and stream responses are supported for artifacts/progress if needed. See [FastAPI background tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/), [response types](https://fastapi.tiangolo.com/advanced/custom-response/), and [Python SQLite](https://docs.python.org/3/library/sqlite3.html). Polling is sufficient for the first version; SSE can be added behind the same persisted event model.
 
@@ -27,11 +29,13 @@ FastAPI documents response/background-work separation and cautions about heavier
 | [Statement 7](../references/Statement_7_Media.pdf), pages 1–4 | Six stages, rights labels, formulas, schedule constraints, datasets, planted cases, output shapes, research question, and pass test. |
 | [Handbook](../references/Gradient_Handbook.pdf), all pages; especially sections 1, 4–8, 10–14 | Decision Intelligence classification, block boundaries, three data layers, runtime graph, tool agent, key isolation, research, delivery gates, FAQ and glossary. |
 | [User's process reference](../GRADIENT_PROCESS_REFERENCE.md) | Generator/System/Eval separation, blind labels, cross-team data, and with/without measurements. |
-| [Official supplied schema](../references/Statement_7_Media_SCHEMA.md) | Authoritative version-1 shared conventions after the statement; defaults C1–C4 apply. The older [repository schema](../../data/SCHEMA.md) differs and must be aligned separately. |
+| [Official supplied schema](../references/Statement_7_Media_SCHEMA.md) | Authoritative version-1 shared conventions after the statement; defaults C1–C4 apply. The [repository schema](../../data/SCHEMA.md) now matches the official reference byte-for-byte. |
 | [Current use case](../../usecase/usecase.yaml) and [runner](../../usecase/run.py) | Existing execution dependencies, output mappings, dry run, and approval callbacks. |
 | [UI walkthrough](MEDIA_UI_FLOW.md) and [general UI reference](../ROIZOR_STUDIO_UI.md) | Existing controls and the actual frontend integration locations. |
 
-### Verified inventory at the end of source inspection
+### Historical inventory at the end of planning source inspection
+
+This inventory records the pre-implementation baseline. The current inventory and verification are in [MEDIA_IMPLEMENTATION.md](MEDIA_IMPLEMENTATION.md).
 
 The shared checkout changed during this review: earlier reads saw `main` placeholders; later reads saw `spoc-main` at `fd1c9bd` with a Media implementation. This document uses the later implementation inventory. No checkout, branch change, commit, or backend modification was performed by this documentation task. Recheck HEAD before implementation, because another task may be updating this working tree.
 
@@ -566,10 +570,10 @@ Run `make check` for implementation changes and meaningful API/UI flow tests. So
 
 ## 19. Open decisions and practical risks
 
-1. **Shared schema alignment:** commit the supplied official file unchanged as `data/SCHEMA.md` in a separately authorized change. Its defaults are binding despite blank signature cells. Minute serialization of fractional ad slots remains a precision issue to resolve without inventing an unlisted alternative; local timestamps and GO-only exports are already fixed by the official file.
+1. **Shared schema alignment:** the authorized implementation copied the supplied official file unchanged to `data/SCHEMA.md`; byte equality is verified locally. Publication is still pending. Its defaults are binding despite blank signature cells. Minute serialization of fractional ad slots remains a precision issue to resolve without inventing an unlisted alternative; local timestamps and GO-only exports are already fixed by the official file.
 2. **Concurrent checkout:** source changed during review. Verify the active branch and current implementation before applying this plan; preserve other work.
 3. **Model access and cost:** use the project's injected adapter and currently authorized provider. Historic research reports mention particular deployments; do not assume they remain available or priced correctly.
-4. **Mandatory agent/graph gap:** explicitly implement and demonstrate tool calls over the runtime graph, then evaluate the combined profile; deterministic historical pass scores do not prove this requirement.
+4. **Mandatory agent/graph evidence:** integrated graph and bounded review blocks now exist; local injected-model tests exercise graph tools and safe fallback. Real provider-backed comparison and technique ablations remain pending; offline pass scores do not prove those research requirements.
 5. **Evidence/scorer limits:** validate formula provenance, composite keys, complete diagnostics, and adversarial schedules beyond whatever the current local scorer happens to accept.
 6. **Identity:** the current email-only UI is a demo session. An actual programming-head authorization requires an API-owned verified session/role; selecting a role in the browser is insufficient. A single-machine demo identity fixture must be labeled as such.
 7. **Scale:** thousands of titles and many schedule rows require pagination and precomputed summaries; avoid putting every record into canvas props. Keep model routing capped and observable to meet the handbook's runtime expectations.
@@ -585,7 +589,7 @@ Run `make check` for implementation changes and meaningful API/UI flow tests. So
 - Results/eval keep the official record contract and work without a key; pass-test and research evidence are measured on fresh and cross-team data.
 - Required capabilities and at least two listed optional techniques have actual evidence, not only labels.
 
-The delivered architecture plan and screenshot guide define this work. They do not mark the above implementation checks complete.
+The current [implementation record](MEDIA_IMPLEMENTATION.md) distinguishes locally verified integration from the submission obligations above that remain unverified.
 
 ## 21. Handbook delivery and team checklist
 
@@ -611,19 +615,20 @@ The audit does not prove absence of every possible edge case. Its acceptance cas
 
 Updated 9 December 2026. The end-to-end design covers setup/authoring → validated public data → corrected KPIs → opportunity detection → contract interpretation/rights → title selection → schedule/validation → economics → GO-only output finalization → programming-head approval → local outbox, plus unattended evaluation, recovery and research. Canonical audit changes are incorporated in this plan. Precision questions and unverified semantic guarantees remain explicitly open; this is an implementation design, not an unconditional compliance certificate.
 
-| Change / requirement | Document status | Existing implementation / evidence |
+| Change / requirement | Implementation status | Evidence / limit |
 | --- | --- | --- |
-| Official schema, USD, defaults C1–C4 | Incorporated in §§2,5,7,9,10,19 | Official reference saved unchanged. Repository `data/SCHEMA.md` remains older; launcher still says INR at `blocks/launch_request/block.py:84`. Source changes remain pending. |
-| Complete canonical rights precedence | Incorporated in §7 | Existing `decide_rights` combines coverage at lines 433–456 and checks some ambiguous/missing-date cases afterward; align and test against canonical full-grant/U precedence. Passing this one dataset does not prove all allowed inputs. |
-| Canonical evidence source and ID pairs | Exact mapping in §7 | Existing rights/forecast/genre blocks emit bare sources; saved output check fails. Implement filename/composite-ID normalization and snapshot resolution. |
-| GO-only schedule results | Finalizer stage and result lineage in §6 | Saved current run happens to export only GO schedules. The proposed finalizer/independent guard is not implemented. |
-| Stronger generator margins and human labels | §§5,10 and canonical audit | Executed numeric/format checks pass on current data. Human labels are blank and `research/hand_labels.csv` is absent. Future generation/self-check alignment not established. |
-| Connected Media taxonomy, subject areas and KPI adapter | §§1,12–16; UI guide | Current Studio remains sample/browser-local UI. Media taxonomy, API/worker/SQLite integration and actual Media reports are proposed. |
-| Agent/graph/approval/output validators | §§6–8,11–13,17–18 | Existing helpers/CLI provide foundations; new integrated blocks, authenticated web approval and acceptance checks remain implementation work. |
+| Official schema, USD, defaults C1–C4 | Implemented locally | Official/reference/root copies match; launcher and reports use USD. |
+| Canonical rights precedence | Implemented locally | Single full grant, U1–U4 priority, scoped music, amendments and evidence guard; current queued rights match 1,500/1,500. |
+| Canonical evidence filename/ID pairs | Implemented locally | Current evidence-name audit passes; public snapshot resolution exercised in API/browser. |
+| GO-only schedule results | Implemented locally | Independent validator and finalizer; all candidate decisions retained and only GO slots exported. |
+| Generator margins and human labels | Existing data checked; human/research gates open | Current numeric/format checks pass. No regeneration authorized; human labels remain absent. |
+| Connected Media taxonomy, subjects and KPIs | Implemented locally | Real Media entry, persisted API/worker/SQLite flow and actual report; other areas retain prototype behavior. |
+| Agent/graph/approval/output guards | Implemented; bounded local evidence | Graph tool/cap/fallback tests and real local approval/outbox flow pass. Provider-backed research is pending; identity is a local demo fixture. |
+| Tests / publication | Local verification only | New test files/results/screenshots are ignored by user instruction. Required block-test distribution and fresh-clone readiness remain unresolved. Implementation is not committed/pushed. |
 
 ### Data fit for Studio fields and KPIs
 
-The dataset fits the Media FAST launch use case. Taxonomy labels below are proposed UI labels, not new CSV columns or evidence that the controls are connected. Add stable Media IDs in the UI catalogue/API and preserve the official data files unchanged.
+The dataset fits the Media FAST launch use case. The taxonomy labels below are now connected UI labels and do not add CSV columns. Stable Media IDs are in the UI catalogue/API; official input data is preserved unchanged.
 
 | Studio field / view | Media mapping | Source / derivation |
 | --- | --- | --- |
@@ -636,4 +641,4 @@ The dataset fits the Media FAST launch use case. Taxonomy labels below are propo
 | Economics KPIs | Revenue, prep/stream cost, margin, GO/no_go | Exact per-title formula, default C2 viewing population, territory/genre ad rates, unrounded decisions and USD display |
 | Operational KPIs | Model cases/calls, caps/fallbacks, run state, approval freshness and output receipt | Real worker/agent/run/proposal records; these are not supplied by the input CSVs and must never be fabricated from sample data |
 
-All rates must show their denominator and run/dataset revision. A theme's inferred genre is distinct from noisy catalogue genre. The live API must recompute or return persisted Media KPIs from that exact run; the current retail Marketing report is not a valid substitute. Evaluation accuracy and safety metrics belong to evaluator/research views and cannot be calculated in an operational key-free run by reading `_key`.
+All rates must show their denominator and run/dataset revision. A theme's inferred genre is distinct from noisy catalogue genre. The live API returns persisted Media KPIs from that exact run; inherited retail Marketing samples are not used in this path. Evaluation accuracy and safety metrics belong to evaluator/research views and cannot be calculated in an operational key-free run by reading `_key`.

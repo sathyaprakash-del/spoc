@@ -1,12 +1,16 @@
 # Media in Decision Intelligence — UI Flow and Screenshots
 
+**Current local checkpoint, 9 December 2026:** See the [final implementation report](MEDIA_FINAL_IMPLEMENTATION_REPORT.md) and [machine verification](audit/MEDIA_FINAL_VERIFICATION.json) for shared-template alignment, the connection-form fix, live Kimi 3.1 run and current verification. Earlier counts/planning text below are historical where superseded. The separate connection gate and access-code mechanism have now been removed; Media reuses the Studio email with server-configured local roles.
+
+**Current status, 9 December:** a real Media entry and connected API/worker/report/approval path are now implemented. Read [the implementation guide](MEDIA_IMPLEMENTATION.md). The ten screenshots below remain the original planning captures; new verification screenshots are local-only under `.local-tests/media/`.
+
 Canonical alignment, 9 December: use the [official version-1 schema](../references/Statement_7_Media_SCHEMA.md), [current audit](MEDIA_CANONICAL_SCHEMA_AUDIT.md) and updated backend plan. Proposed Media reports use USD, canonical source/IDs, and GO-only schedule exports; all considered no_go candidates remain visible with reasons. Business area, subject-area and KPI mappings are specified in the plan's final readiness section. Screenshots remain evidence of the original prototype, not newly implemented Media behavior.
 
 Reviewed 8 December 2026. Scope: the Media launch-decision feature only.
 
 Read this alongside the [backend architecture plan](MEDIA_BACKEND_ARCHITECTURE.md). The images below are actual screenshots of the running Studio, captured in an isolated browser session named **Media Architecture**, at a 1600 × 1000 viewport. The user's in-progress use case was not changed.
 
-**Important:** the existing Studio has no Media business area or Media block palette. To inspect the existing Decision Intelligence shell, the review session used Marketing as a temporary scaffold and entered Media goal/decision text. Marketing and its retail guardrails in these screenshots are inherited prototype content, not the proposed Media design. No screenshot shows a completed backend integration.
+**Historical planning capture:** at capture time the Studio had no Media business area or Media block palette. To inspect the existing Decision Intelligence shell, the review session used Marketing as a temporary scaffold and entered Media goal/decision text. Marketing and its retail guardrails in these screenshots are inherited prototype content, not the proposed Media design. No screenshot shows a completed backend integration.
 
 ## The proposed user journey
 

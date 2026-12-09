@@ -176,6 +176,7 @@ h1, h2, h3, h4 { margin: 0; }
 .panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
 .panel__head { display: grid; gap: 8px; padding: 10px 10px 8px; }
 .panel__pad { padding: 16px; }
+.panel__editable-fields { min-width:0; margin:0; padding:0; border:0; }
 .panel__title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel__body { min-height: 0; height: 100%; }
 .panel__foot { display: grid; gap: 4px; margin: 0; padding: 8px 14px 10px; border-top: 1px solid var(--page-line); }
@@ -475,6 +476,8 @@ h1, h2, h3, h4 { margin: 0; }
 .flow-node:hover .ui-crd { box-shadow: var(--card-lift-hover); }
 /* A simulated run: the step that's running is outlined, the ones it skipped fade */
 .flow-node[data-run="running"] .step > article { outline: 2px solid var(--page-focus); outline-offset: 2px; }
+.flow-node[data-run="failed"] .step > article { outline: 2px solid var(--run-err); outline-offset: 2px; }
+.status-failed { color: var(--run-err); }
 .step__summary {
   display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
   font-family: var(--aui-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 11.5px; color: var(--page-muted);
@@ -827,7 +830,8 @@ h1, h2, h3, h4 { margin: 0; }
 .details__eyebrow { font-size: 11px; line-height: 14px; }
 .details__title { font-size: 14px; font-weight: 600; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .details__sub { font-size: 13px; line-height: 18px; color: var(--page-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.details__body { display: grid; align-content: start; min-height: 0; overflow: auto; padding: 14px 14px 12px; }
+.details__body { min-height: 0; overflow: hidden; }
+.details__body > .ui-sa__viewport { padding: 14px 14px 12px; overscroll-behavior: contain; }
 /* The description and facts, straight on the panel's white */
 .details__card { display: grid; gap: 14px; align-content: start; min-width: 0; }
 .details__desc { margin: 0; font-size: 14px; line-height: 20px; color: var(--page-ink); }

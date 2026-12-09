@@ -1,6 +1,10 @@
 # Media data — canonical schema verification
 
-Completed 9 December 2026 against the organiser's newly supplied version-1 schema. This is the current schema assessment; the earlier data audit remains historical evidence. Scope: **verify existing `data/out` only**. No dataset regeneration, dataset edits, backend implementation, schema replacement, commit or push was performed.
+**Current local checkpoint, 9 December 2026:** See the [final implementation report](MEDIA_FINAL_IMPLEMENTATION_REPORT.md) and [machine verification](audit/MEDIA_FINAL_VERIFICATION.json) for shared-template alignment, the connection-form fix, live Kimi 3.1 run and current verification. Earlier counts/planning text below are historical where superseded. The separate connection gate and access-code mechanism have now been removed; Media reuses the Studio email with server-configured local roles.
+
+**Current implementation addendum (9 December 2026):** this document retains its original review evidence and target acceptance requirements. See [current implementation](MEDIA_IMPLEMENTATION.md) and the [live log](MEDIA_IMPLEMENTATION_LOG.md) for changes and executed checks after that review. The original 47/3 canonical audit is historical; the [current recheck](audit/MEDIA_IMPLEMENTATION_CANONICAL_RESULTS.json) is 49 pass / one missing human-label deliverable. Local implementation does not establish hidden-seed, cross-team or human semantic quality.
+
+Completed 9 December 2026 against the organiser's newly supplied version-1 schema. This records the initial official-schema assessment before implementation; the current recheck is linked above. Scope at that time: **verify existing `data/out` only**. No dataset regeneration, dataset edits, backend implementation, schema replacement, commit or push was performed.
 
 ## Result and quality assessment
 

@@ -1,16 +1,18 @@
 # Local project environment
 
+**Current local checkpoint, 9 December 2026:** See the [final implementation report](MEDIA_FINAL_IMPLEMENTATION_REPORT.md) and [machine verification](audit/MEDIA_FINAL_VERIFICATION.json) for shared-template alignment, the connection-form fix, live Kimi 3.1 run and current verification. Earlier counts/planning text below are historical where superseded. The separate connection gate and access-code mechanism have now been removed; Media reuses the Studio email with server-configured local roles.
+
 Created 8 December 2026 at repository root as `.venv` on branch `media-plan-audit`.
 
 ## Installed environment
 
 - CPython 3.13.15, satisfying the project's Python 3.11+ requirement.
-- `uv sync --all-extras --frozen` completed successfully, installing 41 locked packages including core dependencies, development checks, and the declared optional provider adapters.
+- `uv sync --all-extras --frozen` completed successfully, initially installing 41 locked packages including core dependencies, development checks, and the declared optional provider adapters.
 - `include-system-site-packages = false`; the environment reports `sys.prefix != sys.base_prefix`.
 - Core packages include DuckDB, NetworkX, Pydantic and PyYAML. Development tools include pytest, mypy and Ruff. Declared adapters include Anthropic, OpenAI and Bedrock/Boto3 dependencies.
 - The existing Media use case completed an explicit `model=None`, unattended dry run inside this environment. It made zero model calls and planned local outbox files without writing them. The [offline scorecard](audit/MEDIA_OFFLINE_BASELINE_SCORECARD.md) records the dataset-specific result.
 
-No backend API implementation dependencies were invented or installed beyond what the project declares. The proposed FastAPI service remains future implementation work.
+The subsequent Media implementation added and locked FastAPI/Uvicorn and their dependencies: 46 installed distributions were present after sync. The API now runs from this same root environment; see [current implementation commands](MEDIA_IMPLEMENTATION.md). Browser-only Playwright/formatting tools were installed under ignored `.local-tests/media/node_modules`; they are not global installs.
 
 ## Frontend dependencies
 
@@ -32,7 +34,7 @@ Direct runner commands do not automatically load `.env`; the example above is a 
 
 ## Ignore rules
 
-The existing root `.venv/` rule is retained. Added root rules ignore `.playwright-cli/` browser automation output and `tmp/` audit scratch files. The frontend's local ignore rules cover `node_modules/`, `dist/`, `.npm-cache/`, and TypeScript build-info files. Reports under `docs/` remain visible to Git.
+The existing root `.venv/` rule is retained. Added root rules ignore `.playwright-cli/` browser automation output and `tmp/` audit scratch files. `.local-tests/` and the six new block-test paths are also ignored to honor the user's local-only test instruction; test distribution is an explicit publication limitation. The frontend's local ignore rules cover `node_modules/`, `dist/`, `.npm-cache/`, and TypeScript build-info files. Reports under `docs/` remain visible to Git.
 
 ## Verification limitation
 

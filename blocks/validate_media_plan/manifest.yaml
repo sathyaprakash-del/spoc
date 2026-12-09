@@ -1,0 +1,36 @@
+name: validate_media_plan
+version: 1.0.0
+description: Independently validate every proposed schedule before economics/approval.
+use_when:
+- Media FAST launch decisions require verified public inputs.
+not_for:
+- External streaming or key access.
+inputs:
+- name: channels
+  type: list[dict[str, typing.Any]]
+- name: schedule
+  type: list[dict[str, typing.Any]]
+- name: plans
+  type: list[dict[str, typing.Any]]
+- name: rights
+  type: list[dict[str, typing.Any]]
+- name: launch_start
+  type: <class 'datetime.date'>
+- name: launch_end
+  type: <class 'datetime.date'>
+outputs:
+- name: schedule
+  type: list[dict[str, typing.Any]]
+- name: plans
+  type: list[dict[str, typing.Any]]
+- name: issues
+  type: list[str]
+- name: summary
+  type: <class 'str'>
+data_needed:
+- public Media tables and declared inputs
+writes: []
+needs_approval: false
+settings: {}
+use_case_types:
+- decision_intelligence

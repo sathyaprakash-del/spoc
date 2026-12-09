@@ -26,7 +26,7 @@ import { blockTypes, paletteDescription, type PaletteGroup } from "@/data/studio
 import { businessAreas, type SubjectArea } from "@/data/taxonomy";
 import { blockInfo } from "@/lib/blockInfo";
 import { DRAG_MIME, isStep, kindLabel, needsOf, runOrder } from "@/lib/flow";
-import { countStates, covers, groupFields, kpisOf, statusOf, useScope, valueOf, type ScopeGroup } from "@/lib/intake";
+import { countStates, fieldsFor, covers, groupFields, kpisOf, statusOf, useScope, valueOf, type ScopeGroup, type FlowKpi } from "@/lib/intake";
 import type { Spec } from "@/lib/spec";
 import type { Flow } from "@/lib/useFlow";
 import { kpiIcon } from "@/lib/kpiIcon";
@@ -152,9 +152,9 @@ export function DetailsPanel({ label, head, children, note, action, onClose }: {
         {head}
         {onClose && <IconButton variant="ghost" size="sm" icon={XIcon} label={`Close: ${label}`} onClick={onClose} />}
       </header>
-      <div className="details__body">
+      <ScrollArea className="details__body" type="always" aria-label={`${label} details`}>
         <div className="details__card">{children}</div>
-      </div>
+      </ScrollArea>
       {(note || action) && (
         <footer className="details__foot">
           {note && <p className="muted small">{note}</p>}
@@ -373,12 +373,18 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 function SubjectRow({ area, selected, onPick, onOpen, suggested }: { area: SubjectArea; selected: boolean; onPick: () => void; onOpen: () => void; suggested: boolean }) {
   return (
     <div className="subject" data-selected={selected || undefined}>
-      <button type="button" role="radio" aria-checked={selected} className="subject__main" onClick={onPick}>
+      <button type="button" role="radio" aria-checked={selected} className="subject__main" onClick={onPick} onKeyDown={(e) => {
+        if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+        const rows = Array.from(e.currentTarget.closest('[role="radiogroup"]')?.querySelectorAll<HTMLButtonElement>('.subject__main') ?? []);
+        const at = rows.indexOf(e.currentTarget);
+        const next = e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : (at + (["ArrowDown", "ArrowRight"].includes(e.key) ? 1 : -1) + rows.length) % rows.length;
+        e.preventDefault(); rows[next]?.focus(); rows[next]?.click();
+      }}>
         <span className="subject__tile">
           <Icon icon={area.icon} size={16} />
         </span>
         <span className="subject__text">
-          <span className="subject__name">{area.name}</span>
+          <span className="subject__name" title={area.name}>{area.name}</span>
           {suggested && <span className="subject__hint small">Suggested</span>}
         </span>
       </button>
@@ -390,21 +396,23 @@ function SubjectRow({ area, selected, onPick, onOpen, suggested }: { area: Subje
 }
 
 /** A gold table in the Data tab: drag it onto the canvas as a source */
-function TableItem({ table }: { table: string }) {
+function TableItem({ table, onSelect }: { table: string; onSelect?: () => void }) {
   return (
     <Button
       variant="secondary"
       size="sm"
       className="palette-item"
-      iconRight={<Icon icon={GripIcon} />}
-      draggable
+      iconRight={<Icon icon={onSelect ? ArrowRightIcon : GripIcon} />}
+      draggable={!onSelect}
+      onClick={onSelect}
       onDragStart={(e) => {
+        if (onSelect) { e.preventDefault(); return; }
         // A source block that reads this table
         e.dataTransfer.setData(DRAG_MIME, `browse|table=${encodeURIComponent(table)}`);
         e.dataTransfer.setData("text/plain", table);
         e.dataTransfer.effectAllowed = "copy";
       }}
-      aria-label={`${table}: drag onto the canvas to read this table`}
+      aria-label={onSelect ? `${table}: show its source step` : `${table}: drag onto the canvas to read this table`}
     >
       <span className="palette-item__who">
         <Icon icon={TableIcon} />
@@ -414,7 +422,11 @@ function TableItem({ table }: { table: string }) {
   );
 }
 
-export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, section, onSection, spec, onSpec }: {
+export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, section, onSection, spec, onSpec, dataContent, dataAdapter, outlineOrder, ownerReadOnly = false, readOnly = false }: {
+  dataContent?: ReactNode;
+  dataAdapter?: { onSelectTable: (table: string) => void; kpis: FlowKpi[] };
+  outlineOrder?: string[];
+  ownerReadOnly?: boolean;
   flow: Flow;
   onAdd: (type: string) => void;
   useCase: UseCase;
@@ -426,6 +438,7 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
   /** The use case's spec: its kind, business area, subject areas and intake values */
   spec: Spec;
   onSpec: (f: (s: Spec) => Spec) => void;
+  readOnly?: boolean;
 }) {
   const tab = tabOfSection[section];
   const setTab = (t: string) => onSection(sectionOfTab[t]);
@@ -443,10 +456,13 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
       types: g.types.filter((t) => !q || `${blockTypes[t].title} ${blockTypes[t].description}`.toLowerCase().includes(q)),
     }))
     .filter((g) => g.types.length);
-  const steps = runOrder(flow.graph).filter(isStep);
+  const steps = (outlineOrder
+    ? [...outlineOrder.flatMap((id) => flow.graph.nodes.filter((n) => n.id === id)),
+       ...runOrder(flow.graph).filter((n) => !outlineOrder.includes(n.id))]
+    : runOrder(flow.graph)).filter(isStep);
   const areaSubjects = scope.area?.subjectAreas ?? [];
   const askedKpis = Array.isArray(spec.values.kpis) ? (spec.values.kpis as string[]) : [];
-  const flowKpis = kpisOf(spec);
+  const flowKpis = dataAdapter?.kpis ?? kpisOf(spec);
   const chosen = areaSubjects.find((s) => s.id === spec.subjects[0]) ?? null;
   const selectedTitle = flow.graph.nodes.find((n) => n.id === flow.selected)?.title;
 
@@ -557,7 +573,7 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
           gets a new id when the details open or close, and keeps its React key, so its scroll stays put. */}
       <ResizablePanelGroup direction="vertical" className="panel__split">
         <ResizablePanel key="list" id={details ? (picking ? "list-short-subject" : "list-short") : "list-tall"} minSize={25}>
-          <ScrollArea className="panel__body" fade>
+          <ScrollArea className="panel__body" type="always" aria-label={picking ? "Subject area list" : "Library content"} fade>
             {tab === "blocks" && picking && (
               <div className="subjects">
                 <h3 className="eyebrow subjects__title">
@@ -598,7 +614,7 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
               </div>
             )}
             {tab === "data" &&
-              (picking ? (
+              (<>{picking ? (
                 <div className="panel__pad">
                   <EmptyState
                     title="Pick a subject area first"
@@ -613,33 +629,34 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
               ) : (
                 <>
                   {scope.subjects.map((s) => (
-                    <PanelSection key={s.id} title={s.name} aside={<span className="small muted">{plural(s.goldTables.length, "gold table")}</span>}>
+                    <PanelSection key={s.id} title={s.name} aside={<span className="small muted">{plural(s.goldTables.length, dataAdapter ? "source table" : "gold table")}</span>}>
                       <div className="palette-group__list">
                         {s.goldTables.map((t) => (
-                          <TableItem key={t} table={t} />
+                          <TableItem key={t} table={t} onSelect={dataAdapter ? () => dataAdapter.onSelectTable(t) : undefined} />
                         ))}
                       </div>
                       <p className="muted small">{`KPIs: ${s.kpis.join(" · ")}`}</p>
                     </PanelSection>
                   ))}
-                  <PanelSection title="KPIs in this use case" aside={<Badge tone="warning" dot>{`${flowKpis.length} in gold`}</Badge>}>
+                  <PanelSection title="KPIs in this use case" aside={<Badge tone="warning" dot>{`${flowKpis.length} ${dataAdapter ? "in flow" : "in gold"}`}</Badge>}>
                     {flowKpis.map((k) => (
                       <KpiCard key={k.id} id={k.id} name={k.name} title={k.from ? `${k.name} · ${k.from}` : `${k.name} · not in the subject area`} />
                     ))}
                     {!flowKpis.length && <p className="muted small">Pick a subject area or add KPIs to the spec.</p>}
                   </PanelSection>
                 </>
-              ))}
+              )}{dataContent}</>)}
             {tab === "outline" && (
-              <PanelSection title="Run order" aside={<span className="small muted">{`${steps.filter((n) => !needsOf(n, flow.graph).length).length} of ${steps.length} ready`}</span>}>
+              <PanelSection title="Run order" aside={<span className="small muted">{`${steps.filter((n) => !n.off && !needsOf(n, flow.graph).length).length} of ${steps.length} ready`}</span>}>
                 <ol className="flow-list">
                   {steps.map((n, i) => (
-                    <FlowRow key={n.id} index={i + 1} label={n.title} ready={needsOf(n, flow.graph).length === 0} current={flow.selected === n.id} onSelect={() => flow.select(n.id)} />
+                    <FlowRow key={n.id} index={i + 1} label={n.title} ready={!n.off && needsOf(n, flow.graph).length === 0} current={flow.selected === n.id} onSelect={() => flow.select(n.id)} />
                   ))}
                 </ol>
               </PanelSection>
             )}
             {tab === "outline" && (
+              <fieldset disabled={readOnly} className="panel__editable-fields">
               <SpecDisclosure spec={spec} onSpec={onSpec} owner={useCase.owner}>
               <PanelSection title="Use case">
                 <div className="onb-field">
@@ -659,20 +676,22 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
                     placeholder="Name or team"
                     error={validated && !useCase.owner.trim() ? "Add an owner before this goes live." : undefined}
                     value={useCase.owner}
+                    readOnly={ownerReadOnly}
                     onChange={(e) => onUseCase({ ...useCase, owner: e.target.value })}
                   />
-                  <span className="onb-field__hint">Who answers for it once it's live.</span>
+                  <span className="onb-field__hint">{ownerReadOnly ? "The signed-in author owns this saved use case." : "Who answers for it once it's live."}</span>
                 </div>
               </PanelSection>
               <SpecSection spec={spec} onSpec={onSpec} />
               </SpecDisclosure>
+              </fieldset>
             )}
           </ScrollArea>
         </ResizablePanel>
         {details && <ResizableHandle aria-label="Resize the details" />}
         {details && (
           // While picking, the list is a few rows, so the subject's details open taller than a block's
-          <ResizablePanel key={picking ? "subject" : "block"} id={picking ? "details-subject" : "details"} defaultSize={picking ? 46 : 42} minSize={20} maxSize={75}>
+          <ResizablePanel key={picking ? "subject" : "block"} id={picking ? "details-subject" : "details"} defaultSize={picking ? 46 : 42} minSize={20} maxSize={75} style={{ minHeight: "min(190px, 55vh)" }}>
             {details}
           </ResizablePanel>
         )}
@@ -685,7 +704,7 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
 /** The proposed values of the spec's fields, keyed by field: what Accept would keep */
 function proposals(spec: Spec, scope: ReturnType<typeof useScope>) {
   const { kind, area } = scope;
-  return kind.fields.filter((f) => statusOf(f, spec.values, spec.touched, area) === "proposed").map((f) => [f.key, valueOf(f, spec.values, area)] as const);
+  return fieldsFor(kind, area).filter((f) => statusOf(f, spec.values, spec.touched, area) === "proposed").map((f) => [f.key, valueOf(f, spec.values, area)] as const);
 }
 
 /** The use case and its spec, under the run order: one fold whose line says what's still needed (the owner
@@ -730,7 +749,7 @@ function SpecSection({ spec, onSpec }: { spec: Spec; onSpec: (f: (s: Spec) => Sp
   const { kind, area, subjects } = useScope();
   const touch = (key: string, value: Spec["values"][string]) =>
     onSpec((s) => ({ ...s, values: { ...s.values, [key]: value }, touched: [...new Set([...s.touched, key])] }));
-  const fields = kind.fields.filter((f) => f.key !== "goal");
+  const fields = fieldsFor(kind, area).filter((f) => f.key !== "goal");
   const groups = groupFields(fields);
   return (
     <>

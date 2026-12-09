@@ -1,5 +1,9 @@
 # Media generated-data requirements and quality audit
 
+**Current local checkpoint, 9 December 2026:** See the [final implementation report](MEDIA_FINAL_IMPLEMENTATION_REPORT.md) and [machine verification](audit/MEDIA_FINAL_VERIFICATION.json) for shared-template alignment, the connection-form fix, live Kimi 3.1 run and current verification. Earlier counts/planning text below are historical where superseded. The separate connection gate and access-code mechanism have now been removed; Media reuses the Studio email with server-configured local roles.
+
+**Current implementation addendum (9 December 2026):** this document retains its original review evidence and target acceptance requirements. See [current implementation](MEDIA_IMPLEMENTATION.md) and the [live log](MEDIA_IMPLEMENTATION_LOG.md) for changes and executed checks after that review. The original 47/3 canonical audit is historical; the [current recheck](audit/MEDIA_IMPLEMENTATION_CANONICAL_RESULTS.json) is 49 pass / one missing human-label deliverable. Local implementation does not establish hidden-seed, cross-team or human semantic quality.
+
 **Historical baseline notice:** this report was written against the older repository schema before the user supplied the ready-made [canonical Media schema](../references/Statement_7_Media_SCHEMA.md). Its genre, contract-layout, language and metadata warnings must not be treated as current canonical failures. Use the [canonical schema verification](MEDIA_CANONICAL_SCHEMA_AUDIT.md) for the latest result. No data regeneration was requested or performed.
 
 Reviewed 8 December 2026 on `media-plan-audit`. Dataset: existing `data/out`, statement 7, seed 42, as_of_date 8 December 2026. Its launch week is 15–21 December inclusive, with the schedule ending at local midnight on 22 December.

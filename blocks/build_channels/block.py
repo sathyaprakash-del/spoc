@@ -56,7 +56,7 @@ class BuildChannelsOutput(BaseModel):
 
 
 class BuildChannelsSettings(BaseModel):
-    max_titles: int = Field(default=80, ge=1)
+    max_titles: int | None = Field(default=None, ge=1)
     genre_source: Literal["inferred", "catalogue"] = "inferred"
 
 
@@ -89,6 +89,17 @@ class BuildChannels(Block[BuildChannelsInput, BuildChannelsOutput]):
             by_title[str(r["title_id"])] = (str(r["genre"]), int(r["year"]))
             if r["vt"] is not None:
                 popularity[(str(r["title_id"]), str(r["vt"]))] = float(r["popularity"])
+        series_of: dict[str, str] = {}
+        series_titles: dict[str, set[str]] = {}
+        starts_at_one: set[str] = set()
+        for row in ctx.store.query("SELECT * FROM raw.titles"):
+            sid = str(row.get("series_id") or "")
+            tid = str(row["title_id"])
+            series_of[tid] = sid
+            if sid:
+                series_titles.setdefault(sid, set()).add(tid)
+                if row.get("episode_no") is not None and int(row["episode_no"]) == 1:
+                    starts_at_one.add(sid)
         cleared: dict[str, list[str]] = {}
         for p in inputs.rights:
             if p.rights == "cleared":
@@ -104,10 +115,25 @@ class BuildChannels(Block[BuildChannelsInput, BuildChannelsOutput]):
                 and by_title[t][0] in theme.genres
                 and theme.year_from <= by_title[t][1] <= theme.year_to
             ]
+            eligible_count = len(fit)
+            fit_set = set(fit)
+            present_series = {series_of.get(t, "") for t in fit} - {""}
+            held_series = {
+                sid
+                for sid in present_series
+                if sid not in starts_at_one or not series_titles[sid] <= fit_set
+            }
+            if held_series:
+                ctx.note(
+                    f"{theme.theme_id}: held {len(held_series)} series with incomplete eligible episode coverage; trying the remaining pool"
+                )
+                fit = [t for t in fit if series_of.get(t, "") not in held_series]
             ranked = sorted(
                 fit, key=lambda t: (-popularity.get((t, theme.territory), 0.0), t)
             )
-            chosen = sorted(ranked[: settings.max_titles])
+            chosen = sorted(
+                ranked if settings.max_titles is None else ranked[: settings.max_titles]
+            )
             channels.append(
                 ChannelDraft(
                     channel_id=f"CH{i:03d}",
@@ -118,7 +144,7 @@ class BuildChannels(Block[BuildChannelsInput, BuildChannelsOutput]):
                     genres=theme.genres,
                     uplift=theme.uplift,
                     title_ids=chosen,
-                    candidates=len(fit),
+                    candidates=eligible_count,
                     event_ids=theme.event_ids,
                 )
             )

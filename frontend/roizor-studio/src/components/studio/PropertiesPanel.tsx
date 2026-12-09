@@ -136,7 +136,7 @@ function ConnectionRow({ edge, other, direction, onGo, onRemove }: { edge: FlowE
   );
 }
 
-export function PropertiesPanel({ flow, node, onClose }: { flow: Flow; node: FlowNode; onClose: () => void }) {
+export function PropertiesPanel({ flow, node, onClose, runtime }: { flow: Flow; node: FlowNode; onClose: () => void; runtime?: { settings: unknown; inputSchema: unknown; outputSchema: unknown; output: unknown } }) {
   const { graph } = flow;
   const [output, setOutput] = useState<"schema" | "example">("schema");
   const def = defOf(node);
@@ -186,6 +186,7 @@ export function PropertiesPanel({ flow, node, onClose }: { flow: Flow; node: Flo
           </div>
         )}
 
+        {runtime && <PanelSection title="Settings"><p className="muted small">Canonical Media settings and dependencies are protected by server validation.</p><CodeBlock code={JSON.stringify(runtime.settings, null, 2)} language="json" wrap maxHeight={240} /><details><summary>Input schema</summary><CodeBlock code={JSON.stringify(runtime.inputSchema, null, 2)} language="json" wrap maxHeight={240} /></details></PanelSection>}
         {def.fields.length > 0 && (
           <PanelSection title="Settings" aside={unset.length > 0 && <Badge tone="warning">{`${unset.length} needed`}</Badge>}>
             {def.fields.map((f) => (
@@ -252,10 +253,10 @@ export function PropertiesPanel({ flow, node, onClose }: { flow: Flow; node: Flo
                 onChange={setOutput}
                 options={[
                   { value: "schema", label: "Schema" },
-                  { value: "example", label: "Example data" },
+                  { value: "example", label: runtime ? "Run data" : "Example data" },
                 ]}
               />
-              <CodeBlock code={output === "schema" ? out.schema : out.example} language="json" wrap maxHeight={320} />
+              <CodeBlock code={runtime ? JSON.stringify(output === "schema" ? runtime.outputSchema : runtime.output ?? { status: "No saved output available for this selected run and step" }, null, 2) : output === "schema" ? out.schema : out.example} language="json" wrap maxHeight={320} />
             </div>
           </details>
         </section>

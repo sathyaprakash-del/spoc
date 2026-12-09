@@ -225,6 +225,22 @@ def _summary_line(index: int, total: int, step: StepRecord) -> str:
     return line
 
 
+def _notify_event(
+    callback: Callable[[dict[str, Any]], None] | None,
+    event: dict[str, Any],
+    record: RunRecord,
+) -> bool:
+    if callback is None:
+        return True
+    try:
+        callback(event)
+    except InterruptedError as exc:
+        record.status = "stopped"
+        record.error = str(exc)
+        return False
+    return True
+
+
 def run_usecase(
     usecase_path: Path,
     *,
@@ -239,6 +255,7 @@ def run_usecase(
     ask: Callable[[str], str] | None = None,
     unattended: bool = False,
     results_out: Path | None = None,
+    on_event: Callable[[dict[str, Any]], None] | None = None,
 ) -> RunResult:
     """Run every step in order. Used by the CLI and by research/eval.py.
 
@@ -312,6 +329,18 @@ def run_usecase(
     total = len(usecase.steps)
     approved_by_previous = False
     for index, step in enumerate(usecase.steps, start=1):
+        if not _notify_event(
+            on_event,
+            {
+                "kind": "step_started",
+                "step": step.id,
+                "block": step.block,
+                "index": index,
+                "total": total,
+            },
+            record,
+        ):
+            break
         started = time.perf_counter()
         if step.type == "approval":
             answer = _approve(step.message, mode=approve, dry_run=dry_run, ask=ask)
@@ -322,6 +351,17 @@ def run_usecase(
                 approval=answer,
             )
             record.steps.append(step_record)
+            if not _notify_event(
+                on_event,
+                {
+                    "kind": "step_finished",
+                    "step": step.id,
+                    "status": step_record.status,
+                    "seconds": step_record.seconds,
+                },
+                record,
+            ):
+                break
             log(_summary_line(index, total, step_record))
             if answer.approved is False:
                 record.status = "stopped"
@@ -351,6 +391,17 @@ def run_usecase(
                         approval=answer,
                     )
                     record.steps.append(step_record)
+                    if not _notify_event(
+                        on_event,
+                        {
+                            "kind": "step_finished",
+                            "step": step.id,
+                            "status": step_record.status,
+                            "seconds": step_record.seconds,
+                        },
+                        record,
+                    ):
+                        break
                     log(_summary_line(index, total, step_record))
                     record.status = "stopped"
                     break
@@ -403,11 +454,33 @@ def run_usecase(
                 error="".join(traceback.format_exception_only(exc)).strip(),
             )
             record.steps.append(step_record)
+            if not _notify_event(
+                on_event,
+                {
+                    "kind": "step_finished",
+                    "step": step.id,
+                    "status": step_record.status,
+                    "seconds": step_record.seconds,
+                },
+                record,
+            ):
+                break
             log(_summary_line(index, total, step_record))
             log(f"    error: {step_record.error}")
             record.status = "failed"
             break
         record.steps.append(step_record)
+        if not _notify_event(
+            on_event,
+            {
+                "kind": "step_finished",
+                "step": step.id,
+                "status": step_record.status,
+                "seconds": step_record.seconds,
+            },
+            record,
+        ):
+            break
         log(_summary_line(index, total, step_record))
         approved_by_previous = False
 
@@ -517,7 +590,7 @@ def _collect_results(
             records[record_type] = []
             errors.append(f"results.{record_type}: {exc}")
             log(f"Results: results.{record_type} is empty: {exc}")
-    if any(e.startswith("results.") for e in errors):
+    if record.status == "ok" and any(e.startswith("results.") for e in errors):
         record.status = "failed"
     return Results(
         statement=usecase.statement,
@@ -525,7 +598,7 @@ def _collect_results(
         cost_usd=record.total_cost_usd,
         runtime_s=0.0,
         model_calls=record.total_model_calls,
-        complete=record.status != "failed",
+        complete=record.status == "ok",
         errors=errors,
     )
 

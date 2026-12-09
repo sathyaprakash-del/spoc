@@ -1,5 +1,9 @@
 # Media Decision Intelligence — complete flow requirements
 
+**Current local checkpoint, 9 December 2026:** See the [final implementation report](MEDIA_FINAL_IMPLEMENTATION_REPORT.md) and [machine verification](audit/MEDIA_FINAL_VERIFICATION.json) for shared-template alignment, the connection-form fix, live Kimi 3.1 run and current verification. Earlier counts/planning text below are historical where superseded. The separate connection gate and access-code mechanism have now been removed; Media reuses the Studio email with server-configured local roles.
+
+**Current implementation addendum (9 December 2026):** this document retains its original review evidence and target acceptance requirements. See [current implementation](MEDIA_IMPLEMENTATION.md) and the [live log](MEDIA_IMPLEMENTATION_LOG.md) for changes and executed checks after that review. The original 47/3 canonical audit is historical; the [current recheck](audit/MEDIA_IMPLEMENTATION_CANONICAL_RESULTS.json) is 49 pass / one missing human-label deliverable. Local implementation does not establish hidden-seed, cross-team or human semantic quality.
+
 Updated 9 December against the supplied [official schema](../references/Statement_7_Media_SCHEMA.md). Its defaults and the [canonical audit](MEDIA_CANONICAL_SCHEMA_AUDIT.md) supersede historical open-schema assumptions. Every flow must use USD, exact public source IDs, closed U1–U4 precedence, fixed calendar windows and GO-only final schedules as detailed in the updated architecture.
 
 Reviewed 8 December 2026 on `media-plan-audit`. This is the target acceptance specification for **Media only**, not an implementation-status report. Read with the [architecture](MEDIA_BACKEND_ARCHITECTURE.md), [PDF/edge-case audit](MEDIA_ARCHITECTURE_AUDIT.md), and [actual UI screenshots](MEDIA_UI_FLOW.md).

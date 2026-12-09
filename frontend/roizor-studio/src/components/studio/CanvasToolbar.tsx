@@ -74,6 +74,7 @@ export type CanvasToolbarProps = {
   /** Walk the steps in run order */
   onRun?: () => void;
   running?: boolean;
+  runDisabled?: boolean;
 };
 
 export function CanvasToolbar(p: CanvasToolbarProps) {
@@ -114,7 +115,7 @@ export function CanvasToolbar(p: CanvasToolbarProps) {
       )}
       {p.onRun && (
         <Tooltip content="Test run: run the steps with sample data" side="top" delay={300}>
-          <Button variant="primary" size="sm" className="flow-toolbar__labelled" icon={<Icon icon={PlayIcon} />} loading={p.running} onClick={p.onRun}>
+          <Button variant="primary" size="sm" className="flow-toolbar__labelled" icon={<Icon icon={PlayIcon} />} loading={p.running} disabled={p.runDisabled} onClick={p.onRun}>
             {p.running ? "Running" : "Test run"}
           </Button>
         </Tooltip>

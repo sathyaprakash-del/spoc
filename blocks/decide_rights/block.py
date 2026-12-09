@@ -246,21 +246,19 @@ class DecideRights(Block[DecideRightsInput, DecideRightsOutput]):
                 eff, touches, terr, series_id, episode_no, tid, days, inputs, settings
             )
             counts[label] += 1
-            quotes = {r: e.source.text for e in eff for r in e.refs}
+            quotes = {cl.ref: cl.text for cl in inputs.clauses}
             for touch in touches:
                 quotes.setdefault(touch[0].ref, touch[0].text)
             evidence = [
                 Evidence(
-                    source="contracts",
-                    id=ref.split(" ")[0],
+                    source=f"contracts/{ref.split(' ')[0]}.md",
+                    id=ref,
                     quote=quotes.get(ref, "")[:300] or None,
                 )
                 for ref in refs
             ]
             if not evidence:
-                evidence = [
-                    Evidence(source="rights_queue", id=f"{tid}/{terr}", quote=reason)
-                ]
+                evidence = [Evidence(source="titles.csv", id=tid)]
             results.append(
                 RightsResult(
                     title_id=tid,
@@ -367,7 +365,16 @@ class DecideRights(Block[DecideRightsInput, DecideRightsOutput]):
             or (
                 e.clause.kind == "music"
                 and _music_applies(e.clause, series_id, episode_no, tid)
-                and (not e.clause.codes or terr in e.clause.codes)
+                and (
+                    terr in e.clause.codes
+                    if e.clause.codes
+                    else any(
+                        other.cid == e.cid
+                        and terr in other.clause.codes
+                        and other.clause.kind not in ("music", "exclusion")
+                        for other in eff
+                    )
+                )
             )
         ]
         if blockers:
@@ -414,68 +421,44 @@ class DecideRights(Block[DecideRightsInput, DecideRightsOutput]):
 
         full = [e for e in complete if whole_week(e)]
         short = [e for e in complete if not whole_week(e)]
-        clash = [(f, o) for f in full for o in short if f.cid != o.cid]
+        clash = [
+            (f, o)
+            for f in full
+            for o in short
+            if f.cid != o.cid and f.holder != o.holder
+        ]
         if clash:
             return (
                 "unclear",
                 sorted(_refs([e for pair in clash for e in pair])),
                 "two contracts grant FAST in this territory but disagree about the launch week",
             )
-        covered: set[date] = set()
-        used: list[Eff] = []
-        for e in complete:
-            assert e.clause.start and e.clause.end
-            window = {
-                e.clause.start + timedelta(days=i)
-                for i in range((e.clause.end - e.clause.start).days + 1)
-            }
-            if window & days:
-                covered |= window & days
-                used.append(e)
-        if covered >= days:
-            if unknown:
-                return (
-                    "unclear",
-                    sorted(set(unknown) | _refs(used)),
-                    "a clause that mentions FAST could not be read",
+        # Canonical precedence: U1/U2/U4 before any positive full-week grant.
+        vague = [
+            ref
+            for e in grants
+            for ref in e.refs
+            if e.clause.ambiguous
+            or (
+                "FAST" in e.clause.rights
+                and (
+                    e.clause.conditional
+                    or e.clause.start is None
+                    or e.clause.end is None
                 )
-            refs = _refs(used) | set(amend_refs)
-            for e in eff:
-                if e.clause.kind == "music" and (
-                    e.clause.scope_type == "all"
-                    or (
-                        e.clause.scope_type == "episodes"
-                        and series_id
-                        and e.clause.scope_series == series_id
-                    )
-                    or (
-                        e.clause.scope_type == "titles" and tid in e.clause.scope_titles
-                    )
-                ):
-                    refs.add(e.ref)
-            return "cleared", sorted(refs), "FAST grants cover every launch-week day"
-        vague: list[str] = []
-        for e in grants:
-            c = e.clause
-            if c.ambiguous or (c.conditional and "FAST" in c.rights):
-                if (
-                    c.start
-                    and c.end
-                    and c.start <= inputs.launch_start
-                    and c.end >= inputs.launch_end
-                ):
-                    vague.extend(e.refs)
-            elif "FAST" in c.rights and (c.start is None or c.end is None):
-                ruled_out = (c.start is not None and c.start > inputs.launch_start) or (
-                    c.end is not None and c.end < inputs.launch_end
-                )
-                if not ruled_out:
-                    vague.extend(e.refs)
+            )
+        ]
         if vague:
             return (
                 "unclear",
                 sorted(set(vague)),
-                "the grant is ambiguous or has a missing date",
+                "conditional, missing-date or ambiguous grant (U1/U2/U4)",
+            )
+        if full and not unknown:
+            return (
+                "cleared",
+                sorted(_refs(full) | set(amend_refs)),
+                "a FAST grant covers the territory and every launch-week day",
             )
         if unknown:
             return (

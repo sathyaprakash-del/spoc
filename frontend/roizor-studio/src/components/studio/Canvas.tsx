@@ -152,12 +152,15 @@ export type CanvasProps = {
   onValidate?: () => void;
   onSimulate?: () => void;
   simulating?: boolean;
+  runDisabled?: boolean;
   /** Load a template's sample flow onto the canvas */
+  emptyState?: {title:string;text:string;label:string;onStart:()=>void};
+  availableTemplates?: Template[];
   onTemplate?: (t: Template) => void;
 };
 
 /** The canvas: summary chips on top, the flow, the minimap and the toolbar floating over it */
-export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, onValidate, onSimulate, simulating, onTemplate }: CanvasProps) {
+export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, onValidate, onSimulate, simulating, onTemplate, availableTemplates, runDisabled, emptyState }: CanvasProps) {
   const { graph, selected } = flow;
   const { stages: stageNames, needed: specNeeded, kind: scopeKind } = useScope();
   const kindChanges = scopeKind.changesSystem;
@@ -402,6 +405,9 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
   /* ---------- Pointer: pan the background ---------- */
 
   const onBackgroundDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    // Controls inside the empty canvas must receive their own pointer/click events.
+    // Capturing their pointer here redirects the click to the pan surface.
+    if ((e.target as Element).closest("button, input, textarea, select, a, [role='button']")) return;
     if (e.button !== 0 && e.button !== 1) return;
     const start = { x: e.clientX, y: e.clientY, vx: viewRef.current.x, vy: viewRef.current.y };
     let moved = false;
@@ -697,11 +703,11 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
         {graph.nodes.length === 0 && (
           <div className="flow-empty">
             <EmptyState
-              title="Drag a block here to start"
-              text="Every flow starts with a trigger, then the steps it runs."
+              title={emptyState?.title ?? "Drag a block here to start"}
+              text={emptyState?.text ?? "Every flow starts with a trigger, then the steps it runs."}
               action={
-                <Button variant="secondary" size="sm" onClick={() => flow.addAt("trigger", 0, 60)}>
-                  Add a trigger
+                <Button variant="secondary" size="sm" onClick={emptyState?.onStart ?? (() => flow.addAt("trigger", 0, 60))}>
+                  {emptyState?.label ?? "Add a trigger"}
                 </Button>
               }
             />
@@ -735,7 +741,7 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
           })()}
         </div>
         {onTemplate && (
-          <TemplatesMenu
+          <TemplatesMenu catalog={availableTemplates}
             onPick={(t) => {
               onTemplate(t);
               // Once the new cards are measured, show the whole flow
@@ -781,6 +787,7 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
         onValidate={onValidate}
         onRun={onSimulate}
         running={simulating}
+        runDisabled={runDisabled}
       />
     </div>
   );
@@ -849,14 +856,14 @@ function Minimap({ nodes, heights, selected, view, size, onCenter }: {
 /** Templates, top right of the canvas: sample flows to start from, grouped by kind – this use case's kind first,
  *  then the others, each under its own name (the tile shows the kind, so rows carry no kind badge). Within a group,
  *  this business area's come first. Loading one replaces the canvas; ⌘Z brings the old flow back */
-function TemplatesMenu({ onPick }: { onPick: (t: Template) => void }) {
+function TemplatesMenu({ onPick, catalog = templates }: { onPick: (t: Template) => void; catalog?: Template[] }) {
   const [open, setOpen] = useState(false);
   const { kind, area } = useScope();
   const score = (t: Template) => (t.area === area?.id ? 1 : 0);
   const stepCount = (t: Template) => t.steps.filter((s) => !["trigger", "exception"].includes(blockTypes[s.type]?.kind ?? "")).length;
   // This kind's group first, then the other kinds in their usual order
   const groups = [kind.id, ...kinds.map((k) => k.id).filter((id) => id !== kind.id)]
-    .map((id) => ({ kind: kindOf(id), items: templates.filter((t) => t.kind === id).sort((a, b) => score(b) - score(a)) }))
+    .map((id) => ({ kind: kindOf(id), items: catalog.filter((t) => t.kind === id).sort((a, b) => score(b) - score(a)) }))
     .filter((g) => g.items.length);
   const row = (t: Template) => {
     const k = kindOf(t.kind);

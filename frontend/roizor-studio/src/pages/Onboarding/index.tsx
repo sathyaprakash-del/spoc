@@ -11,6 +11,7 @@
  * Nothing runs from here: it only writes the spec, kept as a draft in this browser (src/lib/spec.ts).
  */
 import { useState, type KeyboardEvent } from "react";
+import { mediaStarter } from "@/components/studio/MediaStudio";
 
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
@@ -28,7 +29,7 @@ import { Logo } from "@/components/studio/Logo";
 import { useCase as sampleUseCase } from "@/data/studio-mock";
 import { areaOf, businessAreas, industry, kindOf, kinds, type IntakeValue, type Kind } from "@/data/taxonomy";
 import { ArrowRightIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, SparklesIcon } from "@/lib/icons";
-import { countStates, draftFromText, groupFields, resolvedValues, starterGraph, statusOf, suggestedSubjects, titleFrom, valueOf } from "@/lib/intake";
+import { countStates, draftFromText, fieldsFor, groupFields, resolvedValues, starterGraph, statusOf, suggestedSubjects, titleFrom, valueOf } from "@/lib/intake";
 import { navigate } from "@/lib/router";
 import { useRailOpen } from "@/lib/rail";
 import { answerSetup, exampleDescription, setupSuggestions, type SetupAction } from "@/lib/setupAssistant";
@@ -228,7 +229,7 @@ function StepDefine({ intake, kind, showErrors }: { intake: Intake; kind: Kind; 
   const [text, setText] = useState("");
   const [filled, setFilled] = useState<string | null>(null);
   const set = (key: string, v: IntakeValue) => setIntake((i) => (i ? { ...i, values: { ...i.values, [key]: v }, touched: [...new Set([...i.touched, key])] } : i));
-  const accept = (key: string) => setIntake((i) => (i ? { ...i, values: { ...i.values, [key]: valueOf(kind.fields.find((f) => f.key === key)!, i.values, area) }, touched: [...new Set([...i.touched, key])] } : i));
+  const accept = (key: string) => setIntake((i) => (i ? { ...i, values: { ...i.values, [key]: valueOf(fieldsFor(kind, area).find((f) => f.key === key)!, i.values, area) }, touched: [...new Set([...i.touched, key])] } : i));
   const fill = () => {
     if (!text.trim()) return;
     setFilled(`Filled in ${fillFrom(text, kind, !!intake.area).join(", ")}. Check what's marked proposed.`);
@@ -278,7 +279,7 @@ function StepDefine({ intake, kind, showErrors }: { intake: Intake; kind: Kind; 
           />
         </div>
       </fieldset>
-      {groupFields(kind.fields).map(({ group, title, fields }) => (
+      {groupFields(fieldsFor(kind, area)).map(({ group, title, fields }) => (
         <fieldset key={group} className="onb-group">
           <legend className="eyebrow onb-group__legend">{title}</legend>
           {fields.map((f) => (
@@ -323,6 +324,7 @@ export default function OnboardingPage() {
       requestAnimationFrame(() => document.getElementById("onb-area")?.focus());
       return;
     }
+    if (area.id === "media" && (kind.id !== "decision" || countStates(kind, intake.values, intake.touched, area).needed > 0)) { setTried(true); return; }
     const values = resolvedValues(kind, intake.values, area);
     const goal = typeof values.goal === "string" ? values.goal : "";
     startUseCase({
@@ -331,10 +333,12 @@ export default function OnboardingPage() {
       values,
       touched: intake.touched,
       // The subject area that covers the KPIs asked for starts picked; the left panel still asks to confirm it
-      subjects: suggestedSubjects(area.id, values).slice(0, 1),
+      subjects: area.id === "media" ? [] : suggestedSubjects(area.id, values).slice(0, 1),
+      mediaSubjectVersion: area.id === "media" ? 3 : undefined,
       subjectsPicked: false,
       title: titleFrom(goal, kind),
-      owner: "",
+      owner: session?.email ?? "",
+      mediaFlowConfirmed: area.id === "media" ? false : undefined,
       graph: starterGraph({ kind: kind.id, values }),
     });
     navigate("/");
@@ -458,6 +462,7 @@ export default function OnboardingPage() {
               )}
 
               <footer className="onb__foot">
+                <Button variant="secondary" size="sm" onClick={() => { startUseCase(mediaStarter()); navigate("/"); }}>Open Media FAST launch</Button>
                 {intake.step === 1 ? (
                   <Button variant="ghost" size="sm" onClick={openSample}>
                     Skip – open the sample use case
