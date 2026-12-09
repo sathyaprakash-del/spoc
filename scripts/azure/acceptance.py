@@ -2,13 +2,17 @@
 """Exercise the deployed loopback proxy with real persisted sessions and subprocess jobs."""
 import http.cookiejar
 import json
+import os
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-BASE='http://127.0.0.1:5173/api/media'
-REPORT=Path('/srv/gradient/runs/hosting-acceptance.json')
+BASE=os.environ.get('MEDIA_CHECK_BASE','http://127.0.0.1:5173/api/media')
+REPORT=Path(os.environ.get('MEDIA_CHECK_REPORT','/srv/gradient/runs/hosting-acceptance.json'))
+PREFIX=os.environ.get('MEDIA_CHECK_PREFIX','azure-hosting')
+AUTHOR=os.environ.get('MEDIA_CHECK_AUTHOR','hosting.author@example.test')
+OUTBOX=Path(os.environ.get('MEDIA_CHECK_OUTBOX','/srv/gradient/outbox/media'))
 
 
 class Client:
@@ -36,27 +40,27 @@ def main():
     author=Client()
     head=Client()
     check('health',author.call('/health'))
-    author.call('/session','POST',{'email':'hosting.author@example.test'},status=403,origin='https://untrusted.example')
+    author.call('/session','POST',{'email':AUTHOR},status=403,origin='https://untrusted.example')
     check('untrusted_origin_rejected')
-    actor=author.call('/session','POST',{'email':'hosting.author@example.test'})
+    actor=author.call('/session','POST',{'email':AUTHOR})
     assert actor['role']=='author'
     leader=head.call('/session','POST',{'email':'programming.head@example.test'})
     assert leader['role']=='programming_head'
     check('author_and_distinct_approver_sessions')
     dataset=author.call('/datasets','POST',{'path':'data/out'})
     check('public_dataset_registered',dataset['body']['inventory'])
-    spec=author.call('/specs','POST',{'title':'Azure hosting acceptance','client_key':'azure-hosting-acceptance-v1'})
+    spec=author.call('/specs','POST',{'title':'Media hosting acceptance','client_key':PREFIX+'-acceptance-v1'})
     valid=author.call('/specs/'+spec['id']+'/validate','POST',{})
     assert valid['valid']
     check('workflow_validated',valid)
-    payload={'revision':spec['revision'],'dataset_id':dataset['id'],'request_key':'azure-hosting-full-run-v1'}
+    payload={'revision':spec['revision'],'dataset_id':dataset['id'],'request_key':PREFIX+'-full-run-v1'}
     job=author.call('/specs/'+spec['id']+'/runs','POST',payload,status=202)
     report.update({'spec_id':spec['id'],'dataset_id':dataset['id'],'run_id':job['id']})
     same=author.call('/specs/'+spec['id']+'/runs','POST',payload,status=202)
     assert same['id']==job['id']
     check('run_request_idempotence')
     if job['state'] in ('queued','running'):
-        author.call('/specs/'+spec['id']+'/runs','POST',{**payload,'request_key':'azure-hosting-busy-probe-v1'},status=409)
+        author.call('/specs/'+spec['id']+'/runs','POST',{**payload,'request_key':PREFIX+'-busy-probe-v1'},status=409)
         check('single_worker_busy_rejected')
     deadline=time.monotonic()+1800
     while job['state'] in ('queued','running','cancel_requested') and time.monotonic()<deadline:
@@ -83,7 +87,7 @@ def main():
         rejected=author.call('/runs/'+job['id']+'/proposals','POST',{'revision':spec['revision'],'channel_ids':[channels[0]['channel_id']]})
         head.call('/proposals/'+rejected['id']+'/decision','POST',{'digest':rejected['body']['digest'],'approve':False,'reason':'Rejection guard acceptance'})
         author.call('/proposals/'+rejected['id']+'/emit','POST',{},status=409)
-        assert not (Path('/srv/gradient/outbox/media')/rejected['id']).exists()
+        assert not (OUTBOX/rejected['id']).exists()
         check('rejected_proposal_writes_no_package')
     author.call('/session','DELETE')
     author.call('/session',status=401)

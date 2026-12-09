@@ -45,9 +45,27 @@ The wrapper dispatches to PG custom dump+matching disk artifacts when PostgreSQL
 
 VM Enhanced backup policy retains seven daily points/two-day instant snapshots. First job completed successfully. Managed PG first automatic Full backup was observed. Existing AMA/DCR/workspace ingestion includes heartbeat/CPU/memory/disk. Notification recipients are unconfigured.
 
-## Native local clone work
+## Native local PostgreSQL clone — ready
 
-The user superseded the temporary Azure development-DB path and requested a full actual local PostgreSQL clone. Native local setup is being completed separately from the verified production publication. The Azure gradient_local database is an earlier development database, not PostgreSQL running on this computer; it is retained without deleting data. Do not run local workers against gradient_media, whose records contain VM paths/PIDs. The native clone must use a fresh local cluster/database, restore an exact production snapshot and matching artifacts, verify hashes before local-only path rebinding, and operate without VPN/SSH forwarding. Final local commands and evidence will be added after that verification. Existing user local services remain untouched.
+Actual local PostgreSQL17.9 runs only on localhost:15433, database gradient_media (same name as Azure), app role gradient_clone_app. This is a separate user-owned cluster under ignored .local-tests/native-postgres/data; existing PostgreSQL service5432 and existing user apps were not modified. TLS1.3/verify-full pins the local localhost certificate. Credentials are generated locally, ACL-protected and ignored; .env contains only the app credential, not the local admin credential.
+
+The production snapshot and matching1,297files were copied to ignored .local-tests/native-clone/app. All25objects/207events and raw JSON hash matched before six known path-field rebindings. Rebinding preserved all other JSON lexemes, IDs, revisions, timestamps and historical fingerprints. Old result/evidence/outbox files remain intact. Local code runs from this isolated serving copy so Windows paths/PIDs never affect Azure production or the user's old data/runs/outbox.
+
+Local UI **http://localhost:5173/** uses IPv6::1 with a separate frontend copy/cache. API **http://127.0.0.1:18001/api/media/health**. Existing user IPv4 services127.0.0.1:5173/8000 remain running; do not confuse them with the new native-local runtime. SSH/VPN is not required; the obsolete task-owned DB SSH forward was stopped. The earlier Azure gradient_local development database is retained unused and is not the local-machine server.
+
+The app is currently running. For later code updates, wait for jobs to finish, then:
+
+    powershell -NoProfile -File scripts/azure/stop-local.ps1
+    uv sync --frozen --group demo --all-extras
+    powershell -NoProfile -File scripts/azure/start-local.ps1
+
+Start refreshes current working source into the isolated local app copy after checking no worker is active, starts the native cluster if needed and launches API/frontend in hidden windows. Existing unrelated user processes are preserved. Stop verifies recorded PID creation times/commands before stopping only task-owned API/frontend. Add -StopDatabase to stop this user-owned native cluster too; it never changes the existing system PostgreSQL service. Current PIDs/logs are in ignored .local-tests/local-processes.json.
+
+Regenerate local ignored .env from this clone's protected app configuration with the repo Python: python -m scripts.azure.native_clone environment. Verify identity/TLS/current counts with python -m scripts.azure.verify_native. Local model defaultsOFF; the production GPT integration remains independently enabled. Preserved Bedrock/Anthropic libraries require no copied AWS credentials.
+
+For cloned history, use demo author hosting.author@example.test and its saved flow; new users have their own filtered workspace. Historical approval fingerprints are preserved, not re-signed. Source changes can make historical proposals stale; create a new local run/approval rather than bypassing that guard.
+
+Requested portable schema-only export is **postgresql_schema.sql at project root**. It came from actual Azure production pg_dump, omits rows/owners/privileges, and was applied to a fresh disposable native database: objects7columns/events4columns,4indexes,1identity sequence,0data rows. Only psql guard commands and public-schema IF NOT EXISTS portability were adjusted. It is an intentional deliverable, not an ignored data dump. Full clone/schema/routing evidence is in local-clone-report.md and ignored verification JSON.
 
 ## Known UI and access limits
 

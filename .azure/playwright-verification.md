@@ -21,3 +21,6 @@ The legacy Decision console /console calls an excluded evaluator-era API and vis
 Three exploratory comparison requests initially used incorrect endpoint suffixes without /records and returned404. They were test-probe errors, corrected to the observed application /records/channels, /records/schedule and /records/rights routes; the actual UI requests returned200 and comparisons passed. These were not migration failures. No artificial outage/error injection or full accessibility certification was performed.
 
 Screenshots are local-only under ignored output/playwright/postgresql/: postgres-old-report.png(empty state),postgres-migrated-old-report.png,postgres-new-report.png,postgres-approver-manage.png. No screenshots or raw session/network credentials are published to Git.
+
+Native-local addendum: localhost5173 UI/health loaded against the native clone; authenticated cloned-history summary/evidence were separately read through API18001. Detailed screens above refer to the VM-IP test. No additional paid model run was needed.
+
