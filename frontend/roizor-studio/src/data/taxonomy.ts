@@ -195,6 +195,17 @@ export const industry = "Retail";
 
 export const businessAreas: BusinessArea[] = [
   {
+    id: "media", name: "Media and Entertainment", icon: ChartColumnIcon,
+    approverRole: "Programming head", breakdowns: ["territory", "genre", "launch week"],
+    subjectAreas: [
+      { id:"media-archive", name:"Archive catalogue", icon:ChartColumnIcon, goldTables:["titles"], kpis:["Slot hours"], blocks:[sb("load_kpis","Load catalogue","read","Public archive inputs."),sb("infer_genre","Infer genre","aggregate","Correct noisy catalogue genres.")] },
+      { id:"media-rights", name:"Rights and contracts", icon:ChartColumnIcon, goldTables:["contracts","title_contracts","rights_queue","territories"], kpis:["Rights clearance"], blocks:[sb("decide_rights","Decide FAST rights","check","Territory-specific source-cited rights decisions.")] },
+      { id:"media-demand", name:"Audience demand", icon:ChartColumnIcon, goldTables:["viewing_monthly","topics","trends_weekly","events"], kpis:["Trend uplift"], blocks:[sb("spot_themes","Spot themes","aggregate","Demand and event-supported opportunities.")] },
+      { id:"media-economics", name:"Ad economics", icon:ChartColumnIcon, goldTables:["ad_demand_weekly","costs","viewing_monthly"], kpis:["Revenue","Cost","Margin"], blocks:[sb("forecast_economics","Forecast economics","compare","USD revenue versus cost.")] },
+      { id:"media-programming", name:"Channel programming and launch", icon:ChartColumnIcon, goldTables:["titles","rights_queue","costs"], kpis:["Slot hours"], blocks:[sb("schedule_channel","Build seven-day schedule","aggregate","Rights-cleared complete launch week."),sb("programming_head_approval","Programming-head approval","approval","Approve the exact local package.")] },
+    ],
+  },
+  {
     id: "marketing",
     name: "Marketing",
     icon: MegaphoneIcon,

@@ -1,0 +1,56 @@
+"""Check documentation links, canonical reference and unchanged input hashes."""
+from pathlib import Path
+from urllib.parse import unquote
+from collections import Counter
+import hashlib, json, re, subprocess
+
+root = Path.cwd()
+docs = list((root / 'docs').rglob('*.md'))
+broken = []
+checked = 0
+for doc in docs:
+    for target in re.findall(r'!?\[[^\]]*\]\(([^)]+)\)', doc.read_text(encoding='utf-8')):
+        if target.startswith(('http:', 'https:', 'mailto:', '#')):
+            continue
+        target = target.split('#', 1)[0].strip('<>')
+        if not target:
+            continue
+        checked += 1
+        if not (doc.parent / unquote(target)).exists():
+            broken.append({'document': str(doc.relative_to(root)), 'target': target})
+base = json.loads((root / 'docs/media/audit/MEDIA_DATA_VALIDATION_RESULTS.json').read_text(encoding='utf-8'))
+changed = [name for name, digest in base['source_file_sha256'].items()
+           if hashlib.sha256((root / 'data/out' / name).read_bytes()).hexdigest() != digest]
+current_files = {str(p.relative_to(root / 'data/out')) for p in (root / 'data/out').rglob('*') if p.is_file()}
+inventory_same = current_files == set(base['source_file_sha256'])
+schema = root / 'docs/references/Statement_7_Media_SCHEMA.md'
+source = Path(r'C:\Users\suganeshwaran\Downloads\Statement_7_Media_SCHEMA.md')
+canonical = json.loads((root / 'docs/media/audit/MEDIA_CANONICAL_VALIDATION_RESULTS.json').read_text(encoding='utf-8'))
+plan = (root / 'docs/media/MEDIA_BACKEND_ARCHITECTURE.md').read_text(encoding='utf-8')
+required = ['USD', 'U1', 'U2', 'U3', 'U4', '$final_outputs.schedule', 'research/hand_labels.csv',
+            'trends_weekly.csv', 'Data fit for Studio fields and KPIs', 'Current document readiness and implementation status']
+missing = [x for x in required if x not in plan]
+branch = subprocess.check_output(['git', 'branch', '--show-current'], text=True).strip()
+tracked = subprocess.check_output(['git', 'diff', '--name-only'], text=True).splitlines()
+report = {
+    'review_date': '2026-12-09', 'branch': branch,
+    'documents_checked': [str(x.relative_to(root)) for x in docs],
+    'local_file_links_checked': checked, 'broken_local_file_links': broken,
+    'canonical_reference_matches_user_file': schema.read_bytes() == source.read_bytes(),
+    'canonical_reference_sha256': hashlib.sha256(schema.read_bytes()).hexdigest(),
+    'canonical_checks': dict(Counter(c['status'] for c in canonical['checks'])),
+    'dataset_files_reverified': len(base['source_file_sha256']),
+    'dataset_file_inventory_unchanged': inventory_same, 'changed_dataset_files': changed,
+    'required_plan_items_missing': missing,
+    'tracked_changed_files': tracked,
+    'application_implementation_changed_by_this_review': False,
+    'historical_validation': 'DOCUMENT_VALIDATION.json remains the earlier pre-canonical baseline',
+    'limits': ['File-link checks do not certify external URLs or every Markdown anchor',
+               'Plan completeness is source-reviewed design coverage, not executed implementation acceptance',
+               'Human semantic review, future-seed generation and other-team runtime remain unverified']
+}
+out = root / 'docs/media/audit/CANONICAL_DOCUMENT_VALIDATION.json'
+out.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+print(json.dumps({k:v for k,v in report.items() if k != 'documents_checked'}, indent=2))
+assert not broken and not changed and inventory_same and not missing
+assert report['canonical_reference_matches_user_file']

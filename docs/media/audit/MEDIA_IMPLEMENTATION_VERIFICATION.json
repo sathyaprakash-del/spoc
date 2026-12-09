@@ -1,0 +1,173 @@
+{
+  "verified_at_utc": "2026-12-08T21:03:50.426893+00:00",
+  "branch": "media-plan-audit",
+  "implementation_committed": false,
+  "push_performed_in_implementation": false,
+  "push_destination_policy": "GitHub spoc only; retain Bitbucket origin without pushes",
+  "regression": {
+    "command": ".\\.venv\\Scripts\\python.exe -m pytest tests blocks examples .local-tests/media/test_connected_media.py .local-tests/media/test_cancellation.py --ignore=tests/test_generator_and_pipeline.py --basetemp=.local-tests/media/tmp-final-external",
+    "passed": 174,
+    "failed": 0,
+    "seconds": 152.88,
+    "generator_executing_module_excluded": true,
+    "execution_environment": "outside Windows sandbox; sandbox ASGI requests stalled"
+  },
+  "static_checks": {
+    "frontend_production_build": "pass",
+    "frontend_chunk_advisory_kb": 560.75,
+    "ruff_blocks_usecase": "pass",
+    "ruff_api_isolated": "pass",
+    "mypy_blocks_usecase": "pass, 32 source files",
+    "git_diff_check": "pass"
+  },
+  "browser": {
+    "steps": [
+      {
+        "name": "Prototype sign-in and Media entry",
+        "status": "pass",
+        "seconds": 3.34
+      },
+      {
+        "name": "Server-authenticated author connection and actual canvas",
+        "status": "pass",
+        "seconds": 2.916
+      },
+      {
+        "name": "Register existing public dataset and validate saved flow",
+        "status": "pass",
+        "seconds": 40.399
+      },
+      {
+        "name": "Real worker run survives browser reload",
+        "status": "pass",
+        "seconds": 25.308
+      },
+      {
+        "name": "GO schedule, rights filtering, pagination and source evidence",
+        "status": "pass",
+        "seconds": 2.379
+      },
+      {
+        "name": "Author requests approval but cannot self-approve",
+        "status": "pass",
+        "seconds": 8.191
+      },
+      {
+        "name": "Programming head reviews and approves exact proposal",
+        "status": "pass",
+        "seconds": 12.66
+      },
+      {
+        "name": "Approved package writes once and repeat is idempotent",
+        "status": "pass",
+        "seconds": 16.971
+      },
+      {
+        "name": "Dark theme and narrow layout",
+        "status": "pass",
+        "seconds": 0.299
+      },
+      {
+        "name": "No uncaught frontend exceptions",
+        "status": "pass",
+        "seconds": 0.005
+      }
+    ],
+    "browser": "Microsoft Edge",
+    "realBackend": true,
+    "generatedData": false
+  },
+  "browser_evidence_location": ".local-tests/media/ (ignored, not published)",
+  "browser_geometry_verified": true,
+  "browser_final_error_banner_absent": true,
+  "visual_inspection": [
+    "connected canvas visible",
+    "actual report with 552/528/420 rights counts and USD decisions",
+    "390px dark layout without page overflow"
+  ],
+  "system_run": {
+    "job_id": "e307d717291d4987104775e7",
+    "folder": "C:\\Users\\suganeshwaran\\Desktop\\gradient_starter_repo\\runs\\media-studio\\jobs\\e307d717291d4987104775e7",
+    "code_fingerprint": "dbc4ee9750e0dd0e54fb8a95bbd8e34a880847d95d1059aa16afd383af68c4a0",
+    "results_sha256": "c2ac5e29fc0d8e1a39b06b9883a35873ec79e4664465a38e36386371fad31f20",
+    "complete": true,
+    "runtime_s": 16.204,
+    "model_calls": 0,
+    "cost_usd": 0.0,
+    "record_counts": {
+      "rights": 1500,
+      "channels": 9,
+      "schedule": 528,
+      "titles": 1480
+    },
+    "rights_labels": {
+      "cleared": 552,
+      "not_cleared": 528,
+      "unclear": 420
+    },
+    "go_channels": 6,
+    "scorecard": "MEDIA_IMPLEMENTATION_SCORECARD.md",
+    "current_code_fingerprint_matches": true
+  },
+  "canonical_check_counts": {
+    "pass": 49,
+    "fail": 1
+  },
+  "canonical_failures": [
+    "canonical_human_label_file"
+  ],
+  "data_integrity": {
+    "generated": false,
+    "baseline_files_rehashed": 616,
+    "changed_files": [],
+    "inventory_unchanged": true,
+    "official_schema_sha256": "95b28eba328264574dd442959979160669b3ec9dc2da5e1119ffc9754591e0fe",
+    "repo_schema_matches_reference": true,
+    "reference_matches_user_download": true
+  },
+  "local_outbox_packages": [
+    {
+      "folder": "outbox\\media\\246af46e25eb923d718d2a0c",
+      "manifest_sha256": "3d812f9afec684a7eab522592b63ff2b060ae58c55604eb38c1ea2c748fffd6b"
+    },
+    {
+      "folder": "outbox\\media\\29b9b511014f554747ebd700",
+      "manifest_sha256": "b34fcefba5cc277d327e9f958ae3deb3412321703389abc6a9b0afd42ea40738"
+    },
+    {
+      "folder": "outbox\\media\\4e224cad38c7425934d5842b",
+      "manifest_sha256": "9a1e538a3238f060e52ffb9b8976f51b1ec7ea2c36c6e0661742a8e16e6a7f98"
+    },
+    {
+      "folder": "outbox\\media\\736983a010a0d24ca96921a0",
+      "manifest_sha256": "08d961a5d57696cf26da73cef517742c8d8f8642e8f361e861c37b98dd2f1189"
+    },
+    {
+      "folder": "outbox\\media\\af2b70c8bc15d01281d71bf2",
+      "manifest_sha256": "2024a7745bfab1371fc1eb2f6ad95dac3c0b62d1dfed63061e4df571fd382156"
+    },
+    {
+      "folder": "outbox\\media\\b446922943edeb1258d98aea",
+      "manifest_sha256": "0a632af6a3a3a91f990c31222b61c9de303f3ec919c3053788fe94c24fbb44ac"
+    },
+    {
+      "folder": "outbox\\media\\be42ae595ab435ce0ae9f1af",
+      "manifest_sha256": "079b12e1ddba172eb316cd3ef81afe77f3375b5b10cfdde5be7a271f55fcede1"
+    },
+    {
+      "folder": "outbox\\media\\e757c1bb2992ae6ecd9fd02f",
+      "manifest_sha256": "6cf8d48a2ad0ffdf8305e9f90d47ab71e88beceda49d93479918c1d9218fef08"
+    }
+  ],
+  "outbox_scope": "local only; real browser verified approved 13-file package and idempotent repeat; no external streaming/email",
+  "python_installed_distributions": 46,
+  "limits": [
+    "Local demo access-code identity; submitted email is not externally verified",
+    "Human blind labels and independent semantic quality pending",
+    "No regeneration, fresh-seed or other-team run in this implementation",
+    "No real provider-backed research or with/without technique score claimed",
+    "Fractional-minute slots explicitly fail pending mentor precision rule",
+    "New tests and test expectation changes remain local; fresh-clone test distribution unresolved",
+    "Single local API process; interrupted blocks restart in an explicit new run rather than checkpoint resume"
+  ]
+}

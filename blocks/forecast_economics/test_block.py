@@ -61,15 +61,19 @@ def _store() -> Store:
         }
     ]
     store.load_rows("raw.viewing_monthly", rows)
-    store.write("kpi.ad_latest", [{"genre": "sci-fi", "territory": "IN", "fill_rate": 0.5, "cpm": 100.0},
-                                  {"genre": "drama", "territory": "IN", "fill_rate": 0.5, "cpm": 100.0}])  # fmt: skip
+    store.write("kpi.ad_latest", [{"genre": "sci-fi", "territory": "IN", "week": "2025-12-29", "fill_rate": 0.5, "cpm": 100.0},
+                                  {"genre": "drama", "territory": "IN", "week": "2025-12-29", "fill_rate": 0.5, "cpm": 100.0}])  # fmt: skip
+    store.load_rows(
+        "raw.trends_weekly",
+        [{"topic": "90s sci-fi", "territory": "IN", "week": "2025-12-29"}],
+    )
     return store
 
 
 def _inputs(title_ids: list[str], feasible: bool = True) -> ForecastInput:
     return ForecastInput.model_validate(
         {
-            "channels": [{"channel_id": "CH1", "territory": "IN", "theme": "90s sci-fi", "topic": "90s sci-fi",
+            "as_of_date": "2026-01-01", "channels": [{"channel_id": "CH1", "territory": "IN", "theme": "90s sci-fi", "topic": "90s sci-fi",
                           "genres": ["sci-fi"], "uplift": 2.0, "title_ids": title_ids}],
             "plans": [{"channel_id": "CH1", "feasible": feasible, "slot_hours": 30.0, "reason": "ok" if feasible else "too short"}],
         }
@@ -96,7 +100,15 @@ def test_go_needs_profit_and_a_working_schedule() -> None:
     store = _store()
     store.write(
         "kpi.ad_latest",
-        [{"genre": "sci-fi", "territory": "IN", "fill_rate": 1.0, "cpm": 100000.0}],
+        [
+            {
+                "genre": "sci-fi",
+                "territory": "IN",
+                "week": "2025-12-29",
+                "fill_rate": 1.0,
+                "cpm": 100000.0,
+            }
+        ],
     )
     assert (
         ForecastEconomics()
@@ -117,7 +129,15 @@ def test_without_the_schedule_rule_a_short_channel_can_go() -> None:
     store = _store()
     store.write(
         "kpi.ad_latest",
-        [{"genre": "sci-fi", "territory": "IN", "fill_rate": 1.0, "cpm": 100000.0}],
+        [
+            {
+                "genre": "sci-fi",
+                "territory": "IN",
+                "week": "2025-12-29",
+                "fill_rate": 1.0,
+                "cpm": 100000.0,
+            }
+        ],
     )
     ctx = make_context(store=store, settings={"require_schedule": False})
     assert (

@@ -14,6 +14,8 @@ Go when the schedule works (at least 24 hours of slots) and revenue is more than
 
 from __future__ import annotations
 
+from datetime import date
+from math import isfinite
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -41,6 +43,7 @@ class PlanIn(BaseModel):
 
 
 class ForecastInput(BaseModel):
+    as_of_date: date
     channels: list[ChannelIn]
     plans: list[PlanIn]
 
@@ -60,6 +63,8 @@ class ChannelResult(BaseModel):
     slot_hours: float
     reason: str
     evidence: list[Evidence]
+    economics: list[dict[str, str | float]] = []
+    stream_cost: float = 0.0
 
 
 class ForecastOutput(BaseModel):
@@ -90,13 +95,19 @@ class ForecastEconomics(Block[ForecastInput, ForecastOutput]):
             str(r["key"]): float(r["value"])
             for r in ctx.store.query("SELECT key, value FROM raw.costs")
         }
+        month_end = inputs.as_of_date.replace(day=1)
+        month_start = month_end.replace(year=month_end.year - 1)
+        window = (
+            f"CAST(v.month || '-01' AS DATE) >= DATE '{month_start}' "
+            f"AND CAST(v.month || '-01' AS DATE) < DATE '{month_end}'"
+        )
         mean_monthly = {
             (str(r["genre"]), str(r["territory"])): float(r["mean_monthly"])
             for r in ctx.store.query(
                 "SELECT g.genre AS genre, v.territory AS territory, "
                 f"sum(v.viewing_hours) / ({int(s.months)} * count(DISTINCT v.title_id)) AS mean_monthly "
                 "FROM raw.viewing_monthly v JOIN clean.title_genre g ON g.title_id = v.title_id "
-                "GROUP BY g.genre, v.territory"
+                f"WHERE {window} GROUP BY g.genre, v.territory"
             )
         }
         ad = {
@@ -115,51 +126,102 @@ class ForecastEconomics(Block[ForecastInput, ForecastOutput]):
                 "FROM raw.titles t JOIN clean.title_genre g ON g.title_id = t.title_id"
             )
         }
+        trend_weeks: dict[tuple[str, str], list[str]] = {}
+        for row in ctx.store.query(
+            "SELECT topic, territory, week FROM raw.trends_weekly"
+        ):
+            if str(row["week"])[:10] <= inputs.as_of_date.isoformat():
+                key = (str(row["topic"]), str(row["territory"]))
+                trend_weeks.setdefault(key, []).append(str(row["week"])[:10])
+        ad_weeks = {
+            (str(r["genre"]), str(r["territory"])): str(r["week"])[:10]
+            for r in ctx.store.query("SELECT genre, territory, week FROM kpi.ad_latest")
+        }
         plans = {p.channel_id: p for p in inputs.plans}
         results: list[ChannelResult] = []
         for ch in inputs.channels:
             revenue = 0.0
             prep = 0.0
             missing = 0
-            for tid in ch.title_ids:
+            breakdown: list[dict[str, str | float]] = []
+            for tid in sorted(set(ch.title_ids)):
                 t = info.get(tid)
                 if t is None:
                     missing += 1
                     continue
                 genre = str(t["genre"])
-                mean = mean_monthly.get((genre, ch.territory), 0.0)
-                fill, cpm = ad.get((genre, ch.territory), (0.0, 0.0))
+                if (genre, ch.territory) not in mean_monthly or (
+                    genre,
+                    ch.territory,
+                ) not in ad:
+                    missing += 1
+                    continue
+                mean = mean_monthly[(genre, ch.territory)]
+                fill, cpm = ad[(genre, ch.territory)]
+                if not all(isfinite(v) and v >= 0 for v in (mean, fill, cpm)):
+                    missing += 1
+                    continue
                 weekly = mean / s.weeks_per_month * ch.uplift
-                revenue += (
+                title_revenue = (
                     weekly * costs["impressions_per_viewing_hour"] * fill * cpm / 1000
                 )
+                revenue += title_revenue
                 rate = costs[
                     "prep_cost_per_hour_cold"
                     if str(t["storage_tier"]) == "cold"
                     else "prep_cost_per_hour_warm"
                 ]
                 prep += rate * float(t["duration_min"]) / 60
+                breakdown.append(
+                    {
+                        "title_id": tid,
+                        "genre": genre,
+                        "mean_monthly_hours": mean,
+                        "expected_weekly_hours": weekly,
+                        "fill_rate": fill,
+                        "cpm_usd": cpm,
+                        "revenue_usd": title_revenue,
+                        "prep_cost_usd": rate * float(t["duration_min"]) / 60,
+                    }
+                )
             cost = prep + s.channel_days * costs["stream_cost_per_channel_day"]
             plan = plans.get(ch.channel_id)
-            feasible = bool(plan and plan.feasible) or not s.require_schedule
+            feasible = (
+                bool(plan and plan.feasible) or not s.require_schedule
+            ) and missing == 0
             profitable = revenue > cost * (1 + s.min_margin)
             decision: Literal["go", "no_go"] = (
                 "go" if feasible and profitable else "no_go"
             )
             if not feasible:
-                reason = plan.reason if plan else "no schedule was built"
+                reason = (
+                    "missing or invalid catalogue/viewing/ad inputs"
+                    if missing
+                    else (plan.reason if plan else "no schedule was built")
+                )
             elif not profitable:
                 reason = f"revenue {revenue:,.0f} does not beat cost {cost:,.0f}"
             else:
-                reason = f"revenue {revenue:,.0f} beats cost {cost:,.0f} (x{revenue / cost:.2f}) and the schedule works"
+                ratio = f"x{revenue / cost:.2f}" if cost else "zero cost"
+                reason = f"revenue {revenue:,.0f} beats cost {cost:,.0f} ({ratio}) and the schedule works"
+            weeks = sorted(set(trend_weeks.get((ch.topic, ch.territory), [])))[-12:]
             evidence = [
-                Evidence(
-                    source="trends_weekly",
-                    id=f"{ch.topic}/{ch.territory}",
-                    quote=f"uplift {ch.uplift:.2f}",
-                ),
-                *[Evidence(source="events", id=e) for e in ch.event_ids],
-                *[Evidence(source="titles", id=t) for t in ch.title_ids[:3]],
+                *[
+                    Evidence(
+                        source="trends_weekly.csv", id=f"{ch.topic}|{ch.territory}|{w}"
+                    )
+                    for w in weeks
+                ],
+                *[Evidence(source="events.csv", id=e) for e in ch.event_ids],
+                *[Evidence(source="titles.csv", id=t) for t in ch.title_ids],
+                *[
+                    Evidence(
+                        source="ad_demand_weekly.csv",
+                        id=f"{g}|{ch.territory}|{ad_weeks[(g, ch.territory)]}",
+                    )
+                    for g in ch.genres
+                    if (g, ch.territory) in ad_weeks
+                ],
             ]
             results.append(
                 ChannelResult(
@@ -175,6 +237,8 @@ class ForecastEconomics(Block[ForecastInput, ForecastOutput]):
                     slot_hours=plan.slot_hours if plan else 0.0,
                     reason=reason,
                     evidence=evidence,
+                    economics=breakdown,
+                    stream_cost=s.channel_days * costs["stream_cost_per_channel_day"],
                 )
             )
             ctx.decide(ch.channel_id, decision, reason)

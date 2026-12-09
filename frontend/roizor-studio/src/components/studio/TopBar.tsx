@@ -6,7 +6,13 @@
  * Notifications, light/dark and the account live at the bottom of the icon rail.
  */
 import { useState, type ReactNode } from "react";
-import { SparklesIcon, AlertIcon, LinkIcon, PencilIcon, CheckIcon } from "@/lib/icons";
+import {
+  SparklesIcon,
+  AlertIcon,
+  LinkIcon,
+  PencilIcon,
+  CheckIcon,
+} from "@/lib/icons";
 
 import { Badge } from "@/components/ui/badge";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
@@ -29,7 +35,13 @@ export type Mode = "design" | "report" | "runs" | "manage";
 export { blockersOf, type Blocker } from "@/lib/lifecycle";
 
 /** A button with a Popover under it */
-function PopoverButton({ trigger, label, width, align = "end", children }: {
+function PopoverButton({
+  trigger,
+  label,
+  width,
+  align = "end",
+  children,
+}: {
   trigger: (open: boolean, toggle: () => void) => ReactNode;
   label: string;
   width?: number;
@@ -40,7 +52,13 @@ function PopoverButton({ trigger, label, width, align = "end", children }: {
   return (
     <span className="anchor">
       {trigger(open, () => setOpen((o) => !o))}
-      <Popover open={open} onClose={() => setOpen(false)} align={align} width={width} aria-label={label}>
+      <Popover
+        open={open}
+        onClose={() => setOpen(false)}
+        align={align}
+        width={width}
+        aria-label={label}
+      >
         {children(() => setOpen(false))}
       </Popover>
     </span>
@@ -48,38 +66,74 @@ function PopoverButton({ trigger, label, width, align = "end", children }: {
 }
 
 /** Share: copy a link to this use case */
-function SharePanel({ title }: { title: string }) {
+function SharePanel({
+  title,
+  share,
+}: {
+  title: string;
+  share?: { url: string; description: string };
+}) {
   const [copied, setCopied] = useState(false);
-  const link = `${window.location.origin}/?use-case=${encodeURIComponent(title.toLowerCase().replace(/\s+/g, "-"))}`;
+  const [copyError, setCopyError] = useState(false);
+  const link =
+    share?.url ??
+    `${window.location.origin}/?use-case=${encodeURIComponent(title.toLowerCase().replace(/\s+/g, "-"))}`;
   return (
     <div className="share">
       <strong>Share “{title}”</strong>
-      <p className="muted small">Anyone in your ROIzor workspace with the link can view this draft. They can't change it.</p>
+      <p className="muted small">
+        {share?.description ??
+          "Anyone in your ROIzor workspace with the link can view this draft. They can't change it."}
+      </p>
       <TextField size="sm" aria-label="Link" value={link} readOnly />
       <Button
         variant="secondary"
         size="sm"
         icon={<Icon icon={copied ? CheckIcon : LinkIcon} />}
-        onClick={() => {
-          navigator.clipboard?.writeText(link).catch(() => {});
-          setCopied(true);
+        onClick={async () => {
+          setCopyError(false);
+          try {
+            if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+            await navigator.clipboard.writeText(link);
+            setCopied(true);
+          } catch {
+            setCopied(false);
+            setCopyError(true);
+          }
         }}
       >
         {copied ? "Link copied" : "Copy link"}
       </Button>
+      {copyError && <p role="alert" className="muted small">Copy was blocked. Select the link above and copy it manually.</p>}
     </div>
   );
 }
 
 /** Go live: what's still missing (each one goes to the step), or a confirm when nothing is */
-function GoLivePanel({ blockers, writes, onGo, onShow, close }: { blockers: Blocker[]; writes: boolean; onGo: () => void; onShow: (stepId: string) => void; close: () => void }) {
+function GoLivePanel({
+  blockers,
+  writes,
+  onGo,
+  onShow,
+  close,
+}: {
+  blockers: Blocker[];
+  writes: boolean;
+  onGo: () => void;
+  onShow: (stepId: string) => void;
+  close: () => void;
+}) {
   if (blockers.length) {
     return (
       <div className="share">
         <strong className="label-row">
           <Icon icon={AlertIcon} /> Not ready to go live
         </strong>
-        <p className="muted small">{blockers.length === 1 ? "One thing is missing:" : `${blockers.length} things are missing:`}</p>
+        <p className="muted small">
+          {blockers.length === 1
+            ? "One thing is missing:"
+            : `${blockers.length} things are missing:`}
+        </p>
         <ul className="golive__list">
           {blockers.map((b) => (
             <li key={b.id}>
@@ -120,7 +174,15 @@ function GoLivePanel({ blockers, writes, onGo, onShow, close }: { blockers: Bloc
 }
 
 /** The use case's name in the breadcrumb, with a pencil to rename it in place */
-function UseCaseName({ title, onRename }: { title: string; onRename: (t: string) => void }) {
+function UseCaseName({
+  title,
+  onRename,
+  disabled = false,
+}: {
+  title: string;
+  onRename: (t: string) => void;
+  disabled?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(title);
   const save = () => {
@@ -130,8 +192,14 @@ function UseCaseName({ title, onRename }: { title: string; onRename: (t: string)
   if (editing) {
     return (
       <span className="usecase-name">
-        <Breadcrumb className="app-header__crumbs" separator="slash" items={[{ label: "Optimization studio", href: "/new" }]} />
-        <span className="muted" aria-hidden>/</span>
+        <Breadcrumb
+          className="app-header__crumbs"
+          separator="slash"
+          items={[{ label: "Optimization studio", href: "/new" }]}
+        />
+        <span className="muted" aria-hidden>
+          /
+        </span>
         <TextField
           size="sm"
           aria-label="Use case name"
@@ -150,13 +218,21 @@ function UseCaseName({ title, onRename }: { title: string; onRename: (t: string)
   }
   return (
     <span className="usecase-name">
-      <Breadcrumb className="app-header__crumbs" separator="slash" items={[{ label: "Optimization studio", href: "/new" }, { label: title || "New use case" }]} />
+      <Breadcrumb
+        className="app-header__crumbs"
+        separator="slash"
+        items={[
+          { label: "Optimization studio", href: "/new" },
+          { label: title || "New use case" },
+        ]}
+      />
       <Tooltip content="Rename" side="bottom" delay={400}>
         <IconButton
           variant="ghost"
           size="sm"
           icon={PencilIcon}
           label="Rename the use case"
+          disabled={disabled}
           onClick={() => {
             setDraft(title);
             setEditing(true);
@@ -168,10 +244,16 @@ function UseCaseName({ title, onRename }: { title: string; onRename: (t: string)
 }
 
 export type TopBarProps = {
+  actions?: ReactNode;
+  share?: { url: string; description: string };
+  publicationPanel?: ReactNode;
   mode: Mode;
   onModeChange: (m: Mode) => void;
   title: string;
   onRename: (t: string) => void;
+  renameDisabled?: boolean;
+  version?: number;
+  unsaved?: boolean;
   owner: string;
   graph: Graph;
   spec: Spec;
@@ -183,19 +265,47 @@ export type TopBarProps = {
   onAssistant: () => void;
 };
 
-export function TopBar({ mode, onModeChange, title, onRename, owner, graph, spec, stage, onGoLive, onShowStep, assistantOpen, onAssistant }: TopBarProps) {
+export function TopBar({
+  mode,
+  onModeChange,
+  title,
+  onRename,
+  renameDisabled = false,
+  version = 1,
+  unsaved = false,
+  owner,
+  graph,
+  spec,
+  stage,
+  onGoLive,
+  onShowStep,
+  assistantOpen,
+  onAssistant,
+  actions,
+  share,
+  publicationPanel,
+}: TopBarProps) {
   const blockers = blockersOf(graph, owner, spec);
   const live = stage === "live";
   return (
     <header className="app-header">
       <div className="app-header__start">
-        <a href="/" className="app-header__brand" aria-label="ROIzor Studio home">
+        <a
+          href="/"
+          className="app-header__brand"
+          aria-label="ROIzor Studio home"
+        >
           <Logo height={26} />
-          <Badge tone="warning" className="app-header__studio">STUDIO</Badge>
+          <Badge tone="warning" className="app-header__studio">
+            STUDIO
+          </Badge>
         </a>
         <Separator orientation="vertical" className="app-header__sep" />
-        <UseCaseName title={title} onRename={onRename} />
-        <Badge tone={live ? "success" : stage === "sandbox" ? "info" : "neutral"} dot>{`${stageLabel[stage]}${live && spec.paused ? " · paused" : ""} · v1`}</Badge>
+        <UseCaseName key={renameDisabled ? "readonly" : "editable"} title={title} onRename={onRename} disabled={renameDisabled} />
+        <Badge
+          tone={live ? "success" : stage === "sandbox" ? "info" : "neutral"}
+          dot
+        >{`${stageLabel[stage]}${live && spec.paused ? " · paused" : ""} · v${version}${unsaved ? " · Unsaved" : ""}`}</Badge>
       </div>
 
       <SegmentedControl<Mode>
@@ -213,31 +323,66 @@ export function TopBar({ mode, onModeChange, title, onRename, owner, graph, spec
       />
 
       <div className="app-header__end">
-        <Tooltip content={assistantOpen ? "Close the assistant" : "Assistant"} side="bottom" delay={400}>
-          <IconButton variant="ghost" icon={SparklesIcon} label="Assistant" aria-expanded={assistantOpen} pressed={assistantOpen} onClick={onAssistant} />
+        <Tooltip
+          content={assistantOpen ? "Close the assistant" : "Assistant"}
+          side="bottom"
+          delay={400}
+        >
+          <IconButton
+            variant="ghost"
+            icon={SparklesIcon}
+            label="Assistant"
+            aria-expanded={assistantOpen}
+            pressed={assistantOpen}
+            onClick={onAssistant}
+          />
         </Tooltip>
         <Separator orientation="vertical" className="app-header__sep" />
+        {actions}
         <PopoverButton
           label="Share"
           width={320}
           trigger={(open, toggle) => (
-            <Button variant="ghost" size="sm" aria-haspopup="dialog" aria-expanded={open} onClick={toggle}>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              onClick={toggle}
+            >
               Share
             </Button>
           )}
         >
-          {() => <SharePanel title={title} />}
+          {() => <SharePanel title={title} share={share} />}
         </PopoverButton>
         <PopoverButton
           label="Go live"
           width={320}
           trigger={(open, toggle) => (
-            <Button variant="primary" size="sm" aria-haspopup="dialog" aria-expanded={open} onClick={toggle} disabled={live}>
+            <Button
+              variant="primary"
+              size="sm"
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              onClick={toggle}
+              disabled={live}
+            >
               {live ? "Live" : "Go live"}
             </Button>
           )}
         >
-          {(close) => <GoLivePanel blockers={blockers} writes={kindOf(spec.kind).changesSystem} onGo={onGoLive} onShow={onShowStep} close={close} />}
+          {(close) =>
+            publicationPanel ?? (
+              <GoLivePanel
+                blockers={blockers}
+                writes={kindOf(spec.kind).changesSystem}
+                onGo={onGoLive}
+                onShow={onShowStep}
+                close={close}
+              />
+            )
+          }
         </PopoverButton>
       </div>
     </header>

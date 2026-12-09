@@ -81,7 +81,7 @@ class LaunchRequest(Block[LaunchRequestInput, LaunchRequestOutput]):
                         f"- Territory: {c.territory}",
                         f"- Trend uplift: {c.uplift:.2f}",
                         f"- Titles: {len(c.title_ids)}, {c.slot_hours:.1f} hours of slots per cycle",
-                        f"- Forecast: revenue {c.revenue:,.0f} against cost {c.cost:,.0f} INR per week",
+                        f"- Forecast: revenue {c.revenue:,.2f} against cost {c.cost:,.2f} USD per week",
                         f"- Why: {c.reason}",
                         "",
                         "Titles: " + ", ".join(c.title_ids),

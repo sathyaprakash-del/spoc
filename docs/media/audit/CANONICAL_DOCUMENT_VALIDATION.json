@@ -1,0 +1,43 @@
+{
+  "review_date": "2026-12-09",
+  "branch": "media-plan-audit",
+  "documents_checked": [
+    "docs\\GRADIENT_PROCESS_REFERENCE.md",
+    "docs\\README.md",
+    "docs\\ROIZOR_STUDIO_UI.md",
+    "docs\\media\\ENVIRONMENT_SETUP.md",
+    "docs\\media\\MEDIA_ARCHITECTURE_AUDIT.md",
+    "docs\\media\\MEDIA_BACKEND_ARCHITECTURE.md",
+    "docs\\media\\MEDIA_CANONICAL_SCHEMA_AUDIT.md",
+    "docs\\media\\MEDIA_DATA_REQUIREMENTS_AUDIT.md",
+    "docs\\media\\MEDIA_FLOW_REQUIREMENTS.md",
+    "docs\\media\\MEDIA_UI_FLOW.md",
+    "docs\\media\\README.md",
+    "docs\\references\\GRADIENT_SCHEMA_GUIDANCE.md",
+    "docs\\references\\Statement_7_Media_SCHEMA.md",
+    "docs\\media\\audit\\MEDIA_OFFLINE_BASELINE_SCORECARD.md",
+    "docs\\media\\audit\\SCORER_EDGE_PROBES.md"
+  ],
+  "local_file_links_checked": 153,
+  "broken_local_file_links": [],
+  "canonical_reference_matches_user_file": true,
+  "canonical_reference_sha256": "95b28eba328264574dd442959979160669b3ec9dc2da5e1119ffc9754591e0fe",
+  "canonical_checks": {
+    "pass": 47,
+    "fail": 3
+  },
+  "dataset_files_reverified": 616,
+  "dataset_file_inventory_unchanged": true,
+  "changed_dataset_files": [],
+  "required_plan_items_missing": [],
+  "tracked_changed_files": [
+    ".gitignore"
+  ],
+  "application_implementation_changed_by_this_review": false,
+  "historical_validation": "DOCUMENT_VALIDATION.json remains the earlier pre-canonical baseline",
+  "limits": [
+    "File-link checks do not certify external URLs or every Markdown anchor",
+    "Plan completeness is source-reviewed design coverage, not executed implementation acceptance",
+    "Human semantic review, future-seed generation and other-team runtime remain unverified"
+  ]
+}

@@ -1,35 +1,36 @@
-# yaml-language-server: $schema=../../contract/manifest.schema.json
 name: build_channels
 version: 1.0.0
-description: For each theme, picks the titles whose rights are cleared in the theme's territory and whose real genre and year fit the theme.
+description: For each theme, picks the titles whose rights are cleared in the theme's
+  territory and whose real genre and year fit the theme.
 use_when:
-  - A theme (genres, years, territory) must be turned into a list of titles that may legally run.
+- A theme (genres, years, territory) must be turned into a list of titles that may
+  legally run.
 not_for:
-  - Scheduling; the next block orders the titles in time.
+- Scheduling; the next block orders the titles in time.
 inputs:
-  - name: themes
-    type: list[Theme]
-  - name: rights
-    type: list[RightsResult]
-    description: Rights decisions; only cleared pairs are used.
+- name: themes
+  type: list[Theme]
+- name: rights
+  type: list[RightsResult]
+  description: Rights decisions; only cleared pairs are used.
 outputs:
-  - name: channels
-    type: list[ChannelDraft]
-    description: One per theme, with channel_id, title_ids and how many titles fit.
-  - name: summary
-    type: str
+- name: channels
+  type: list[ChannelDraft]
+  description: One per theme, with channel_id, title_ids and how many titles fit.
+- name: summary
+  type: str
 data_needed:
-  - raw.titles (title_id, year, genre)
-  - clean.title_genre (when genre_source is inferred)
-  - raw.viewing_monthly (title_id, territory, viewing_hours)
+- raw.titles (title_id, year, genre)
+- clean.title_genre (when genre_source is inferred)
+- raw.viewing_monthly (title_id, territory, viewing_hours)
 writes: []
 needs_approval: false
 settings:
   max_titles:
-    default: 80
-    description: Most titles on one channel; the most viewed in the territory are kept.
+    default: null
+    description: Optional selection cap; null uses the whole eligible pool.
   genre_source:
     default: inferred
     description: inferred (from synopsis) or catalogue.
 use_case_types:
-  - decision_intelligence
+- decision_intelligence

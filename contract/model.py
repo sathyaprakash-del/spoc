@@ -327,6 +327,76 @@ class AnthropicModel(Model):
         )
 
 
+class BedrockConverseModel(Model):
+    """AWS Converse adapter for a verified Bedrock model or inference profile.
+
+    The operator supplies the exact model ID. This adapter does not assume that a
+    requested model brand exists in an account, and never substitutes a model.
+    """
+
+    provider = "bedrock-converse"
+
+    def __init__(
+        self,
+        model_id: str,
+        *,
+        client: Any = None,
+        aws_profile: str | None = None,
+        aws_region: str = "us-east-1",
+        timeout_s: float = 30.0,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(model_id, **kwargs)
+        if client is None:
+            import importlib
+
+            try:
+                boto3 = importlib.import_module("boto3")
+                config = importlib.import_module("botocore.config").Config(
+                    connect_timeout=min(timeout_s, 10),
+                    read_timeout=timeout_s,
+                    retries={"max_attempts": 1, "mode": "standard"},
+                )
+                client = boto3.Session(profile_name=aws_profile).client(
+                    "bedrock-runtime", region_name=aws_region, config=config
+                )
+            except Exception as exc:
+                raise ModelError(
+                    f"AWS model client is unavailable: {type(exc).__name__}"
+                ) from exc
+        self._client: Any = client
+
+    def _send(self, system: str, messages: list[Message], max_tokens: int) -> RawReply:
+        request: dict[str, Any] = {
+            "modelId": self.model_id,
+            "messages": [
+                {"role": m.role, "content": [{"text": m.content}]} for m in messages
+            ],
+            "inferenceConfig": {"maxTokens": max_tokens},
+        }
+        if system:
+            request["system"] = [{"text": system}]
+        try:
+            response = self._client.converse(**request)
+        except Exception as exc:
+            raise ModelError(f"AWS model request failed: {type(exc).__name__}") from exc
+        if response.get("stopReason") in {
+            "guardrail_intervened",
+            "content_filtered",
+            "refusal",
+        }:
+            raise ModelError("AWS model declined this request")
+        text = "".join(
+            p["text"] for p in response["output"]["message"]["content"] if "text" in p
+        )
+        usage = response["usage"]
+        return RawReply(
+            text=text,
+            input_tokens=int(usage["inputTokens"]),
+            output_tokens=int(usage["outputTokens"]),
+        )
+
+
 class OpenAIModel(Model):
     """OpenAI-style models through the Responses API: OpenAI directly, or Azure AI."""
 
@@ -411,6 +481,14 @@ def _build(
     within about two timeouts instead of the SDK default of 10 minutes x 3 tries.
     """
     net: dict[str, Any] = {"timeout": timeout_s, "max_retries": MAX_RETRIES}
+    if provider == "bedrock-converse":
+        return BedrockConverseModel(
+            model_id,
+            aws_profile=env.get("AWS_PROFILE", "").strip() or None,
+            aws_region=env.get("AWS_REGION", "").strip() or "us-east-1",
+            timeout_s=timeout_s,
+            **kwargs,
+        )
     if provider == "bedrock":
         client = _anthropic().AnthropicBedrock(
             aws_region=env.get("AWS_REGION", "").strip() or "us-east-1",
@@ -441,6 +519,7 @@ def _build(
 
 # The hackathon's models, as issued by cloud ops. Override with MODEL_ID in .env.
 DEFAULT_MODEL_IDS = {
+    "bedrock-converse": "",  # Exact account-accessible model/profile ID is required.
     "bedrock": "global.anthropic.claude-sonnet-5-5",  # Claude Sonnet 5.5 on AWS Bedrock
     "azure": "gpt-6.2-sol",  # the Azure AI deployment name
     "foundry": "claude-sonnet-5-5",  # the Foundry deployment name
@@ -477,6 +556,8 @@ def make_model(env: Mapping[str, str] | None = None) -> Model | None:
             f"{', '.join(DEFAULT_MODEL_IDS)}, or leave it empty to run offline"
         )
     model_id = env.get("MODEL_ID", "").strip() or DEFAULT_MODEL_IDS[provider]
+    if provider == "bedrock-converse" and not model_id:
+        _require(env, "MODEL_ID", provider)
     budget_text = env.get("MODEL_BUDGET_USD", "").strip()
     budget = Budget(cap_usd=float(budget_text) if budget_text else DEFAULT_BUDGET_USD)
 

@@ -24,6 +24,9 @@ export type Intake = {
 export type Stage = "draft" | "sandbox" | "live";
 
 export type Spec = {
+  mediaSpecId?: string;
+  mediaFlowConfirmed?: boolean;
+  mediaSubjectVersion?: number;
   kind: KindId;
   area: string;
   values: Record<string, IntakeValue>;

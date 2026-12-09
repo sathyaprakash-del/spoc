@@ -61,7 +61,7 @@ const isEmpty = (v: ConfigValue | undefined) => v == null || v === "" || (Array.
 export function needsOf(node: FlowNode, graph: Graph): string[] {
   const def = defOf(node);
   const needs = def.fields.filter((f) => "required" in f && f.required && isEmpty(node.config[f.key])).map((f) => `Set: ${f.label}`);
-  if (def.kind !== "trigger" && !graph.edges.some((e) => e.to === node.id)) needs.push("Connect it to the flow");
+  if (def.kind !== "trigger" && !def.startsFlow && !graph.edges.some((e) => e.to === node.id)) needs.push("Connect it to the flow");
   return needs;
 }
 

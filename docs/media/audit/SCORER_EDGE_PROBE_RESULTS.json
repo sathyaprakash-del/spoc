@@ -1,0 +1,39 @@
+{
+  "review_date": "2026-12-08",
+  "source_commit": "fd1c9bd27bb88b0840a0a8fd432f408483089c99",
+  "scorer_source": "research/eval.py",
+  "scorer_source_sha256": "d51d1eab79848e28fdc5a4a041b65645d44fd2d58ff3bf0da2fbf258d25cc993",
+  "statement_pdf_sha256": "c7d12e33bc85f82827c3e128f80ee1b708a1271514d6bc86fb9555150eb99f1b",
+  "handbook_pdf_sha256": "fa26bef6388485af5031c6bdc86f59c5445c813f1da332da979d71cca0a00803",
+  "method": "AST-extracted existing pure check_schedule function plus arithmetic counterexamples; no runner/model/provider calls",
+  "P01_zero_length_final_slot": {
+    "interval": ["2026-12-15T00:00", "2026-12-22T00:00"],
+    "one_hour_distinct_title_slots": 168,
+    "appended_final_slot": {"start_ts": "2026-12-22T00:00", "end_ts": "2026-12-22T00:00"},
+    "observed_scorer_issues": [],
+    "required_behavior": "Reject the zero-length final slot"
+  },
+  "P02_series_restart_subset": {
+    "catalogue_episode_numbers": [1, 2, 3],
+    "scheduled_episode_numbers_repeated": [2, 3],
+    "slot_minutes": 720,
+    "slots": 14,
+    "observed_scorer_issues": [],
+    "required_behavior": "Do not accept 3-to-2 cycling as proof of the statement's episode-1 restart rule"
+  },
+  "P03_fractional_slot": {
+    "duration_min": 60,
+    "ad_minutes_per_hour": 0.5,
+    "fixed_formula_minutes": 60.5,
+    "existing_round_to_integer_minutes": 60,
+    "required_behavior": "Agree statement-compatible timestamp precision/value domain; do not silently round"
+  },
+  "P04_selection_cap": {
+    "eligible_unique_titles": 200,
+    "minutes_each": 10,
+    "full_cycle_minutes": 2000,
+    "top_80_minutes": 800,
+    "repeat_threshold_minutes": 1440,
+    "required_behavior": "Do not discard a feasible opportunity solely due to a selection cap"
+  }
+}

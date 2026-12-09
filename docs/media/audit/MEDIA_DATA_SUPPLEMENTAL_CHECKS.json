@@ -1,0 +1,81 @@
+{
+  "dataset": "data/out",
+  "checks": [
+    {
+      "name": "amendment_graph_acyclic",
+      "status": "pass",
+      "detail": {
+        "cycle_starts": []
+      }
+    },
+    {
+      "name": "no_unfilled_contract_placeholders",
+      "status": "pass",
+      "detail": {
+        "contracts_with_placeholders": []
+      }
+    },
+    {
+      "name": "series_episode_keys_unique",
+      "status": "pass",
+      "detail": {
+        "duplicate_count": 0
+      }
+    },
+    {
+      "name": "territory_split_tag_has_label_difference",
+      "status": "pass",
+      "detail": {
+        "titles_with_cross_territory_label_change": 20,
+        "tagged_distinct_titles": 20
+      }
+    },
+    {
+      "name": "amendment_tag_has_linked_amendment",
+      "status": "pass",
+      "detail": {
+        "tagged_pairs": 60,
+        "without_linked_amendment": []
+      }
+    },
+    {
+      "name": "window_later_tag_has_explicit_later_period",
+      "status": "pass",
+      "detail": {
+        "confirmed_pairs": 100,
+        "unconfirmed_examples": []
+      }
+    },
+    {
+      "name": "schema_and_template_genres_need_agreement",
+      "status": "warning",
+      "detail": {
+        "additional_genres": [
+          "animation",
+          "crime",
+          "music",
+          "war",
+          "western"
+        ],
+        "note": "Schema explicitly says systems must not depend on its unconfirmed genre list; warning is provenance/agreement drift, not a statement enum breach"
+      }
+    },
+    {
+      "name": "fixed_parameters_traceability",
+      "status": "warning",
+      "detail": {
+        "missing_from_schema_documented_params": [
+          "launch_offset_days",
+          "launch_days",
+          "currency",
+          "schema_version"
+        ],
+        "note": "Statement fixes launch days; costs contain numeric rates. Missing documented metadata still needs schema reconciliation."
+      }
+    }
+  ],
+  "check_counts": {
+    "pass": 6,
+    "warning": 2
+  }
+}

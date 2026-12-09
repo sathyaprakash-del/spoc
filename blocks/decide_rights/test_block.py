@@ -114,8 +114,8 @@ def test_exclusion_overrides_grant_and_music_is_per_episode() -> None:
     got = run(cl, [c], [("E1", "IN"), ("E1", "LK"), ("E2", "IN")], info)
     assert got[("E1", "IN")].rights == "cleared"
     assert (
-        "C1 §3.1" in got[("E1", "IN")].clause_refs
-    )  # the music clause names this series
+        "C1 §3.1" not in got[("E1", "IN")].clause_refs
+    )  # a nonapplicable music exception is not a cleared reference
     assert got[("E1", "LK")].rights == "not_cleared"
     assert got[("E2", "IN")].rights == "not_cleared"
 
@@ -183,7 +183,7 @@ def test_unclear_cases_and_conflict() -> None:
     ruled_out = run(
         [grant("C1", "§1.1", ["IN"], None, date(2026, 1, 1))], [c], [("T1", "IN")]
     )
-    assert ruled_out[("T1", "IN")].rights == "not_cleared"
+    assert ruled_out[("T1", "IN")].rights == "unclear"
     c2 = ContractIn(contract_id="C2", amends="", titles=["T1"])
     both = run(
         [
@@ -267,7 +267,7 @@ def test_conditional_ambiguous_and_missing_period_parts_are_unclear() -> None:
         [c],
         [("T1", "IN")],
     )
-    assert later_start[("T1", "IN")].rights == "not_cleared"
+    assert later_start[("T1", "IN")].rights == "unclear"
 
 
 def test_two_contracts_that_disagree_about_the_week_conflict() -> None:
@@ -282,3 +282,33 @@ def test_two_contracts_that_disagree_about_the_week_conflict() -> None:
         [("T1", "IN")],
     )
     assert same[("T1", "IN")].rights == "cleared"
+
+
+def test_partial_grants_cannot_be_unioned_to_clear() -> None:
+    a = ContractIn(contract_id="C1", amends="", titles=["T1"])
+    b = ContractIn(contract_id="C2", amends="", titles=["T1"])
+    got = run(
+        [
+            grant("C1", "§1.1", ["IN"], LS, date(2026, 2, 3)),
+            grant("C2", "§1.1", ["IN"], date(2026, 2, 4), LE),
+        ],
+        [a, b],
+        [("T1", "IN")],
+    )
+    assert got[("T1", "IN")].rights == "not_cleared"
+
+
+def test_unclear_pattern_precedes_an_additional_clear_grant() -> None:
+    a = ContractIn(contract_id="C1", amends="", titles=["T1"])
+    b = ContractIn(contract_id="C2", amends="", titles=["T1"])
+    got = run(
+        [
+            grant("C1", "§1.1", ["IN"], LS, LE),
+            grant("C2", "§1.1", ["IN"], LS, LE, conditional=True),
+        ],
+        [a, b],
+        [("T1", "IN")],
+    )
+    assert got[("T1", "IN")].rights == "unclear"
+    evidence = got[("T1", "IN")].evidence[0]
+    assert evidence.source == "contracts/C2.md" and evidence.id == "C2 §1.1"

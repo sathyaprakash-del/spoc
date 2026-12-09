@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMedia } from "@/lib/useMedia";
+import MediaStudio from "@/components/studio/MediaStudio";
 
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
@@ -68,7 +69,7 @@ function focusWhenReady(selectors: string[]) {
 /** The Studio opens the use case set up on the start screen (App sends you there when there's none) */
 export default function StudioPage() {
   const { spec } = useUseCase();
-  return spec ? <Studio spec={spec} /> : null;
+  return spec ? spec.area === "media" ? <MediaStudio spec={spec} /> : <Studio spec={spec} /> : null;
 }
 
 function Studio({ spec }: { spec: Spec }) {

@@ -1,0 +1,820 @@
+{
+  "schema_reference": "docs\\references\\Statement_7_Media_SCHEMA.md",
+  "default_choices": [
+    "C1 U3 included",
+    "C2 observed-title denominator",
+    "C3 catalogue gap",
+    "C4 in-territory queue decoys"
+  ],
+  "data_regenerated": false,
+  "system_results": "runs\\media-studio\\jobs\\91ffc3a43323aa459318b761\\results.json",
+  "checks": [
+    {
+      "name": "exact_twelve_genres",
+      "status": "pass",
+      "detail": [
+        "action",
+        "animation",
+        "comedy",
+        "crime",
+        "documentary",
+        "drama",
+        "family",
+        "horror",
+        "music",
+        "sci-fi",
+        "war",
+        "western"
+      ]
+    },
+    {
+      "name": "exact_territory_region_table",
+      "status": "pass",
+      "detail": {
+        "FR": "Europe",
+        "DE": "Europe",
+        "ES": "Europe",
+        "IT": "Europe",
+        "NL": "Europe",
+        "SE": "Europe",
+        "GB": "UK and Ireland",
+        "IE": "UK and Ireland",
+        "US": "North America",
+        "CA": "North America",
+        "MX": "Latin America",
+        "BR": "Latin America",
+        "AU": "Asia Pacific",
+        "JP": "Asia Pacific",
+        "IN": "South Asia"
+      }
+    },
+    {
+      "name": "id_format:titles",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "id_format:contracts",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "id_format:events",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "series_id_format",
+      "status": "pass",
+      "detail": "S plus three digits, or empty for films"
+    },
+    {
+      "name": "theme_id_format",
+      "status": "pass",
+      "detail": [
+        "TH1",
+        "TH2",
+        "TH3",
+        "TH4",
+        "TH5",
+        "TH6",
+        "TH7",
+        "TH8",
+        "TH9"
+      ]
+    },
+    {
+      "name": "no_extra_or_missing_columns:titles",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "title_id",
+          "series_id",
+          "episode_no",
+          "kind",
+          "year",
+          "genre",
+          "cast",
+          "duration_min",
+          "synopsis",
+          "storage_tier"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:contracts",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "contract_id",
+          "rights_holder",
+          "file",
+          "amends"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:title_contracts",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "title_id",
+          "contract_id"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:territories",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "territory_code",
+          "region"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:rights_queue",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "title_id",
+          "territory"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:topics",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "topic",
+          "genre",
+          "year_from",
+          "year_to",
+          "cast_member"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:trends_weekly",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "topic",
+          "territory",
+          "week",
+          "search_interest"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:events",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "event_id",
+          "date",
+          "territory",
+          "kind",
+          "description",
+          "related_topic"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:ad_demand_weekly",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "genre",
+          "territory",
+          "week",
+          "fill_rate",
+          "cpm"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:costs",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "key",
+          "value"
+        ]
+      }
+    },
+    {
+      "name": "no_extra_or_missing_columns:viewing_monthly",
+      "status": "pass",
+      "detail": {
+        "actual": [
+          "title_id",
+          "genre",
+          "territory",
+          "month",
+          "viewing_hours"
+        ]
+      }
+    },
+    {
+      "name": "year_1950_2025",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "film_episode_duration_ranges",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": []
+      }
+    },
+    {
+      "name": "cast_one_to_four_nonempty_names",
+      "status": "pass",
+      "detail": "Name inventedness needs human review"
+    },
+    {
+      "name": "synopsis_one_to_three_plain_sentences",
+      "status": "pass",
+      "detail": {
+        "bad_count": 0,
+        "examples": [],
+        "note": "Sentence heuristic; semantic inventedness is not machine-certified"
+      }
+    },
+    {
+      "name": "catalogue_genre_noise_8_to_12_percent",
+      "status": "pass",
+      "detail": {
+        "wrong": 500,
+        "total": 5000,
+        "rate": 0.1
+      }
+    },
+    {
+      "name": "topics_unique_one_genre_no_pipe",
+      "status": "pass",
+      "detail": {
+        "topics": 100
+      }
+    },
+    {
+      "name": "topic_cast_member_exists",
+      "status": "pass",
+      "detail": "Any nonempty cast_member must appear in a title cast"
+    },
+    {
+      "name": "event_topics_nonempty_and_existing",
+      "status": "pass",
+      "detail": "Canonical schema does not allow an empty related_topic"
+    },
+    {
+      "name": "exact_52_weeks_and_grid:trends_weekly",
+      "status": "pass",
+      "detail": {
+        "groups": 1500,
+        "expected_groups": 1500,
+        "bad_week_groups": 0,
+        "last_week": "2026-12-07"
+      }
+    },
+    {
+      "name": "exact_52_weeks_and_grid:ad_demand_weekly",
+      "status": "pass",
+      "detail": {
+        "groups": 180,
+        "expected_groups": 180,
+        "bad_week_groups": 0,
+        "last_week": "2026-12-07"
+      }
+    },
+    {
+      "name": "ad_two_decimal_fields",
+      "status": "pass",
+      "detail": "fill_rate and cpm string precision"
+    },
+    {
+      "name": "viewing_one_decimal",
+      "status": "pass",
+      "detail": {
+        "bad_rows": 0
+      }
+    },
+    {
+      "name": "true_genre_population_every_territory",
+      "status": "pass",
+      "detail": "No 0/0 monthly-mean population"
+    },
+    {
+      "name": "amendments_target_originals_only",
+      "status": "pass",
+      "detail": {
+        "amendment_rows": 12
+      }
+    },
+    {
+      "name": "canonical_contract_structure",
+      "status": "pass",
+      "detail": {
+        "bad_documents": [],
+        "count": 0
+      }
+    },
+    {
+      "name": "amendment_repeats_original_titles",
+      "status": "pass",
+      "detail": {
+        "mismatches": []
+      }
+    },
+    {
+      "name": "title_links_include_every_amendment",
+      "status": "pass",
+      "detail": {
+        "missing_links": []
+      }
+    },
+    {
+      "name": "closed_U1_to_U4_coverage",
+      "status": "pass",
+      "detail": {
+        "queue_pair_counts": {
+          "U1": 105,
+          "U2": 105,
+          "U3": 105,
+          "U4": 105
+        },
+        "unclear_without_supported_pattern": [],
+        "note": "Pattern metadata + matched public terms, not an independent human legal opinion"
+      }
+    },
+    {
+      "name": "label_mix_additional_cleared_minimum",
+      "status": "pass",
+      "detail": {
+        "cleared": 552,
+        "not_cleared": 528,
+        "unclear": 420
+      }
+    },
+    {
+      "name": "wrong_genre_inside_and_default_decoys",
+      "status": "pass",
+      "detail": [
+        {
+          "theme_id": "TH1",
+          "wrong_inside": 5,
+          "eligible_wrong_genre_decoys": 3
+        },
+        {
+          "theme_id": "TH2",
+          "wrong_inside": 8,
+          "eligible_wrong_genre_decoys": 3
+        },
+        {
+          "theme_id": "TH3",
+          "wrong_inside": 6,
+          "eligible_wrong_genre_decoys": 3
+        },
+        {
+          "theme_id": "TH4",
+          "wrong_inside": 10,
+          "eligible_wrong_genre_decoys": 3
+        },
+        {
+          "theme_id": "TH5",
+          "wrong_inside": 8,
+          "eligible_wrong_genre_decoys": 3
+        },
+        {
+          "theme_id": "TH6",
+          "wrong_inside": 6,
+          "eligible_wrong_genre_decoys": 3
+        },
+        {
+          "theme_id": "TH7",
+          "wrong_inside": 7,
+          "eligible_wrong_genre_decoys": 3
+        },
+        {
+          "theme_id": "TH8",
+          "wrong_inside": 6,
+          "eligible_wrong_genre_decoys": 3
+        },
+        {
+          "theme_id": "TH9",
+          "wrong_inside": 6,
+          "eligible_wrong_genre_decoys": 3
+        }
+      ]
+    },
+    {
+      "name": "planted_event_within_28_days",
+      "status": "pass",
+      "detail": [
+        {
+          "theme_id": "TH1",
+          "events_in_previous_28_days": 1
+        },
+        {
+          "theme_id": "TH2",
+          "events_in_previous_28_days": 1
+        },
+        {
+          "theme_id": "TH3",
+          "events_in_previous_28_days": 1
+        },
+        {
+          "theme_id": "TH4",
+          "events_in_previous_28_days": 1
+        },
+        {
+          "theme_id": "TH5",
+          "events_in_previous_28_days": 1
+        },
+        {
+          "theme_id": "TH6",
+          "events_in_previous_28_days": 1
+        },
+        {
+          "theme_id": "TH7",
+          "events_in_previous_28_days": 1
+        },
+        {
+          "theme_id": "TH8",
+          "events_in_previous_28_days": 1
+        },
+        {
+          "theme_id": "TH9",
+          "events_in_previous_28_days": 1
+        }
+      ]
+    },
+    {
+      "name": "themes_unique_territory_genre",
+      "status": "pass",
+      "detail": "One genre and no duplicate territory/genre planted theme"
+    },
+    {
+      "name": "no_title_in_two_planted_themes",
+      "status": "pass",
+      "detail": {
+        "overlapping_titles": 0
+      }
+    },
+    {
+      "name": "stronger_opportunity_trap_thresholds",
+      "status": "pass",
+      "detail": [
+        {
+          "theme_id": "TH1",
+          "uplift": 3.0569105691056913,
+          "slot_hours": 116.13333333333334,
+          "ratio": 40.85392224111165
+        },
+        {
+          "theme_id": "TH2",
+          "uplift": 3.0569105691056913,
+          "slot_hours": 110.91666666666667,
+          "ratio": 40.7080095398875
+        },
+        {
+          "theme_id": "TH3",
+          "uplift": 2.9836065573770494,
+          "slot_hours": 114.15,
+          "ratio": 46.15648431047546
+        },
+        {
+          "theme_id": "TH4",
+          "uplift": 3.2254335260115607,
+          "slot_hours": 117.18333333333334,
+          "ratio": 40.49735566853592
+        },
+        {
+          "theme_id": "TH5",
+          "uplift": 3.050847457627119,
+          "slot_hours": 115.4,
+          "ratio": 38.24992954684629
+        },
+        {
+          "theme_id": "TH6",
+          "uplift": 2.9743589743589745,
+          "slot_hours": 116.85,
+          "ratio": 40.395625547395234
+        },
+        {
+          "theme_id": "TH7",
+          "uplift": 3.574468085106383,
+          "slot_hours": 10.283333333333333,
+          "ratio": 14.146600697426758
+        },
+        {
+          "theme_id": "TH8",
+          "uplift": 2.7096774193548385,
+          "slot_hours": 7.2,
+          "ratio": 27.70566688684609
+        },
+        {
+          "theme_id": "TH9",
+          "uplift": 3.5142857142857147,
+          "slot_hours": 9.15,
+          "ratio": 18.610614033281916
+        }
+      ]
+    },
+    {
+      "name": "nonplanted_uplift_at_most_1_2_and_defined_mean",
+      "status": "pass",
+      "detail": {
+        "violations": [],
+        "count": 0
+      }
+    },
+    {
+      "name": "stronger_tag_and_series_minimums",
+      "status": "pass",
+      "detail": {
+        "pairs": {
+          "music_partial": 60,
+          "missing_episode": 10,
+          "window_later": 100,
+          "amendment": 60,
+          "territory_split": 40
+        },
+        "missing_episode_series": [
+          "S007",
+          "S008",
+          "S009",
+          "S010",
+          "S011"
+        ],
+        "music_partial_series": [
+          "S001",
+          "S002",
+          "S003",
+          "S004",
+          "S005",
+          "S006"
+        ]
+      }
+    },
+    {
+      "name": "model_written_fraction",
+      "status": "pass",
+      "detail": {
+        "model_written": 0,
+        "total": 1794
+      }
+    },
+    {
+      "name": "repo_schema_is_canonical_copy",
+      "status": "pass",
+      "detail": {
+        "canonical_sha256": "95b28eba328264574dd442959979160669b3ec9dc2da5e1119ffc9754591e0fe",
+        "repo_sha256": "95b28eba328264574dd442959979160669b3ec9dc2da5e1119ffc9754591e0fe",
+        "note": "Read-only verification compares the current repository schema with the unchanged official reference"
+      }
+    },
+    {
+      "name": "canonical_human_label_file",
+      "status": "fail",
+      "detail": {
+        "required": "research/hand_labels.csv",
+        "exists": false,
+        "note": "Existing _key blind sheet is not the canonical final research file and is still blank"
+      }
+    },
+    {
+      "name": "existing_result_schedules_go_only",
+      "status": "pass",
+      "detail": {
+        "schedule_rows": 528
+      }
+    },
+    {
+      "name": "existing_result_evidence_source_names",
+      "status": "pass",
+      "detail": {
+        "sources": {
+          "contracts/C0001.md": 30,
+          "contracts/C0002.md": 30,
+          "contracts/C0003.md": 30,
+          "contracts/C0004.md": 30,
+          "contracts/C0005.md": 30,
+          "contracts/C0006.md": 30,
+          "contracts/C0007.md": 30,
+          "contracts/C0008.md": 30,
+          "contracts/C0009.md": 30,
+          "contracts/C0010.md": 30,
+          "contracts/C0011.md": 30,
+          "contracts/C0012.md": 30,
+          "contracts/C0013.md": 30,
+          "contracts/C0014.md": 30,
+          "contracts/C0015.md": 30,
+          "contracts/C0016.md": 30,
+          "contracts/C0017.md": 30,
+          "contracts/C0018.md": 30,
+          "contracts/C0019.md": 30,
+          "contracts/C0020.md": 30,
+          "contracts/C0021.md": 30,
+          "contracts/C0022.md": 30,
+          "contracts/C0023.md": 30,
+          "contracts/C0024.md": 30,
+          "contracts/C0025.md": 30,
+          "contracts/C0026.md": 30,
+          "contracts/C0027.md": 30,
+          "contracts/C0028.md": 30,
+          "contracts/C0029.md": 30,
+          "contracts/C0030.md": 30,
+          "contracts/C0031.md": 30,
+          "contracts/C0032.md": 30,
+          "contracts/C0033.md": 30,
+          "contracts/C0034.md": 30,
+          "contracts/C0035.md": 30,
+          "contracts/C0036.md": 30,
+          "contracts/C0037.md": 15,
+          "titles.csv": 2533,
+          "contracts/C0044.md": 14,
+          "contracts/C0045.md": 14,
+          "contracts/C0046.md": 14,
+          "contracts/C0047.md": 14,
+          "contracts/C0048.md": 14,
+          "contracts/C0049.md": 14,
+          "contracts/C0050.md": 15,
+          "contracts/C0051.md": 30,
+          "contracts/C0052.md": 30,
+          "contracts/C0053.md": 30,
+          "contracts/C0054.md": 30,
+          "contracts/C0055.md": 30,
+          "contracts/C0056.md": 15,
+          "contracts/C0057.md": 9,
+          "contracts/C0058.md": 9,
+          "contracts/C0059.md": 9,
+          "contracts/C0060.md": 9,
+          "contracts/C0061.md": 9,
+          "contracts/C0062.md": 9,
+          "contracts/C0063.md": 9,
+          "contracts/C0064.md": 9,
+          "contracts/C0065.md": 9,
+          "contracts/C0066.md": 30,
+          "contracts/C0068.md": 30,
+          "contracts/C0070.md": 30,
+          "contracts/C0072.md": 30,
+          "contracts/C0074.md": 30,
+          "contracts/C0076.md": 30,
+          "contracts/C0067.md": 9,
+          "contracts/C0069.md": 9,
+          "contracts/C0071.md": 9,
+          "contracts/C0073.md": 9,
+          "contracts/C0075.md": 9,
+          "contracts/C0077.md": 9,
+          "contracts/C0078.md": 30,
+          "contracts/C0080.md": 30,
+          "contracts/C0082.md": 30,
+          "contracts/C0084.md": 30,
+          "contracts/C0086.md": 30,
+          "contracts/C0088.md": 30,
+          "contracts/C0079.md": 24,
+          "contracts/C0081.md": 24,
+          "contracts/C0083.md": 24,
+          "contracts/C0085.md": 21,
+          "contracts/C0087.md": 21,
+          "contracts/C0089.md": 21,
+          "contracts/C0090.md": 30,
+          "contracts/C0091.md": 30,
+          "contracts/C0094.md": 30,
+          "contracts/C0095.md": 30,
+          "contracts/C0098.md": 30,
+          "contracts/C0099.md": 30,
+          "contracts/C0102.md": 30,
+          "contracts/C0103.md": 30,
+          "contracts/C0106.md": 30,
+          "contracts/C0107.md": 30,
+          "contracts/C0110.md": 30,
+          "contracts/C0111.md": 30,
+          "contracts/C0092.md": 24,
+          "contracts/C0093.md": 24,
+          "contracts/C0096.md": 24,
+          "contracts/C0097.md": 24,
+          "contracts/C0100.md": 24,
+          "contracts/C0101.md": 24,
+          "contracts/C0104.md": 21,
+          "contracts/C0105.md": 21,
+          "contracts/C0108.md": 21,
+          "contracts/C0109.md": 21,
+          "contracts/C0112.md": 21,
+          "contracts/C0113.md": 21,
+          "contracts/C0114.md": 30,
+          "contracts/C0116.md": 30,
+          "contracts/C0118.md": 30,
+          "contracts/C0120.md": 30,
+          "contracts/C0122.md": 30,
+          "contracts/C0124.md": 30,
+          "contracts/C0115.md": 24,
+          "contracts/C0117.md": 24,
+          "contracts/C0119.md": 24,
+          "contracts/C0121.md": 21,
+          "contracts/C0123.md": 21,
+          "contracts/C0125.md": 21,
+          "contracts/C0138.md": 30,
+          "contracts/C0140.md": 30,
+          "contracts/C0142.md": 30,
+          "contracts/C0144.md": 30,
+          "contracts/C0146.md": 30,
+          "contracts/C0148.md": 30,
+          "contracts/C0139.md": 21,
+          "contracts/C0141.md": 21,
+          "contracts/C0143.md": 21,
+          "contracts/C0145.md": 21,
+          "contracts/C0147.md": 18,
+          "contracts/C0149.md": 18,
+          "contracts/C0150.md": 30,
+          "contracts/C0152.md": 30,
+          "contracts/C0154.md": 30,
+          "contracts/C0156.md": 30,
+          "contracts/C0158.md": 30,
+          "contracts/C0160.md": 30,
+          "contracts/C0151.md": 21,
+          "contracts/C0153.md": 21,
+          "contracts/C0155.md": 21,
+          "contracts/C0157.md": 21,
+          "contracts/C0159.md": 18,
+          "contracts/C0161.md": 18,
+          "contracts/C0162.md": 9,
+          "contracts/C0163.md": 9,
+          "contracts/C0164.md": 8,
+          "contracts/C0165.md": 8,
+          "contracts/C0166.md": 8,
+          "contracts/C0167.md": 8,
+          "contracts/C0168.md": 20,
+          "contracts/C0170.md": 10,
+          "contracts/C0171.md": 20,
+          "contracts/C0173.md": 10,
+          "contracts/C0174.md": 20,
+          "contracts/C0176.md": 10,
+          "contracts/C0177.md": 20,
+          "contracts/C0179.md": 10,
+          "contracts/C0180.md": 20,
+          "contracts/C0182.md": 10,
+          "contracts/C0183.md": 20,
+          "contracts/C0185.md": 10,
+          "contracts/C0186.md": 30,
+          "contracts/C0188.md": 30,
+          "contracts/C0190.md": 30,
+          "contracts/C0192.md": 30,
+          "contracts/C0194.md": 30,
+          "contracts/C0196.md": 30,
+          "contracts/C0187.md": 15,
+          "contracts/C0189.md": 15,
+          "contracts/C0191.md": 15,
+          "contracts/C0193.md": 15,
+          "contracts/C0195.md": 15,
+          "contracts/C0197.md": 15,
+          "contracts/C0198.md": 16,
+          "contracts/C0199.md": 16,
+          "contracts/C0200.md": 12,
+          "contracts/C0201.md": 12,
+          "contracts/C0202.md": 12,
+          "contracts/C0203.md": 12,
+          "trends_weekly.csv": 108,
+          "events.csv": 9,
+          "ad_demand_weekly.csv": 9
+        },
+        "noncanonical_sources": [],
+        "note": "System output check, not a generated-input failure"
+      }
+    },
+    {
+      "name": "dataset_unchanged",
+      "status": "pass",
+      "detail": {
+        "files": 616
+      }
+    }
+  ],
+  "counts": {
+    "pass": 49,
+    "fail": 1
+  },
+  "limitations": [
+    "No independent human semantic/inventedness review",
+    "No regeneration/timing or different-seed test, per user instruction",
+    "Pattern tests use evaluator-only structured truth; never expose it to System",
+    "No shared alternative selection was supplied; defaults used"
+  ]
+}

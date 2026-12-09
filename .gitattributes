@@ -1,0 +1,3 @@
+# Preserve the organiser-supplied schema reference byte-for-byte on Windows.
+docs/references/Statement_7_Media_SCHEMA.md -text
+data/SCHEMA.md -text

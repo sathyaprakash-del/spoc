@@ -1,73 +1,101 @@
-# Statement 7, Media and Entertainment: launch a themed FAST channel from the archive.
-# Decision intelligence: it reads data and contracts, decides, and only after the programming
-# head approves does it put the launch request in the outbox.
 name: launch_themed_fast_channel
 statement: 7
-description: Which archive titles can legally run on a FAST channel next week in each territory, and which trending themes are worth launching as channels?
-
-# Paths are relative to the repo root. --data-dir on the command line overrides data_dir.
+description: Which archive titles can legally run on a FAST channel next week in each
+  territory, and which trending themes are worth launching as channels?
 blocks_dir: blocks
 data_dir: data/out
 graph: null
 outbox: outbox
-
 steps:
-  # 1. Load the archive, viewing and ad demand into clean and KPI layers.
-  - id: kpis
-    block: load_kpis
-
-  # Real genre of every title (the catalogue genre is sometimes wrong).
-  - id: genres
-    block: infer_genre
-    settings: {method: classifier, use_model: false}
-
-  # 2. Spot channel opportunities from trends, events and ad demand.
-  - id: themes
-    block: spot_themes
-    inputs: {as_of_date: $kpis.as_of_date}
-
-  # 3. Clear the rights. Rules read the clauses; a model reads only clauses the rules cannot.
-  - id: contracts
-    block: parse_contracts
-    settings: {use_model: true, max_model_calls: 40}
-
-  - id: rights
-    block: decide_rights
-    inputs:
-      clauses: $contracts.clauses
-      contracts: $contracts.contracts
-      launch_start: $kpis.launch_start
-      launch_end: $kpis.launch_end
-
-  # 4. Build the channel and its 7-day schedule.
-  - id: channels
-    block: build_channels
-    inputs: {themes: $themes.themes, rights: $rights.results}
-
-  - id: schedule
-    block: schedule_channel
-    inputs:
-      channels: $channels.channels
-      launch_start: $kpis.launch_start
-      launch_end: $kpis.launch_end
-
-  # 5. Forecast the economics. Go or no-go.
-  - id: forecast
-    block: forecast_economics
-    inputs: {channels: $channels.channels, plans: $schedule.plans}
-
-  # 6. Approve and launch (dry run). Nothing is sent without the programming head's approval.
-  - id: programming_head_approval
-    type: approval
-    message: Programming head, approve the launch of the go channels (plans, schedules and launch request go to the outbox)?
-
-  - id: launch
-    block: launch_request
-    inputs: {channels: $forecast.results, schedule: $schedule.schedule}
-
-# What goes into results.json (make eval): record type -> a list output of a step.
+- id: kpis
+  block: load_kpis
+- id: genres
+  block: infer_genre
+  settings:
+    method: classifier
+    use_model: true
+    max_model_calls: 3
+- id: corrected_kpis
+  block: refresh_media_kpis
+  inputs:
+    as_of_date: $kpis.as_of_date
+- id: themes
+  block: spot_themes
+  inputs:
+    as_of_date: $kpis.as_of_date
+- id: contracts
+  block: parse_contracts
+  settings:
+    use_model: true
+    max_model_calls: 3
+- id: media_graph
+  block: build_media_graph
+  inputs:
+    clauses: $contracts.clauses
+- id: reviewed
+  block: review_contract_clauses
+  inputs:
+    clauses: $contracts.clauses
+    graph: $media_graph.graph
+- id: rights
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $kpis.launch_start
+    launch_end: $kpis.launch_end
+- id: verified_rights
+  block: verify_rights_evidence
+  inputs:
+    rights: $rights.results
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $kpis.launch_start
+    launch_end: $kpis.launch_end
+- id: channels
+  block: build_channels
+  inputs:
+    themes: $themes.themes
+    rights: $verified_rights.results
+  settings:
+    max_titles: null
+- id: schedule
+  block: schedule_channel
+  inputs:
+    channels: $channels.channels
+    launch_start: $kpis.launch_start
+    launch_end: $kpis.launch_end
+- id: validated_plan
+  block: validate_media_plan
+  inputs:
+    channels: $channels.channels
+    schedule: $schedule.schedule
+    plans: $schedule.plans
+    rights: $verified_rights.results
+    launch_start: $kpis.launch_start
+    launch_end: $kpis.launch_end
+- id: forecast
+  block: forecast_economics
+  inputs:
+    channels: $channels.channels
+    plans: $validated_plan.plans
+    as_of_date: $kpis.as_of_date
+- id: final_outputs
+  block: finalize_media_outputs
+  inputs:
+    channels: $forecast.results
+    schedule: $validated_plan.schedule
+- id: programming_head_approval
+  type: approval
+  message: Programming head, approve the launch of the go channels (plans, schedules
+    and launch request go to the outbox)?
+- id: launch
+  block: launch_request
+  inputs:
+    channels: $final_outputs.channels
+    schedule: $final_outputs.schedule
 results:
-  rights: $rights.results
-  channels: $forecast.results
-  schedule: $schedule.schedule
+  rights: $verified_rights.results
+  channels: $final_outputs.channels
+  schedule: $final_outputs.schedule
   titles: $genres.results

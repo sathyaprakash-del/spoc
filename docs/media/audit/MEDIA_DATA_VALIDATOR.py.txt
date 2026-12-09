@@ -1,0 +1,278 @@
+"""Read-only dataset audit. Run from repo root with .venv/Scripts/python.exe.
+
+The .txt extension keeps this audit evidence outside application source checks.
+Writes reports only under docs/media/audit; never writes data/out or calls a model.
+"""
+from pathlib import Path
+from collections import Counter, defaultdict
+from datetime import date, timedelta
+from decimal import Decimal
+import ast
+import csv
+import hashlib
+import json
+import math
+import re
+import sys
+
+sys.stdout.reconfigure(encoding="utf-8")
+ROOT = Path.cwd()
+DATA = ROOT / "data/out"
+DEST = ROOT / "docs/media/audit/MEDIA_DATA_VALIDATION_RESULTS.json"
+checks = []
+inventory = {}
+
+def check(name, ok, detail, severity="error"):
+    checks.append({"name": name, "status": "pass" if ok else ("warning" if severity == "warning" else "fail"), "detail": detail})
+
+def digest(path):
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for part in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(part)
+    return h.hexdigest()
+
+before = {str(p.relative_to(DATA)): digest(p) for p in sorted(DATA.rglob("*")) if p.is_file()}
+required = {
+    "titles": "title_id series_id episode_no kind year genre cast duration_min synopsis storage_tier",
+    "contracts": "contract_id rights_holder file amends",
+    "title_contracts": "title_id contract_id",
+    "territories": "territory_code region",
+    "rights_queue": "title_id territory",
+    "viewing_monthly": "title_id genre territory month viewing_hours",
+    "topics": "topic genre year_from year_to cast_member",
+    "trends_weekly": "topic territory week search_interest",
+    "events": "event_id date territory kind description related_topic",
+    "ad_demand_weekly": "genre territory week fill_rate cpm",
+    "costs": "key value",
+}
+keys = {
+    "titles": ["title_id"], "contracts": ["contract_id"], "title_contracts": ["title_id", "contract_id"],
+    "territories": ["territory_code"], "rights_queue": ["title_id", "territory"],
+    "viewing_monthly": ["title_id", "territory", "month"], "topics": ["topic", "genre"],
+    "trends_weekly": ["topic", "territory", "week"], "events": ["event_id"],
+    "ad_demand_weekly": ["genre", "territory", "week"], "costs": ["key"],
+}
+
+tables = {}
+for name, columns in required.items():
+    path = DATA / (name + ".csv")
+    check("file:" + name, path.is_file(), str(path.relative_to(ROOT)))
+    if name == "viewing_monthly":
+        continue
+    with path.open(encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        rows = list(reader)
+        headers = reader.fieldnames or []
+    tables[name] = rows
+    missing = sorted(set(columns.split()) - set(headers))
+    check("columns:" + name, not missing, {"missing": missing, "extra": sorted(set(headers) - set(columns.split()))})
+    seen = set(); duplicates = 0; malformed = 0
+    for row in rows:
+        k = tuple(row[x] for x in keys[name])
+        duplicates += k in seen; seen.add(k)
+        malformed += None in row or any(v is None for v in row.values())
+    check("keys:" + name, not duplicates, {"duplicate_rows": duplicates})
+    check("shape:" + name, not malformed, {"malformed_rows": malformed})
+    inventory[name] = {"rows": len(rows), "columns": headers, "bytes": path.stat().st_size}
+
+meta = json.loads((DATA / "meta.json").read_text(encoding="utf-8"))
+asof = date.fromisoformat(meta["as_of_date"])
+start, end = asof + timedelta(days=7), asof + timedelta(days=13)
+check("metadata", meta.get("statement") == 7 and isinstance(meta.get("seed"), int) and isinstance(meta.get("params"), dict), meta)
+titles = {r["title_id"]: r for r in tables["titles"]}
+contracts = {r["contract_id"]: r for r in tables["contracts"]}
+territories = {r["territory_code"]: r["region"] for r in tables["territories"]}
+topic_names = {r["topic"] for r in tables["topics"]}
+check("minimum_sizes", all([len(titles) >= 5000, len(contracts) >= 600, len(territories) >= 15, len(tables["rights_queue"]) >= 1500, len(topic_names) >= 100, len(tables["events"]) >= 50]), {"titles": len(titles), "contracts": len(contracts), "territories": len(territories), "queue": len(tables["rights_queue"]), "topics": len(topic_names), "events": len(tables["events"])})
+bad_titles = []
+for r in titles.values():
+    bad = r["kind"] not in {"film", "episode"} or r["storage_tier"] not in {"cold", "warm"} or not r["synopsis"].strip()
+    try:
+        bad |= int(r["duration_min"]) <= 0 or not 1850 <= int(r["year"]) <= asof.year + 5
+        if r["kind"] == "episode": bad |= not r["series_id"] or int(r["episode_no"]) <= 0
+        else: bad |= bool(r["series_id"] or r["episode_no"])
+    except (ValueError, TypeError): bad = True
+    if bad: bad_titles.append(r["title_id"])
+check("title_values", not bad_titles, {"bad_count": len(bad_titles), "examples": bad_titles[:12]})
+check("territory_codes", all(re.fullmatch("[A-Z]{2}", k) and v for k, v in territories.items()), list(territories))
+fk = []
+for name in ["title_contracts", "rights_queue", "trends_weekly", "events", "ad_demand_weekly"]:
+    for r in tables[name]:
+        if "title_id" in r and r["title_id"] not in titles: fk.append([name, "title", r["title_id"]])
+        if "contract_id" in r and r["contract_id"] not in contracts: fk.append([name, "contract", r["contract_id"]])
+        if "territory" in r and r["territory"] not in territories: fk.append([name, "territory", r["territory"]])
+        if name == "trends_weekly" and r["topic"] not in topic_names: fk.append([name, "topic", r["topic"]])
+        if name == "events" and r["related_topic"] and r["related_topic"] not in topic_names: fk.append([name, "topic", r["related_topic"]])
+check("foreign_keys_small_tables", not fk, {"bad_count": len(fk), "examples": fk[:12]})
+events_bad = [r["event_id"] for r in tables["events"] if r["kind"] not in {"award", "anniversary", "sports", "release"} or not r["description"].strip()]
+for r in tables["events"]:
+    try: date.fromisoformat(r["date"])
+    except ValueError: events_bad.append(r["event_id"])
+check("events_values", not events_bad, {"bad_count": len(events_bad), "examples": events_bad[:12]})
+
+trends = defaultdict(dict); ads = defaultdict(dict); bad_weekly = []
+for name, groups in [("trends_weekly", trends), ("ad_demand_weekly", ads)]:
+    for r in tables[name]:
+        try:
+            w = date.fromisoformat(r["week"])
+            valid = w.weekday() == 0
+            if name == "trends_weekly":
+                v = int(r["search_interest"]); valid &= 0 <= v <= 100; group = (r["topic"], r["territory"]); value = v
+            else:
+                fill, cpm = float(r["fill_rate"]), float(r["cpm"]); valid &= math.isfinite(fill) and 0 <= fill <= 1 and math.isfinite(cpm) and cpm >= 0; group = (r["genre"], r["territory"]); value = (fill, cpm)
+            groups[group][w] = value
+            if not valid: bad_weekly.append([name, r["week"]])
+        except (ValueError, TypeError): bad_weekly.append([name, r.get("week")])
+check("weekly_values", not bad_weekly, {"bad_count": len(bad_weekly), "examples": bad_weekly[:12]})
+check("weekly_52_coverage", all(len(v) == 52 for v in [*trends.values(), *ads.values()]), {"trend_groups": len(trends), "trend_week_counts": dict(Counter(len(v) for v in trends.values())), "ad_groups": len(ads), "ad_week_counts": dict(Counter(len(v) for v in ads.values()))})
+check("trend_topic_territory_grid", len(trends) == len(topic_names) * len(territories), {"actual": len(trends), "expected": len(topic_names) * len(territories)})
+latest = asof - timedelta(days=asof.weekday())
+required_weeks = {latest - timedelta(weeks=n) for n in range(12)}
+missing_window = [list(g) for g, v in trends.items() if not required_weeks <= set(v)]
+check("latest_12_calendar_trend_weeks", not missing_window, {"latest": latest.isoformat(), "groups_missing": len(missing_window), "examples": missing_window[:12]})
+costs = {r["key"]: Decimal(r["value"]) for r in tables["costs"]}
+cost_keys = {"impressions_per_viewing_hour", "ad_minutes_per_hour", "prep_cost_per_hour_cold", "prep_cost_per_hour_warm", "stream_cost_per_channel_day"}
+check("cost_settings", cost_keys <= set(costs) and all(v.is_finite() and v >= 0 for v in costs.values()), {k: str(v) for k, v in costs.items()})
+
+viewing_totals = defaultdict(float); viewing_months = set(); month_masks = defaultdict(set); viewing_bad = []; view_keys = set(); duplicates = 0; count = 0
+path = DATA / "viewing_monthly.csv"
+with path.open(encoding="utf-8", newline="") as f:
+    reader = csv.DictReader(f); headers = reader.fieldnames or []
+    check("columns:viewing_monthly", set(required["viewing_monthly"].split()) <= set(headers), headers)
+    for r in reader:
+        count += 1; tid, terr, month = r["title_id"], r["territory"], r["month"]
+        k = (tid, terr, month); duplicates += k in view_keys; view_keys.add(k)
+        try:
+            dt = date.fromisoformat(month + "-01"); hours = float(r["viewing_hours"])
+            ok = tid in titles and terr in territories and re.fullmatch(r"\d{4}-\d{2}", month) and math.isfinite(hours) and hours >= 0 and r["genre"] == titles[tid]["genre"]
+        except (ValueError, KeyError): ok = False; hours = 0
+        if not ok and len(viewing_bad) < 12: viewing_bad.append(k)
+        viewing_totals[(tid, terr)] += hours; month_masks[(tid, terr)].add(month); viewing_months.add(month)
+inventory["viewing_monthly"] = {"rows": count, "columns": headers, "bytes": path.stat().st_size}
+check("viewing_values_and_references", not viewing_bad, {"invalid_examples": viewing_bad, "all_rows_scanned": count})
+check("keys:viewing_monthly", not duplicates, {"duplicate_rows": duplicates})
+month_before = date(asof.year, asof.month, 1) - timedelta(days=1)
+expected_months = {(date(month_before.year - ((n + 12 - month_before.month) // 12), ((month_before.month - 1 - n) % 12) + 1, 1)).strftime("%Y-%m") for n in range(12)}
+check("schema_viewing_month_window", viewing_months == expected_months, {"actual": sorted(viewing_months), "expected": sorted(expected_months)})
+check("viewing_months_per_pair", all(len(v) <= 12 for v in month_masks.values()), dict(Counter(len(v) for v in month_masks.values())))
+
+links = defaultdict(set)
+for r in tables["title_contracts"]: links[r["contract_id"]].add(r["title_id"])
+texts = {}; clause_refs = set(); bad_docs = []; bad_schedules = []; format_drift = []; template_phrases = Counter()
+for cid, r in contracts.items():
+    p = DATA / r["file"]
+    if not p.resolve().is_relative_to((DATA / "contracts").resolve()) or not p.exists(): bad_docs.append(cid); continue
+    text = p.read_text(encoding="utf-8"); texts[cid] = text
+    if "## Schedule A: Titles" not in text: bad_docs.append(cid); continue
+    body, schedule = text.split("## Schedule A: Titles", 1)
+    listed = set(re.findall(r"\bT\d+\b", schedule))
+    if listed != links[cid]: bad_schedules.append({"contract_id": cid, "only_document": sorted(listed-links[cid])[:5], "only_links": sorted(links[cid]-listed)[:5]})
+    if "## Clauses" not in body or not any(line.startswith("- ") for line in schedule.splitlines()): format_drift.append(cid)
+    for m in re.finditer(r"(?m)^((?:A\d+ )?§\d+\.\d+)\s+(.+)$", body):
+        clause_refs.add(cid + " " + m.group(1)); template_phrases[m.group(2)] += 1
+    if r["amends"] and r["amends"] not in contracts: bad_docs.append(cid)
+check("contract_files", not bad_docs and len(texts) == len(contracts), {"indexed": len(contracts), "loaded": len(texts), "invalid": bad_docs[:12], "actual_md_files": len(list((DATA/'contracts').glob('*.md')))})
+check("schedule_A_title_links", not bad_schedules, {"mismatch_count": len(bad_schedules), "examples": bad_schedules[:10]})
+check("schema_document_layout", not format_drift, {"drift_count": len(format_drift), "examples": format_drift[:12], "expected": "## Clauses and bullet Schedule A from SCHEMA.md", "note": "Statement itself does not mandate bullet formatting"}, severity="warning")
+
+key = json.loads((DATA / "_key/answer_key.json").read_text(encoding="utf-8")); records = key["records"]
+queue = {(r["title_id"],r["territory"]) for r in tables["rights_queue"]}
+truth = {(r["title_id"],r["territory"]): r for r in records["rights"]}
+check("key_queue_coverage", set(truth) == queue and len(records["rights"]) == len(queue), {"queue": len(queue), "rights_key": len(records["rights"]), "missing": len(queue-set(truth)), "extra": len(set(truth)-queue)})
+labels = Counter(r["expected_rights"] for r in truth.values()); tags = Counter(t for r in truth.values() for t in r["tags"])
+check("rights_label_proportions", set(labels) <= {"cleared","not_cleared","unclear"} and labels['unclear'] >= len(queue)*0.25 and labels['not_cleared'] >= len(queue)*0.25, {"counts": dict(labels), "fractions": {k:v/len(queue) for k,v in labels.items()}})
+check("required_case_tags", all(tags[t] >= 2 for t in ["territory_split","window_later","amendment","missing_episode","music_partial"]), dict(tags))
+bad_refs = [(r["title_id"],r["territory"],ref) for r in truth.values() for ref in r["clause_refs"] if ref not in clause_refs]
+check("key_clause_refs_exist", not bad_refs, {"missing_count": len(bad_refs), "examples": bad_refs[:12], "clause_refs_in_documents": len(clause_refs)})
+true_genre = {r["title_id"]:r["true_genre"] for r in records["titles"]}
+check("key_title_coverage", set(true_genre) == {t for t,c in queue} and len(records['titles']) == len(true_genre), {"key_titles": len(true_genre), "distinct_queue_titles": len({t for t,c in queue})})
+check("planted_theme_counts", Counter(t['expected_decision'] for t in records['themes']) == {'go':6,'no_go':3}, dict(Counter(t['expected_decision'] for t in records['themes'])))
+check("trap_reasons", Counter(t['trap_reason'] for t in records['themes'] if t['expected_decision']=='no_go') == {'no_fast_rights':1,'music':1,'window_ended':1}, dict(Counter(t['trap_reason'] for t in records['themes'])))
+
+patterns = [('action',r'^An action adventure'),('animation',r'^(?:An animation|In a hand-drawn animation)'),('comedy',r'^A comedy'),('crime',r'^A crime detective'),('documentary',r'^(?:A documentary|An observational documentary)'),('drama',r'^(?:An intimate drama|A family drama)'),('family',r'^A family adventure'),('horror',r'^An eerie horror'),('music',r'^A music ensemble'),('sci-fi',r'^A science-fiction'),('western',r'^In this western'),('war',r'^A war drama')]
+inferred = {tid:next((g for g,p in patterns if re.search(p,r['synopsis'])),None) for tid,r in titles.items()}
+unknown = [t for t,g in inferred.items() if not g]; genre_disagreement = [t for t,g in true_genre.items() if inferred.get(t) != g]
+check("audit_synopsis_pattern_coverage", not unknown and not genre_disagreement, {"unknown_titles": len(unknown), "key_disagreements": len(genre_disagreement), "examples": (unknown+genre_disagreement)[:12], "note": "Transparent audit pattern inference; not independently human-validated true genre for non-key titles"}, severity="warning")
+checks[-1]["scope"] = "Audit heuristic limitation; a mismatch is not proof the dataset's genre truth is wrong"
+structured_path = DATA / "_key/structured_terms.json"
+structured = json.loads(structured_path.read_text(encoding="utf-8")) if structured_path.exists() else {}
+full_genre = structured.get("title_truth", {})
+full_genre_valid = set(full_genre) == set(titles) and all(full_genre.get(t) == g for t, g in true_genre.items())
+check("structured_full_genre_truth", full_genre_valid, {"full_truth_titles": len(full_genre), "catalogue_titles": len(titles), "matches_queue_key": all(full_genre.get(t) == g for t, g in true_genre.items()), "scope": "Evaluator-side generator truth; never a System input"})
+structured_mismatches = []
+for c in structured.get("contracts", []):
+    cid = c["contract_id"]
+    if cid not in texts or set(c["title_ids"]) != links[cid] or any(label + " " + text not in texts[cid] for label, text in c["clauses"]):
+        structured_mismatches.append(cid)
+check("structured_terms_rendered_in_documents", len(structured.get("contracts", [])) == len(contracts) and not structured_mismatches,
+      {"structured_contracts": len(structured.get("contracts", [])), "mismatches": structured_mismatches[:12], "note": "Every stored structured clause text and title list matches the rendered document; human semantic review remains pending"})
+economics_genre = full_genre if full_genre_valid else inferred
+genre_view = defaultdict(float); genre_members = defaultdict(set)
+for (tid,terr), hours in viewing_totals.items():
+    g = economics_genre.get(tid)
+    if g: genre_view[(g,terr)] += hours; genre_members[(g,terr)].add(tid)
+theme_results = []
+for th in records['themes']:
+    territory, topic = th['territory'], th['trigger_topic']; obs = trends[(topic,territory)]
+    valid = required_weeks <= set(obs) and sum(obs[w] for w in required_weeks) > 0
+    uplift = obs[latest] / (sum(obs[w] for w in required_weeks)/12) if valid else None
+    members = [tid for tid,terr in queue if terr == territory and true_genre.get(tid) in th['genres'] and th['year_from'] <= int(titles[tid]['year']) <= th['year_to']]
+    cleared = [t for t in members if truth[(t,territory)]['expected_rights']=='cleared']
+    slot_hours = sum(int(titles[t]['duration_min']) + float(costs['ad_minutes_per_hour'])*math.ceil(int(titles[t]['duration_min'])/60) for t in cleared)/60
+    revenue = 0.; missing_rates = []
+    for tid in cleared:
+        g = true_genre[tid]; observed = ads[(g,territory)]; eligible = [w for w in observed if w <= asof]
+        if not eligible or not genre_members[(g,territory)] or uplift is None:missing_rates.append(tid);continue
+        fill,cpm = observed[max(eligible)]; mean = genre_view[(g,territory)]/(12*len(genre_members[(g,territory)]))
+        revenue += mean/4.3*uplift*float(costs['impressions_per_viewing_hour'])*fill*cpm/1000
+    prep = sum(float(costs['prep_cost_per_hour_'+titles[t]['storage_tier']])*int(titles[t]['duration_min'])/60 for t in cleared)
+    cost = prep + 7*float(costs['stream_cost_per_channel_day'])
+    planted_ok = uplift is not None and uplift >= 1.5 and ((slot_hours >= 24 and revenue >= 1.3*cost) if th['expected_decision']=='go' else slot_hours < 24)
+    theme_results.append({"theme_id":th['theme_id'],"territory":territory,"topic":topic,"expected":th['expected_decision'],"trap_reason":th['trap_reason'],"members":len(members),"cleared_titles":len(cleared),"uplift":uplift,"cleared_slot_hours":slot_hours,"revenue_audit_estimate":round(revenue,6),"cost":round(cost,6),"revenue_cost_ratio":revenue/cost if cost else None,"planted_conditions_match":planted_ok,"missing_rates":len(missing_rates)})
+numeric_conditions_ok = all(t['planted_conditions_match'] and not t['missing_rates'] for t in theme_results)
+genre_basis_complete = full_genre_valid or (not unknown and not genre_disagreement)
+check("planted_numeric_conditions", numeric_conditions_ok and genre_basis_complete,
+      {"candidate_conditions_match": numeric_conditions_ok, "genre_basis_complete": genre_basis_complete,
+       "genre_basis": "evaluator-only structured title truth" if full_genre_valid else "audit synopsis inference",
+       "themes": theme_results,
+       "note": "Revenue estimates are conditional when the independent audit's genre inference is incomplete; do not treat them as certified planted economics"},
+      severity="error" if genre_basis_complete else "warning")
+
+series = defaultdict(set)
+for r in titles.values():
+    if r['series_id']: series[r['series_id']].add(int(r['episode_no']))
+gap_adjacent = set()
+for sid, nums in series.items():
+    for n in range(min(nums),max(nums)+1):
+        if n not in nums:
+            left=max((i for i in nums if i<n),default=None);right=min((i for i in nums if i>n),default=None)
+            for tid,r in titles.items():
+                if r['series_id']==sid and int(r['episode_no']) in {left,right}:gap_adjacent.add(tid)
+tagged_missing = {r['title_id'] for r in truth.values() if 'missing_episode' in r['tags']}
+check("missing_episode_tag_has_actual_gap", bool(gap_adjacent) and tagged_missing <= gap_adjacent, {"actual_gap_adjacent_titles":len(gap_adjacent),"tagged_titles":len(tagged_missing),"tagged_without_actual_gap":sorted(tagged_missing-gap_adjacent)[:12]})
+
+template_syn = json.loads((ROOT/'data/templates/synopsis.json').read_text(encoding='utf-8'))
+template_genres=set(template_syn['genres']); actual_genres={r['genre'] for r in titles.values()}
+check("committed_synopsis_genre_pool", actual_genres <= template_genres, {"actual":sorted(actual_genres),"committed_pool":sorted(template_genres),"not_in_pool":sorted(actual_genres-template_genres)},severity="warning")
+check("schema_agreed_language_column", 'language' in inventory['titles']['columns'], {"schema":"language is documented as agreed extra","actual_present":'language' in inventory['titles']['columns']}, severity="warning")
+check("human_review_complete", meta.get('params',{}).get('human_review_status') == 'complete', {"status":meta.get('params',{}).get('human_review_status','not recorded')},severity="warning")
+blind_path = DATA / "_key/blind_review_pairs.csv"
+if blind_path.exists():
+    with blind_path.open(encoding="utf-8", newline="") as f: blind_rows = list(csv.DictReader(f))
+    completed = sum(bool(x.get("human_label", "").strip()) for x in blind_rows)
+    check("blind_100_pair_human_labels", len(blind_rows) == 100 and completed == 100,
+          {"sheet_rows": len(blind_rows), "human_labels_filled": completed, "note": "Give the labeler only the blank blind sheet and contracts; keep generator-label comparison file hidden"}, severity="warning")
+check("template_manifest_provenance", (ROOT/'data/templates/manifest.json').exists(), {"manifest_present":(ROOT/'data/templates/manifest.json').exists(),"metadata_source_pool_sha256":meta.get('params',{}).get('source_pool_sha256'),"note":"Manifest is optional; supplied metadata's alternate pool needs provenance to establish reproducibility"}, severity="warning")
+gen_ast=ast.parse((ROOT/'data/generate.py').read_text(encoding='utf-8')); generator_regions=None
+for node in gen_ast.body:
+    if isinstance(node,ast.AnnAssign) and isinstance(node.target,ast.Name) and node.target.id=='REGIONS':generator_regions=ast.literal_eval(node.value)
+if generator_regions:
+    generator_codes={code for codes in generator_regions.values() for code in codes}
+    check("current_generator_territory_pool", set(territories) <= generator_codes, {"dataset_only":sorted(set(territories)-generator_codes),"note":"Drift/provenance observation; cross-team data may legitimately differ, so this is not itself a binding-format failure"},severity="warning")
+
+after = {str(p.relative_to(DATA)):digest(p) for p in sorted(DATA.rglob('*')) if p.is_file()}
+check("dataset_unchanged_during_audit", before==after, {"file_count":len(before)})
+result={"dataset":"data/out","statement":7,"seed":meta.get('seed'),"as_of_date":asof.isoformat(),"launch_week":[start.isoformat(),end.isoformat()],"inventory":inventory,"checks":checks,"check_counts":dict(Counter(c['status'] for c in checks)),"source_file_sha256":before,"quality":{"unique_synopses":len({r['synopsis'] for r in titles.values()}),"total_titles":len(titles),"unique_clause_texts":len(template_phrases),"total_clause_instances":sum(template_phrases.values()),"catalogue_genre_mismatches_on_key_titles":sum(titles[t]['genre']!=g for t,g in true_genre.items()),"catalogue_genre_mismatches_all_titles":sum(titles[t]['genre']!=g for t,g in full_genre.items()) if full_genre_valid else None,"human_review":meta.get('params',{}).get('human_review_status')},"limitations":["No human semantic review or independent legal truth verification","Numeric economics use evaluator-only structured title truth when available; not human-certified truth and never allowed in the System","No regeneration or different-seed reproducibility experiment in this read-only audit","No paid provider/model calls; existing offline System compatibility is reported separately"]}
+DEST.parent.mkdir(parents=True,exist_ok=True); DEST.write_text(json.dumps(result,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+print(json.dumps({"counts":result['check_counts'],"inventory":{k:v['rows'] for k,v in inventory.items()},"quality":result['quality'],"non_pass":[c for c in checks if c['status']!='pass'],"themes":theme_results},indent=2,ensure_ascii=False))

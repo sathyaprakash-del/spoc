@@ -1,31 +1,34 @@
-# yaml-language-server: $schema=../../contract/manifest.schema.json
 name: forecast_economics
 version: 1.0.0
-description: Forecasts a channel's weekly revenue and cost with the fixed viewing, ad and preparation formulas and decides go or no_go.
+description: Forecasts a channel's weekly revenue and cost with the fixed viewing,
+  ad and preparation formulas and decides go or no_go.
 use_when:
-  - A content package needs a revenue against cost check before launch.
+- A content package needs a revenue against cost check before launch.
 not_for:
-  - Choosing titles or building the schedule.
+- Choosing titles or building the schedule.
 inputs:
-  - name: channels
-    type: list[ChannelIn]
-  - name: plans
-    type: list[PlanIn]
-    description: Schedule feasibility per channel; a channel without a working schedule is no_go.
+- name: as_of_date
+  type: date
+- name: channels
+  type: list[ChannelIn]
+- name: plans
+  type: list[PlanIn]
+  description: Schedule feasibility per channel; a channel without a working schedule
+    is no_go.
 outputs:
-  - name: results
-    type: list[ChannelResult]
-    description: One per channel, with decision, revenue, cost and evidence.
-  - name: go
-    type: int
-  - name: summary
-    type: str
+- name: results
+  type: list[ChannelResult]
+  description: One per channel, with decision, revenue, cost and evidence.
+- name: go
+  type: int
+- name: summary
+  type: str
 data_needed:
-  - raw.viewing_monthly (title_id, territory, viewing_hours)
-  - raw.costs (key, value)
-  - raw.titles (duration_min, storage_tier)
-  - clean.title_genre
-  - kpi.ad_latest
+- raw.viewing_monthly (title_id, territory, viewing_hours)
+- raw.costs (key, value)
+- raw.titles (duration_min, storage_tier)
+- clean.title_genre
+- kpi.ad_latest
 writes: []
 needs_approval: false
 settings:
@@ -42,6 +45,7 @@ settings:
     description: Revenue must beat cost by this share. 0 means more than cost.
   require_schedule:
     default: true
-    description: Go only when the channel's titles fill at least 24 hours (a valid schedule exists). Turn off only to measure what the rule is worth.
+    description: Go only when the channel's titles fill at least 24 hours (a valid
+      schedule exists). Turn off only to measure what the rule is worth.
 use_case_types:
-  - decision_intelligence
+- decision_intelligence
