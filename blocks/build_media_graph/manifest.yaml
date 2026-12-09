@@ -1,0 +1,22 @@
+name: build_media_graph
+version: 1.0.0
+description: Build a runtime graph entirely from public Media inputs.
+use_when:
+- Media FAST launch decisions require verified public inputs.
+not_for:
+- External streaming or key access.
+inputs:
+- name: clauses
+  type: list[dict[str, typing.Any]]
+outputs:
+- name: graph
+  type: <class 'contract.graph.GraphFile'>
+- name: summary
+  type: <class 'str'>
+data_needed:
+- public Media tables and declared inputs
+writes: []
+needs_approval: false
+settings: {}
+use_case_types:
+- decision_intelligence

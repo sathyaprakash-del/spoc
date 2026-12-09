@@ -1,0 +1,24 @@
+name: refresh_media_kpis
+version: 1.0.0
+description: Materialize clean viewing and genre-corrected monthly KPIs.
+use_when:
+- Media FAST launch decisions require verified public inputs.
+not_for:
+- External streaming or key access.
+inputs:
+- name: as_of_date
+  type: <class 'datetime.date'>
+outputs:
+- name: rows
+  type: <class 'int'>
+- name: summary
+  type: <class 'str'>
+data_needed:
+- public Media tables and declared inputs
+writes:
+- clean.viewing_monthly
+- kpi.viewing_genre_month
+needs_approval: false
+settings: {}
+use_case_types:
+- decision_intelligence
