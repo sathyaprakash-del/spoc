@@ -1,0 +1,39 @@
+/*
+ * The Decision Console: layout only. Every colour comes from tokens.css through the --page-* variables.
+ */
+.cons { min-width: 0; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 12px; padding: 16px 20px 32px; }
+.cons__title { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.cons__panel { min-width: 0; padding-top: 4px; }
+.cons__stack { display: grid; gap: 14px; min-width: 0; }
+.cons__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.cons__facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0 0 12px; }
+.cons__facts div { display: grid; gap: 2px; }
+.cons__facts dt { font-size: 11px; color: var(--page-muted); }
+.cons__facts dd { margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cons__bars { display: grid; gap: 4px; margin: 4px 0; }
+.cons__bar { display: block; height: 8px; border-radius: 4px; }
+.cons__bar--rev { background: var(--brand); }
+.cons__bar--cost { background: var(--page-edge); }
+.cons__money { margin: 4px 0 8px; font-variant-numeric: tabular-nums; }
+.cons__filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cons__table { display: grid; border: 1px solid var(--page-line); border-radius: 12px; overflow: hidden; }
+.cons__row { display: grid; grid-template-columns: minmax(180px, 2fr) 90px 130px minmax(0, 3fr); gap: 12px; align-items: center; padding: 8px 14px; border-top: 1px solid var(--page-line); text-align: left; background: transparent; font: inherit; color: inherit; }
+.cons__row:first-child { border-top: 0; }
+.cons__row--head { font-size: 11px; color: var(--page-muted); text-transform: uppercase; letter-spacing: 0.04em; background: var(--page-bg); }
+.cons__row--btn { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; cursor: pointer; }
+.cons__row--btn:hover { background: var(--brand-fill); }
+.cons__row--btn:focus-visible { outline: 2px solid var(--page-focus); outline-offset: -2px; }
+.cons__row--sched { grid-template-columns: 70px 120px 110px minmax(0, 2fr) 80px; }
+.cons__row--pipe { grid-template-columns: minmax(200px, 2fr) 170px 150px minmax(0, 4fr); }
+.cons__row--check { grid-template-columns: 80px minmax(0, 3fr) minmax(0, 2fr); }
+.cons__row--tags { grid-template-columns: minmax(0, 2fr) 90px 130px 130px; }
+.cons__detail { display: grid; gap: 6px; padding: 8px 14px 12px; background: var(--page-bg); border-top: 1px solid var(--page-line); }
+.cons__quote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--brand); background: var(--page-surface); }
+.cons__time { display: grid; gap: 2px; }
+.cons__timebar { display: block; height: 6px; border-radius: 3px; background: var(--brand); }
+.cons__verdict { display: flex; align-items: center; gap: 12px; }
+.cons__list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 4px; }
+.cons__err { color: var(--aui-red, #e5484d); }
+@media (max-width: 900px) {
+  .cons__row, .cons__row--sched, .cons__row--pipe, .cons__row--check, .cons__row--tags { grid-template-columns: minmax(0, 1fr); }
+}

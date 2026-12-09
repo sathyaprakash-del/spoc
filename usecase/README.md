@@ -44,6 +44,10 @@ Only where the rules cannot decide, never for the final label of a clear case:
 
 Without `MODEL_PROVIDER` the run is offline and uses rules only.
 
+## Studio front end
+
+The Studio and the Decision console run on this use case: see `demo/README.md` (`make api`, `make ui`).
+
 ## Status
 
 Done: data, generator, key, blocks, chain, eval, demo, ablations, fresh-seed sweep, spec draft
