@@ -27,3 +27,33 @@ for step_id, output in result.outputs.items():
 - Add your demo's extra packages with `uv add --group demo <package>` so they stay
   out of the main dependencies.
 - `demo/` is not linted, type-checked or tested by `make check`.
+
+
+## The Decision console (statement 7)
+
+The ROIzor Studio front end (`frontend/roizor-studio`) is connected to our real use case through a small
+API in `demo/api/server.py`. Two terminals:
+
+```bash
+make data SEED=42 OUT=data/out        # once: the data the console opens first
+make api                              # backend on http://127.0.0.1:8765  (docs at /docs)
+make ui                               # Studio on http://localhost:5173  (needs Node 20.19+)
+```
+
+Other datasets (for example the other team's folder) appear in the console's data picker when you start the API
+with `SPOC_DATA_DIRS="Label one=path/one;Label two=/path/two" make api`.
+
+What is connected:
+
+- **Studio, Design:** the canvas opens with our chain (the "Launch themed FAST channels" template, from
+  `taxonomy.ts` and `studio-mock.ts`). **Test run** runs the real blocks on the data through `POST /api/run` and shows
+  each step's real time and what its block did. If the API is down, every step says so.
+- **Decision console** (Run & prove, in the left rail, or `/console`): Opportunities (go or no go with revenue against
+  cost), Rights (every pair with the clauses behind it), Schedule (the 7 days), Pipeline (the run, step by step),
+  Scorecard (the statement's pass test) and Approve (the programming head's approval writes the launch request to
+  `outbox/`).
+- Everything else in the Studio (Report, Runs history, Manage, Go live, the Assistant) is still the prototype's sample
+  behaviour.
+
+The API only reads and runs; the one thing it writes is the outbox, and only from `POST /api/approve`. The scorecard
+reads the answer key through `research/eval.py`, as `make eval` does; the system itself never sees it.

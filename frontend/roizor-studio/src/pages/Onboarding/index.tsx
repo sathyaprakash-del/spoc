@@ -39,11 +39,19 @@ import { emptyIntake, setIntake, startUseCase, useUseCase, type Intake, type Spe
 /** The sample use case: the weekly gross margin report, already composed */
 export function sampleSpec(): Spec {
   return {
-    kind: "analytics",
-    area: "finance",
-    values: { goal: sampleUseCase.goal, kpis: ["Gross margin %", "Margin vs plan"], recipients: ["Finance team"], frequency: "Every Monday, 07:00", compare: "Same period last year" },
-    touched: ["goal", "kpis", "recipients"],
-    subjects: ["margin-sales"],
+    kind: "decision",
+    area: "media",
+    values: {
+      goal: sampleUseCase.goal,
+      decision: "per theme and territory: launch the FAST channel (go) or not (no go)",
+      cadence: "Every Monday, 07:00",
+      guardrails: ["Never clear a title when a contract is unclear", "At least 24 hours of cleared slots", "Revenue must beat cost"],
+      approver: "Programming head",
+      noResponse: "Hold until answered",
+      target: "Outbox · dry run first",
+    },
+    touched: ["goal", "decision", "guardrails", "approver"],
+    subjects: ["archive-trends", "rights", "channels-forecast"],
     subjectsPicked: true,
     title: sampleUseCase.title,
     owner: "",

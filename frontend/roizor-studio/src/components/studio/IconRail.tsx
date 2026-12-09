@@ -9,6 +9,7 @@ import { useState } from "react";
 import {
   ActivityIcon,
   BriefcaseIcon,
+  DashboardIcon,
   DatabaseIcon,
   GaugeIcon,
   MessageIcon,
@@ -37,7 +38,7 @@ import { signOut, useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { Icon } from "./Icon";
 
-export type RailId = "playground" | "configure" | "kpis" | "optimization" | "automation" | "deployments" | "monitor";
+export type RailId = "playground" | "configure" | "kpis" | "optimization" | "automation" | "console" | "deployments" | "monitor";
 
 type RailItem = { id: RailId; icon: IconData; label: string; group: string; inStudio?: boolean };
 
@@ -48,6 +49,7 @@ export const railItems: RailItem[] = [
   { id: "kpis", icon: GaugeIcon, label: "KPIs", group: "Set up" },
   { id: "optimization", icon: BriefcaseIcon, label: "Optimization studio", group: "Build", inStudio: true },
   { id: "automation", icon: WorkflowIcon, label: "Automation studio", group: "Build" },
+  { id: "console", icon: DashboardIcon, label: "Decision console", group: "Run & prove", inStudio: true },
   { id: "deployments", icon: RocketIcon, label: "Deployments", group: "Run & prove" },
   { id: "monitor", icon: ActivityIcon, label: "Monitor", group: "Run & prove" },
 ];

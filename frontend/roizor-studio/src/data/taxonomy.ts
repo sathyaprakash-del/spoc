@@ -304,6 +304,51 @@ export const businessAreas: BusinessArea[] = [
       },
     ],
   },
+  {
+    id: "media",
+    name: "Media & Entertainment",
+    icon: LightbulbIcon,
+    approverRole: "Programming head",
+    breakdowns: ["genre", "territory", "week"],
+    subjectAreas: [
+      {
+        id: "archive-trends",
+        name: "Archive & trends",
+        icon: ChartColumnIcon,
+        goldTables: ["titles", "viewing_monthly", "trends_weekly", "ad_demand_weekly", "events"],
+        kpis: ["Trend uplift", "Fill rate × CPM"],
+        blocks: [
+          sb("load_kpis", "Load viewing, trends and ad demand", "read", "KPI tables and the launch week"),
+          sb("infer_genre", "Real genre from the synopsis", "ai", "The catalogue genre is sometimes wrong"),
+          sb("spot_themes", "Spot channel themes", "compare", "Trending topics by territory"),
+        ],
+      },
+      {
+        id: "rights",
+        name: "Rights",
+        icon: LandmarkIcon,
+        goldTables: ["contracts", "title_contracts", "rights_queue", "territories"],
+        kpis: ["Cleared pairs", "Wrongly cleared pairs"],
+        blocks: [
+          sb("parse_contracts", "Read the contracts", "ai", "Clauses, rights, territories and dates"),
+          sb("decide_rights", "Decide the rights", "check", "Cleared, not cleared or unclear, with the clauses"),
+        ],
+      },
+      {
+        id: "channels-forecast",
+        name: "Channels & forecast",
+        icon: TargetIcon,
+        goldTables: ["costs"],
+        kpis: ["Revenue ÷ cost", "Hours of slots"],
+        blocks: [
+          sb("build_channels", "Build the channels", "aggregate", "Cleared titles that fit each theme"),
+          sb("schedule_channel", "Schedule 7 days", "aggregate", "A continuous schedule with ad time"),
+          sb("forecast_economics", "Forecast revenue and cost", "aggregate", "Go or no go"),
+          sb("launch_request", "Write the launch request", "deliver", "Plan, schedule and request to the outbox"),
+        ],
+      },
+    ],
+  },
   { id: "inventory", name: "Inventory & supply chain", icon: WarehouseIcon, approverRole: "Supply planner", subjectAreas: [] },
   { id: "pricing", name: "Pricing", icon: TagIcon, approverRole: "Pricing manager", subjectAreas: [] },
   { id: "stores", name: "Store operations", icon: StoreIcon, approverRole: "Area manager", subjectAreas: [] },
@@ -384,6 +429,28 @@ export type Template = {
 const chain = (...ids: string[]) => ids.slice(1).map((id, i): [string, string] => [ids[i], id]);
 
 export const templates: Template[] = [
+  {
+    id: "launch-fast-channel",
+    title: "Launch themed FAST channels from the archive",
+    description: "Spots trending themes, clears the rights from the contracts, builds a 7-day schedule, forecasts it, and sends a launch request after the programming head approves.",
+    kind: "decision",
+    area: "media",
+    subjectAreas: ["archive-trends", "rights", "channels-forecast"],
+    steps: [
+      { id: "trigger", type: "trigger", column: 0, y: 40, config: { when: "On demand" } },
+      { id: "kpis", type: "load_kpis", column: 1, y: 40 },
+      { id: "genres", type: "infer_genre", column: 1, y: 260 },
+      { id: "themes", type: "spot_themes", column: 1, y: 480 },
+      { id: "contracts", type: "parse_contracts", column: 2, y: 40 },
+      { id: "rights", type: "decide_rights", column: 2, y: 260 },
+      { id: "channels", type: "build_channels", column: 2, y: 480 },
+      { id: "schedule", type: "schedule_channel", column: 2, y: 700 },
+      { id: "forecast", type: "forecast_economics", column: 2, y: 920 },
+      { id: "programming_head_approval", type: "approval", column: 3, y: 40, config: { approver: "Programming head" }, title: "Programming head approves" },
+      { id: "launch", type: "launch_request", column: 4, y: 40 },
+    ],
+    edges: chain("trigger", "kpis", "genres", "themes", "contracts", "rights", "channels", "schedule", "forecast", "programming_head_approval", "launch"),
+  },
   {
     id: "weekly-margin",
     title: "Weekly gross margin report",

@@ -27,6 +27,7 @@ import type { AssistantAction } from "@/lib/assistant";
 import type { RunState } from "@/components/studio/StepNode";
 import { needInputText, needsOf, runOrder } from "@/lib/flow";
 import { useFlow } from "@/lib/useFlow";
+import { navigate } from "@/lib/router";
 import { ScopeContext, kpisOf, scopeOf, templateGraph } from "@/lib/intake";
 import { setSpec, useUseCase, type Spec } from "@/lib/spec";
 import type { Template } from "@/data/taxonomy";
@@ -189,7 +190,7 @@ function Studio({ spec }: { spec: Spec }) {
     }
   };
   /** The rail is ROIzor's navigation, and this is the Optimization studio: its own item opens Design */
-  const onRail = (id: RailId) => id === "optimization" && setMode("design");
+  const onRail = (id: RailId) => (id === "optimization" ? setMode("design") : id === "console" ? navigate("/console") : undefined);
   const railActive: RailId = "optimization";
 
   /** A change the person applied from an Assistant answer. False when it no longer fits (the step is gone) */

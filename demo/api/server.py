@@ -1,0 +1,401 @@
+"""The Decision Console's backend: a small HTTP API over the real use case.
+
+    make api                          # http://127.0.0.1:8765  (docs at /docs)
+    SPOC_DATA_DIRS="Our seed 42=data/out;Other team=/path/to/out" make api
+
+It runs usecase/usecase.yaml through the same `run_usecase` the runner and `make eval` use, keeps the
+latest run per dataset in memory, and serves it to the Studio front end (frontend/roizor-studio).
+Nothing here makes a decision: every number comes from the blocks.
+
+Only the scorecard reads the answer key, through research/eval.py, the same scorer `make eval` uses.
+The system itself never sees `_key/`.
+"""
+
+from __future__ import annotations
+
+import csv
+import os
+import re
+import tempfile
+import threading
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+
+from contract.manifest import find_block_dirs, load_manifest
+from contract.scoring import KEY_DIR, KEY_FILE
+from research.eval import score
+from usecase.run import ROOT, RunResult, load_usecase, run_usecase
+
+USECASE = ROOT / "usecase" / "usecase.yaml"
+DEFAULT_DIRS = "Our generator, seed 42=data/out"
+
+app = FastAPI(title="SPOC decision console", version="1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+LOCK = threading.Lock()
+RESULTS_DIR = Path(tempfile.mkdtemp(prefix="spoc_results_"))
+
+
+def datasets() -> dict[str, tuple[str, Path]]:
+    """id -> (label, path). `SPOC_DATA_DIRS` is `label=path` pairs separated by `;`."""
+    out: dict[str, tuple[str, Path]] = {}
+    for i, item in enumerate(filter(None, os.environ.get("SPOC_DATA_DIRS", DEFAULT_DIRS).split(";"))):
+        label, _, raw = item.partition("=")
+        path = Path(raw.strip()).expanduser()
+        path = path if path.is_absolute() else ROOT / path
+        out[f"d{i + 1}"] = (label.strip(), path)
+    return out
+
+
+@dataclass
+class Latest:
+    result: RunResult
+    results: dict[str, list[dict[str, Any]]]
+    use_model: bool
+    seconds: float
+    results_file: Path
+    finished: float = field(default_factory=time.time)
+
+
+STATE: dict[str, Latest] = {}
+TABLES: dict[str, dict[str, dict[str, dict[str, str]]]] = {}
+
+
+def dataset(dataset_id: str) -> tuple[str, Path]:
+    found = datasets().get(dataset_id)
+    if found is None:
+        raise HTTPException(404, f"unknown dataset {dataset_id!r}; known: {sorted(datasets())}")
+    return found
+
+
+def read_rows(path: Path) -> list[dict[str, str]]:
+    with path.open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def titles_of(dataset_id: str) -> dict[str, dict[str, str]]:
+    """titles.csv of a dataset, cached."""
+    cache = TABLES.setdefault(dataset_id, {})
+    if "titles" not in cache:
+        cache["titles"] = {r["title_id"]: r for r in read_rows(dataset(dataset_id)[1] / "titles.csv")}
+    return cache["titles"]
+
+
+def latest(dataset_id: str) -> Latest:
+    got = STATE.get(dataset_id)
+    if got is None:
+        raise HTTPException(409, "no run yet for this dataset: POST /api/run first")
+    return got
+
+
+# ---------------------------------------------------------------- what the use case is
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    return {"ok": True, "datasets": len(datasets())}
+
+
+@app.get("/api/datasets")
+def list_datasets() -> list[dict[str, Any]]:
+    return [
+        {
+            "id": i,
+            "label": label,
+            "path": str(path),
+            "exists": path.is_dir(),
+            "hasKey": (path / KEY_DIR / KEY_FILE).exists(),
+            "ran": i in STATE,
+        }
+        for i, (label, path) in datasets().items()
+    ]
+
+
+@app.get("/api/blocks")
+def blocks() -> list[dict[str, Any]]:
+    out = []
+    for d in find_block_dirs(ROOT):
+        if d.parent.name != "blocks":
+            continue
+        m = load_manifest(d / "manifest.yaml")
+        out.append(m.model_dump())
+    return out
+
+
+@app.get("/api/usecase")
+def usecase() -> dict[str, Any]:
+    uc = load_usecase(USECASE)
+    return {
+        "name": uc.name,
+        "statement": uc.statement,
+        "description": uc.description,
+        "steps": [s.model_dump() for s in uc.steps],
+        "results": uc.results,
+    }
+
+
+# ---------------------------------------------------------------- run
+
+
+class RunBody(BaseModel):
+    dataset: str = "d1"
+    use_model: bool = False
+
+
+def step_view(s: Any) -> dict[str, Any]:
+    rec = s.record
+    last_note = (rec.notes[-1] if rec and rec.notes else "")[:240]
+    return {
+        "id": s.step_id,
+        "block": s.block,
+        "kind": s.kind,
+        "status": s.status,
+        "seconds": s.seconds,
+        "reads": sum(e.rows or 0 for e in rec.reads) if rec else 0,
+        "writes": len(rec.writes) if rec else 0,
+        "modelCalls": len(rec.model_calls) if rec else 0,
+        "decisions": len(rec.decisions) if rec else 0,
+        "summary": last_note,
+        "approval": s.approval.model_dump() if s.approval else None,
+        "error": s.error,
+    }
+
+
+def run_view(dataset_id: str, got: Latest) -> dict[str, Any]:
+    rec = got.result.record
+    return {
+        "dataset": dataset_id,
+        "runId": rec.run_id,
+        "status": rec.status,
+        "model": rec.model,
+        "useModel": got.use_model,
+        "seconds": got.seconds,
+        "costUsd": rec.total_cost_usd,
+        "modelCalls": rec.total_model_calls,
+        "steps": [step_view(s) for s in rec.steps],
+        "counts": {k: len(v) for k, v in got.results.items()},
+        "error": rec.error,
+    }
+
+
+@app.post("/api/run")
+def run(body: RunBody) -> dict[str, Any]:
+    """Run the whole use case on a dataset, unattended (a dry run: approval stays pending)."""
+    _label, path = dataset(body.dataset)
+    if not path.is_dir():
+        raise HTTPException(404, f"{path} does not exist")
+    out = RESULTS_DIR / f"{body.dataset}.json"
+    with LOCK:
+        t0 = time.perf_counter()
+        result = run_usecase(
+            USECASE,
+            data_dir=path,
+            unattended=True,
+            results_out=out,
+            write_record=False,
+            model="from_env" if body.use_model else None,
+            log=lambda _line: None,
+        )
+        seconds = round(time.perf_counter() - t0, 2)
+        results: dict[str, list[dict[str, Any]]] = {}
+        if result.results is not None:
+            results = {k: [r.model_dump() for r in v] for k, v in result.results.records.items()}
+        STATE[body.dataset] = Latest(result, results, body.use_model, seconds, out)
+    return run_view(body.dataset, STATE[body.dataset])
+
+
+@app.get("/api/run")
+def last_run(dataset: str = "d1") -> dict[str, Any] | None:
+    dataset_id = dataset
+    got = STATE.get(dataset_id)
+    return run_view(dataset_id, got) if got else None
+
+
+# ---------------------------------------------------------------- what it decided
+
+
+@app.get("/api/opportunities")
+def opportunities(dataset: str = "d1") -> list[dict[str, Any]]:
+    """One row per trending theme: the channel it became, the forecast and the decision."""
+    got = latest(dataset)
+    themes = {(t.territory, t.topic): t for t in got.result.outputs["themes"].themes}  # type: ignore[attr-defined]
+    plans = {p.channel_id: p for p in got.result.outputs["schedule"].plans}  # type: ignore[attr-defined]
+    out = []
+    for c in got.results.get("channels", []):
+        theme = themes.get((c["territory"], c["topic"]))
+        plan = plans.get(c["channel_id"])
+        out.append(
+            {
+                "channelId": c["channel_id"],
+                "theme": c["theme"],
+                "territory": c["territory"],
+                "decision": c["decision"],
+                "reason": c["reason"],
+                "revenue": c["revenue"],
+                "cost": c["cost"],
+                "uplift": c["uplift"],
+                "slotHours": c["slot_hours"],
+                "titles": len(c["title_ids"]),
+                "titleIds": c["title_ids"],
+                "genres": theme.genres if theme else [],
+                "years": [theme.year_from, theme.year_to] if theme else [],
+                "events": c["evidence"] and [e["id"] for e in c["evidence"] if e["source"] == "events"],
+                "scheduleOk": bool(plan and plan.feasible),
+                "skipped": [x for x in (plan.skipped_episodes if plan else []) if "missing from the catalogue" in x],
+            }
+        )
+    out.sort(key=lambda r: (-r["uplift"], r["channelId"]))
+    return out
+
+
+@app.get("/api/rights")
+def rights(
+    dataset: str = "d1",
+    label: str | None = None,
+    territory: str | None = None,
+    q: str | None = None,
+    limit: int = Query(50, le=500),
+    offset: int = 0,
+) -> dict[str, Any]:
+    got = latest(dataset)
+    rows = got.results.get("rights", [])
+    counts: dict[str, int] = {}
+    for r in rows:
+        counts[r["rights"]] = counts.get(r["rights"], 0) + 1
+    titles = titles_of(dataset)
+    needle = (q or "").strip().lower()
+    picked = [
+        r
+        for r in rows
+        if (not label or r["rights"] == label)
+        and (not territory or r["territory"] == territory)
+        and (not needle or needle in r["title_id"].lower() or needle in r.get("reason", "").lower())
+    ]
+    items = []
+    for r in picked[offset : offset + limit]:
+        t = titles.get(r["title_id"], {})
+        items.append(
+            {
+                "titleId": r["title_id"],
+                "territory": r["territory"],
+                "rights": r["rights"],
+                "reason": r["reason"],
+                "clauseRefs": r["clause_refs"],
+                "evidence": [{"id": e["id"], "quote": e["quote"]} for e in r["evidence"]],
+                "kind": t.get("kind", ""),
+                "series": t.get("series_id", ""),
+                "episode": t.get("episode_no", ""),
+                "year": t.get("year", ""),
+                "synopsis": t.get("synopsis", ""),
+                "genre": t.get("genre", ""),
+            }
+        )
+    territories = sorted({r["territory"] for r in rows})
+    return {"total": len(picked), "counts": counts, "territories": territories, "items": items}
+
+
+@app.get("/api/channels/{channel_id}/schedule")
+def schedule(channel_id: str, dataset: str = "d1") -> dict[str, Any]:
+    got = latest(dataset)
+    titles = titles_of(dataset)
+    slots = [s for s in got.results.get("schedule", []) if s["channel_id"] == channel_id]
+    if not slots:
+        plan = next((p for p in got.result.outputs["schedule"].plans if p.channel_id == channel_id), None)  # type: ignore[attr-defined]
+        return {"channelId": channel_id, "slots": [], "reason": plan.reason if plan else "unknown channel"}
+    out = []
+    for s in sorted(slots, key=lambda x: x["start_ts"]):
+        t = titles.get(s["title_id"], {})
+        out.append(
+            {
+                "start": s["start_ts"],
+                "end": s["end_ts"],
+                "titleId": s["title_id"],
+                "kind": t.get("kind", ""),
+                "series": t.get("series_id", ""),
+                "episode": t.get("episode_no", ""),
+                "minutes": t.get("duration_min", ""),
+            }
+        )
+    return {"channelId": channel_id, "slots": out, "reason": ""}
+
+
+@app.get("/api/scorecard")
+def scorecard(dataset: str = "d1") -> dict[str, Any]:
+    """The statement's pass test (research/eval.py). Needs the dataset's answer key."""
+    _label, path = dataset_info(dataset)
+    got = latest(dataset)
+    if not (path / KEY_DIR / KEY_FILE).exists():
+        return {"available": False, "reason": "this dataset has no answer key", "checks": [], "overall": None}
+    lines = score(got.results_file, path)
+    text = "\n".join(lines)
+    checks = [
+        {"name": m.group(1).strip(), "ok": m.group(2) == "PASS", "value": m.group(3).strip()}
+        for m in re.finditer(r"^\| (.+?) \| (PASS|FAIL) \| (.+?) \|$", text, re.M)
+    ]
+    overall = re.search(r"\*\*Overall: (PASS|FAIL)\*\*", text)
+    tags = [
+        {"tag": m.group(1), "pairs": int(m.group(2)), "right": m.group(3), "wronglyCleared": int(m.group(4))}
+        for m in re.finditer(r"^\| ([a-z_]+) \| (\d+) \| (\d+ \(\d+%\)) \| (\d+) \|$", text, re.M)
+    ]
+    return {
+        "available": True,
+        "overall": overall.group(1) if overall else None,
+        "checks": checks,
+        "tags": tags,
+        "markdown": text,
+    }
+
+
+def dataset_info(dataset_id: str) -> tuple[str, Path]:
+    return dataset(dataset_id)
+
+
+# ---------------------------------------------------------------- approve and launch
+
+
+class ApproveBody(BaseModel):
+    dataset: str = "d1"
+    approved_by: str = "Programming head"
+
+
+@app.post("/api/approve")
+def approve(body: ApproveBody) -> dict[str, Any]:
+    """The programming head approves: re-run live so the launch request files land in the outbox.
+
+    This is the use case's approval step answered with `--approve auto`; the run is the same one
+    `make demo` previews, except that `launch_request` writes its files to `outbox/`.
+    """
+    _label, path = dataset(body.dataset)
+    with LOCK:
+        result = run_usecase(
+            USECASE,
+            data_dir=path,
+            dry_run=False,
+            approve="auto",
+            model=None,
+            write_record=True,
+            log=lambda _line: None,
+        )
+    launch = next((s for s in result.record.steps if s.step_id == "launch"), None)
+    approval = next((s for s in result.record.steps if s.kind == "approval"), None)
+    files = [e.target for e in (launch.record.writes if launch and launch.record else [])]
+    out = result.outputs.get("launch")
+    return {
+        "status": result.record.status,
+        "approvedBy": body.approved_by,
+        "approval": approval.approval.model_dump() if approval and approval.approval else None,
+        "launched": getattr(out, "launched", []),
+        "files": files,
+        "summary": getattr(out, "summary", ""),
+        "runId": result.record.run_id,
+    }

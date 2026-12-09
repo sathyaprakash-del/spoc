@@ -11,3 +11,6 @@ research/results.json
 research/scorecard.md
 research/testset/disagreements.md
 .DS_Store
+
+frontend/roizor-studio/node_modules/
+frontend/roizor-studio/dist/

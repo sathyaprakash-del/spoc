@@ -1,9 +1,12 @@
 /*
- * Test runs: walk the flow's steps in run order with sample data, one after another, timing each.
- * Nothing real runs: each step takes a believable time for its kind (an AI step longest), and a step that's off,
- * still needs input, or is the failure path is skipped. Every run is kept, newest first, for the run panel.
+ * Test runs: walk the flow's steps in run order, one after another, timing each.
+ *
+ * The steps run for real: the backend (`make api`) runs the use case's blocks on the dataset and each step shows what
+ * its block did and how long it took. A step that's off, still needs input, or is the failure path is skipped. If the
+ * backend isn't running, every step says so, instead of showing made-up figures. Every run is kept, newest first.
  */
 import { useEffect, useRef, useState } from "react";
+import { api, type StepView } from "@/lib/api";
 import { defOf, needsOf, runOrder, type FlowNode, type Graph, type StepKind } from "@/lib/flow";
 
 export type StepRunStatus = "queued" | "running" | "done" | "skipped";
@@ -73,6 +76,14 @@ export function useTestRuns(graph: Graph) {
     const startedAt = Date.now();
     setRanOn(g);
     setRuns((rs) => [{ n, startedAt, status: "running", steps: order.map((s) => ({ id: s.id, title: s.title, kind: defOf(s).kind, status: "queued" })) }, ...rs]);
+    api
+      .run("d1", false)
+      .then((res) => play(n, g, order, new Map(res.steps.map((s) => [s.id, s]))))
+      .catch((e: Error) => play(n, g, order, null, e.message));
+  };
+
+  /** Show the run step by step, with each step's real time (a little shorter for the long ones) */
+  const play = (n: number, g: Graph, order: FlowNode[], real: Map<string, StepView> | null, failure?: string) => {
     let clock = 0;
     let skipped = 0;
     const step = (i: number) => {
@@ -81,22 +92,29 @@ export function useTestRuns(graph: Graph) {
         return;
       }
       const s = order[i];
-      const reason = skipReason(s, g);
+      const rec = real?.get(s.id);
+      let reason = skipReason(s, g);
+      if (!reason && defOf(s).kind !== "trigger") {
+        if (!real) reason = `The backend didn't answer (${failure}). Start it with “make api”.`;
+        else if (!rec) reason = "Not part of the backend's use case";
+        else if (rec.status === "pending") reason = "Waiting for the programming head: approve it in the Decision console";
+        else if (rec.status !== "ok") reason = rec.error ?? rec.status;
+      }
       if (reason) {
         if (defOf(s).kind !== "exception") skipped++;
         update(n, (r) => ({ ...r, steps: r.steps.map((x, j) => (j === i ? { ...x, status: "skipped", at: clock, ms: 0, reason } : x)) }));
         timer.current = window.setTimeout(() => step(i + 1), 120);
         return;
       }
-      const ms = durationOf(s);
+      const ms = rec ? Math.max(1, Math.round(rec.seconds * 1000)) : durationOf(s);
+      const note = rec?.summary || undefined;
       const at = clock;
       update(n, (r) => ({ ...r, steps: r.steps.map((x, j) => (j === i ? { ...x, status: "running", at } : x)) }));
-      // Real time, a little shorter for the long ones, so a run takes a few seconds
       timer.current = window.setTimeout(() => {
         clock += ms;
-        update(n, (r) => ({ ...r, steps: r.steps.map((x, j) => (j === i ? { ...x, status: "done", ms } : x)) }));
+        update(n, (r) => ({ ...r, steps: r.steps.map((x, j) => (j === i ? { ...x, status: "done", ms, reason: note } : x)) }));
         step(i + 1);
-      }, Math.min(1200, Math.max(140, ms)));
+      }, Math.min(900, Math.max(140, ms)));
     };
     step(0);
   };

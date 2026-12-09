@@ -240,7 +240,7 @@ export function RunPanel({ graph, title, spec, runs, running, onStart, onShowSte
       </ScrollArea>
 
       <footer className="runpanel__foot">
-        <span className="muted small">{running ? "Running…" : runs[0] ? `Last run ${clock(runs[0].startedAt)}${runs[0].ms != null ? ` · ${fmtMs(runs[0].ms)}` : ""}` : "Sample data only"}</span>
+        <span className="muted small">{running ? "Running…" : runs[0] ? `Last run ${clock(runs[0].startedAt)}${runs[0].ms != null ? ` · ${fmtMs(runs[0].ms)}` : ""}` : "Runs the real blocks (make api)"}</span>
         <Button variant="secondary" size="sm" icon={<Icon icon={PlayIcon} />} loading={running} onClick={onStart}>
           {running ? "Running" : "Start test run"}
         </Button>

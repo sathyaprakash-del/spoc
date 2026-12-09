@@ -22,7 +22,7 @@ import {
   UserCheckIcon,
   InboxIcon,
 } from "@/lib/icons";
-import { allSubjectAreas, subjectBlockKinds, type SubjectArea, type SubjectBlock, type SubjectBlockType } from "./taxonomy";
+import { allSubjectAreas, subjectBlockKinds, templates, type SubjectArea, type SubjectBlock, type SubjectBlockType } from "./taxonomy";
 import type { IconData } from "@/lib/icons";
 import type { Notice } from "@/components/ui/notification-stack";
 
@@ -289,6 +289,43 @@ for (const area of allSubjectAreas)
   for (const b of area.blocks)
     blockTypes[b.id] = { type: b.id, kind: subjectBlockKinds[b.type], title: b.name, description: b.description, icon: subjectIcon[b.type], fields: subjectFields(b, area) };
 
+/* Statement 7's own blocks (blocks/<name>/ in the repo): their titles, what they do and the settings worth showing.
+   The Test run runs the real blocks through the backend (make api); these settings are shown, not yet sent. */
+const own = (type: string, kind: StepKind, title: string, description: string, icon: IconData, fields: FieldDef[] = []): BlockType => ({ type, kind, title, description, icon, fields });
+const yesNo = ["Yes", "No"];
+Object.assign(blockTypes, {
+  load_kpis: own("load_kpis", "automated", "Loads viewing, trends and ad demand", "KPI tables and the launch week", DatabaseIcon, [
+    { key: "trending_threshold", label: "Trending when uplift is at least", type: "number", unit: "×", min: 1, max: 5, step: 0.1 },
+    { key: "ignore_future_weeks", label: "Ignore weeks after the as-of date", type: "select", options: yesNo },
+  ]),
+  infer_genre: own("infer_genre", "automated", "Finds the real genre", "From the synopsis; the catalogue is sometimes wrong", SparklesIcon, [
+    { key: "method", label: "Method", type: "select", options: ["Classifier from the synopsis", "Catalogue genre"] },
+    { key: "min_confidence", label: "Overrule the catalogue at confidence", type: "number", min: 0.5, max: 1, step: 0.05 },
+  ]),
+  spot_themes: own("spot_themes", "automated", "Spots channel themes", "Trending topics by territory", GitCompareIcon, [
+    { key: "min_uplift", label: "Minimum uplift", type: "number", unit: "×", min: 1, max: 5, step: 0.1 },
+  ]),
+  parse_contracts: own("parse_contracts", "ai", "Reads the contracts", "Rules first; a model only for clauses it can't read", FileTextIcon, [
+    { key: "use_model", label: "Model fallback", type: "select", options: ["Off", "On, capped"], hint: "A clause the rules can't read is never treated as cleared." },
+    { key: "max_model_calls", label: "Most model calls per run", type: "number", min: 0, max: 200, step: 5 },
+  ]),
+  decide_rights: own("decide_rights", "check", "Decides the rights", "Cleared, not cleared or unclear, with the clauses", ShieldCheckIcon, [
+    { key: "cite_amendment_changes", label: "Cite amendment clauses", type: "select", options: yesNo },
+  ]),
+  build_channels: own("build_channels", "automated", "Builds the channels", "Cleared titles that fit each theme", ListChecksIcon, [
+    { key: "max_titles", label: "Most titles per channel", type: "number", min: 10, max: 200, step: 10 },
+  ]),
+  schedule_channel: own("schedule_channel", "automated", "Schedules 7 days", "Continuous, with ad time, no title within 24 h", CalendarIcon, [
+    { key: "min_cycle_minutes", label: "Shortest cycle", type: "number", unit: "min", min: 60, max: 2880, step: 60 },
+  ]),
+  forecast_economics: own("forecast_economics", "automated", "Forecasts revenue and cost", "Fixed formula; go or no go", SigmaIcon, [
+    { key: "require_schedule", label: "Go only with a valid schedule", type: "select", options: yesNo },
+  ]),
+  launch_request: own("launch_request", "automated", "Writes the launch request", "Plan, schedule and request to the outbox", SendIcon, [
+    { key: "prefix", label: "File name prefix", type: "text", placeholder: "launch" },
+  ]),
+} satisfies Record<string, BlockType>);
+
 export type PaletteGroup = { id: string; title: string; types: string[] };
 
 /** The library: blocks grouped under a heading */
@@ -344,32 +381,12 @@ const step = (id: string, type: string, column: number, y: number, config: Recor
   description,
 });
 
-export const steps: MockStep[] = [
-  step("trigger", "trigger", 0, 40),
-  step("runs", "schedule", 1, 40, { mode: "Unattended" }),
-  step("reads", "read-kpis", 1, 260, { kpis: ["abb__k03", "abb__k04"], window: "Last 13 weeks" }),
-  step("breakdown", "breakdown", 2, 40, { by: ["category", "channel"] }),
-  step("compares", "compare", 2, 260),
-  step("explains", "explain", 2, 480, { audience: "Finance team", length: 200 }),
-  step("narrative", "check-narrative", 3, 40, { tolerance: 0.5 }),
-  step("exception", "exception", 3, 280),
-  step("provenance", "provenance", 4, 40),
-  step("renders", "render", 4, 260, { format: "PDF and dashboard" }),
-  step("delivers", "deliver", 4, 480, {}, "Email to the Finance team"),
-];
+/** The use case as it opens: Statement 7's chain, from the "Launch themed FAST channels" template */
+const launch = templates.find((t) => t.id === "launch-fast-channel")!;
 
-export const connections: FlowEdge[] = [
-    { id: "e1", from: "trigger", to: "runs", port: "out" },
-    { id: "e2", from: "runs", to: "reads", port: "out" },
-    { id: "e3", from: "reads", to: "breakdown", port: "out" },
-    { id: "e4", from: "breakdown", to: "compares", port: "out" },
-    { id: "e5", from: "compares", to: "explains", port: "out" },
-    { id: "e6", from: "explains", to: "narrative", port: "out" },
-    { id: "e7", from: "narrative", to: "exception", port: "fail" },
-    { id: "e8", from: "narrative", to: "provenance", port: "out" },
-    { id: "e9", from: "provenance", to: "renders", port: "out" },
-    { id: "e10", from: "renders", to: "delivers", port: "out" },
-];
+export const steps: MockStep[] = launch.steps.map((t) => step(t.id, t.type, t.column, t.y, t.config ?? {}, t.description));
+
+export const connections: FlowEdge[] = launch.edges.map(([from, to, port], i) => ({ id: `e${i + 1}`, from, to, port: port ?? "out" }));
 
 /** The step that's selected when the Studio opens */
 export const initialSelection = "trigger";
@@ -377,6 +394,15 @@ export const initialSelection = "trigger";
 /** What each block hands to the next step in an example run (field: [type, example value]) */
 export const outputExamples: Record<string, Record<string, [string, unknown]>> = {
   trigger: { scheduled_for: ["datetime", "2026-12-07T07:00:00Z"] },
+  load_kpis: { launch_start: ["date", "2026-02-08"], launch_end: ["date", "2026-02-14"], trending_pairs: ["number", 9] },
+  infer_genre: { titles_total: ["number", 5000], changed: ["number", 431] },
+  spot_themes: { themes: ["array<theme>", [{ topic: "80s devotional", territory: "NP", uplift: 2.4 }]] },
+  parse_contracts: { clauses: ["number", 2463], unknown_clauses: ["number", 0] },
+  decide_rights: { counts: ["object", { cleared: 624, not_cleared: 483, unclear: 452 }] },
+  build_channels: { channels: ["number", 9], titles: ["number", 171] },
+  schedule_channel: { scheduled: ["number", 6], slots: ["number", 643] },
+  forecast_economics: { go: ["number", 6], no_go: ["number", 3] },
+  launch_request: { launched: ["array<string>", ["CH001", "CH003"]], written: ["boolean", false] },
   schedule: { mode: ["string", "unattended"] },
   "read-kpis": { kpis: ["array<kpi>", [{ id: "abb__k03_gross_margin_pct_weekly", value: 0.384 }, { id: "abb__k04_margin_vs_plan_weekly", value: -0.009 }]] },
   browse: { table: ["string", "sales_daily"], rows: ["number", 18240] },
@@ -402,14 +428,14 @@ export const outputExamples: Record<string, Record<string, [string, unknown]>> =
 /* ---------- The use case ---------- */
 
 export const useCase = {
-  title: "Weekly gross margin report",
-  goal: "Every Monday, explain gross margin by category and channel against plan and last year, for the Finance team.",
+  title: "Launch themed FAST channels from the archive",
+  goal: "Find trending themes, clear the rights from the contracts, build a 7-day schedule, forecast it, and send a launch request once the programming head approves.",
   owner: "",
 };
 
 export const kpis = [
-  { id: "abb__k03_gross_margin_pct_weekly", title: "Gross margin % · by category · weekly" },
-  { id: "abb__k04_margin_vs_plan_weekly", title: "Margin vs plan · by channel · weekly" },
+  { id: "trend_uplift", title: "Trend uplift · by topic and territory · weekly" },
+  { id: "cleared_hours", title: "Hours of cleared slots · by channel" },
 ];
 
 /* ---------- The person and their notifications ---------- */
@@ -420,25 +446,17 @@ export const user = { name: "Priya Sharma", email: "priya.sharma@roizor.com" };
 /** Sample notices for the bell */
 export const notices: Notice[] = [
   {
-    id: "kpi",
-    badge: "KPI",
-    title: "2 KPIs moved to gold",
-    text: "Gross margin % and margin vs plan passed review and can be used in live flows.",
+    id: "api",
+    badge: "Backend",
+    title: "Test run uses the real blocks",
+    text: "Start the API with “make api” in the repo. Test run then runs the use case on real data.",
     pattern: "grid",
   },
   {
-    id: "spec",
-    badge: "Spec",
-    title: "Spec 3 of 6 is waiting",
-    text: "Add an owner to this use case before it can go live.",
+    id: "console",
+    badge: "Console",
+    title: "See the decisions in the Decision console",
+    text: "Opportunities, rights with their clauses, schedules, the scorecard and the approval step are under Run & prove.",
     pattern: "orbit",
   },
-  {
-    id: "run",
-    badge: "Run",
-    title: "Weekly margin report ran",
-    text: "Last Monday's run finished in 42 seconds. Every figure in the narrative was checked.",
-    pattern: "rays",
-  },
 ];
-

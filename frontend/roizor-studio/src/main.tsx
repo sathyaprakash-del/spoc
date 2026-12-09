@@ -4,6 +4,7 @@ import App from "./App";
 import "@fontsource-variable/inter";
 import "./styles/tokens.css";
 import "./styles/layout.css";
+import "./styles/console.css";
 import { initTheme } from "./lib/theme";
 import { steadySelectScroll } from "./lib/selectScroll";
 

@@ -4,6 +4,8 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
+  // The Decision Console talks to the Python API (`make api`); the proxy keeps it on the same origin
+  server: { proxy: { "/api": process.env.SPOC_API ?? "http://127.0.0.1:8765" } },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
