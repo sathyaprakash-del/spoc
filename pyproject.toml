@@ -36,7 +36,7 @@ package = false
 [tool.ruff]
 line-length = 88
 target-version = "py311"
-extend-exclude = ["demo", "data/out"]
+extend-exclude = ["demo", "data/out", "docs"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
