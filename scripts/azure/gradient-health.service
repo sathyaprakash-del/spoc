@@ -1,0 +1,6 @@
+[Unit]
+Description=Gradient health and disk monitoring
+After=gradient-api.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/gradient-healthcheck

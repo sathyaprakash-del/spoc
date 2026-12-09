@@ -1,10 +1,49 @@
-"""SQLite persistence, one connection per request/worker operation."""
+"""SQLite or PostgreSQL persistence, one transaction per request/worker operation.
+
+PostgreSQL deliberately serializes these small metadata transactions with one
+transaction-scoped advisory lock. This preserves the existing BEGIN IMMEDIATE
+read/check/write invariants, including admission and emission idempotency.
+"""
 
 import json
+import os
 import sqlite3
 import time
 from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
+
+
+class _Row(dict):
+    def __getitem__(self, key):
+        return tuple(self.values())[key] if isinstance(key, int) else super().__getitem__(key)
+
+
+class _Cursor:
+    def __init__(self, cursor):
+        self.cursor = cursor
+
+    def fetchone(self):
+        row = self.cursor.fetchone()
+        return None if row is None else _Row(row)
+
+    def fetchall(self):
+        return [_Row(row) for row in self.cursor.fetchall()]
+
+    def __iter__(self):
+        return iter(self.fetchall())
+
+
+class _Postgres:
+    def __init__(self, connection):
+        self.connection = connection
+
+    def execute(self, sql, parameters=()):
+        if sql.strip().upper() == "BEGIN IMMEDIATE":
+            # The context already holds the same lock for every metadata transaction.
+            return None
+        # All statements are internal static SQL; no user-provided SQL is accepted.
+        return _Cursor(self.connection.execute(sql.replace("?", "%s"), parameters))
 
 
 class Repository:
@@ -12,6 +51,19 @@ class Repository:
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
         self.path = folder / "studio.sqlite3"
+        self.database_url = os.environ.get("MEDIA_DATABASE_URL", "").strip()
+        if os.environ.get("MEDIA_DATABASE_PROVIDER") == "postgresql" and not self.database_url:
+            raise RuntimeError("PostgreSQL is configured but its credential is missing; refusing SQLite fallback")
+        self.backend = "postgresql" if self.database_url else "sqlite"
+        self._transaction = ContextVar("media_metadata_transaction", default=None)
+        if self.database_url:
+            if not self.database_url.startswith(("postgresql://", "postgres://", "host=")):
+                raise ValueError("MEDIA_DATABASE_URL must be PostgreSQL; refusing fallback")
+            with self.db() as db:
+                # Provisioning/migration owns DDL. The application has only DML grants.
+                db.execute("SELECT kind,id FROM objects LIMIT 0")
+                db.execute("SELECT seq FROM events LIMIT 0")
+            return
         with self.db() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS objects (
@@ -26,6 +78,27 @@ class Repository:
 
     @contextmanager
     def db(self):
+        if self.database_url:
+            import psycopg
+            from psycopg.rows import dict_row
+
+            current = self._transaction.get()
+            if current is not None:
+                # Approval helpers can read through the same repository while an
+                # outer transaction holds the lock. Reuse its snapshot/connection.
+                yield current
+                return
+            with psycopg.connect(self.database_url, row_factory=dict_row, connect_timeout=10,
+                                 application_name="gradient-media") as connection:
+                connection.execute("SET LOCAL lock_timeout = '20s'")
+                connection.execute("SET LOCAL statement_timeout = '30s'")
+                connection.execute("SELECT pg_advisory_xact_lock(724701614283)")
+                state = self._transaction.set(_Postgres(connection))
+                try:
+                    yield self._transaction.get()
+                finally:
+                    self._transaction.reset(state)
+            return
         db = sqlite3.connect(self.path, timeout=20)
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA journal_mode=WAL")

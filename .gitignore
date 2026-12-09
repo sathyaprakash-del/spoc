@@ -23,3 +23,16 @@ frontend/roizor-studio/dist/
 data/team_canon/
 .local-tests/*
 /output/
+
+# Deployment evidence, release bundles and operator-specific parameters.
+.azure/artifacts/
+.azure/main.compiled.json
+
+# Local-only recommendation drafts and operator configuration/credentials.
+.azure/claude-comparison.md
+.azure/model-quota-review.md
+.azure/gpt-6.1-sol-review.md
+.azure/hosting-foundation-report.md
+.azure/*.local.json
+.azure/credentials/
+/postgres-*.png

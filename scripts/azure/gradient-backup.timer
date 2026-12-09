@@ -1,0 +1,8 @@
+[Unit]
+Description=Retry Gradient backup hourly; retain seven successful copies
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=120
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=Consistent Gradient SQLite and artifact backup
+RequiresMountsFor=/srv/gradient
+After=gradient-api.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/flock -n /run/gradient-backup.lock /usr/bin/python3 /usr/local/bin/gradient-backup

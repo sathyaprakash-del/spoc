@@ -288,6 +288,8 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
 
     @app.get("/api/media/health")
     def health():
+        with repo.db() as db:
+            db.execute("SELECT 1").fetchone()
         return {
             "ok": True,
             "mode": "local-demo",
@@ -295,6 +297,7 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
             if os.environ.get("MEDIA_ENABLE_MODEL") == "1"
             else "offline-safe-fallback",
             "schema_version": 1,
+            "database": repo.backend,
         }
 
     def issue_session(email, role, response, identity_mode):
