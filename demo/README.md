@@ -57,3 +57,22 @@ What is connected:
 
 The API only reads and runs; the one thing it writes is the outbox, and only from `POST /api/approve`. The scorecard
 reads the answer key through `research/eval.py`, as `make eval` does; the system itself never sees it.
+
+
+## Media Studio backend (the "Opening your Media workspace…" screen)
+
+The Media workspace (business area "Media and Entertainment") needs its own service, `demo/media_api`. Until it
+answers, the page stays on "Opening your Media workspace…" or shows "Retry opening workspace".
+
+```bash
+make media-api        # terminal 1: the Media service on http://127.0.0.1:8010 (offline; MEDIA_MODEL=1 for the model)
+make api              # terminal 2: the Decision console's API (port 8765), optional
+make ui               # terminal 3: the Studio on http://localhost:5173, pointed at the Media service
+```
+
+Open the Studio at `http://localhost:5173` or `http://127.0.0.1:5173`: the Media service only accepts the demo sign-in
+from those two origins. The Studio proxies `/api/media` to the Media service (`SPOC_MEDIA_API`, set by `make ui` from
+`MEDIA_PORT`) and `/api` to the console's API (`SPOC_API`).
+
+Port 8000, the service's original default, is often taken by another local project. If something else answers there
+(for example "authentication required"), the workspace never opens. That is why `make media-api` defaults to 8010.

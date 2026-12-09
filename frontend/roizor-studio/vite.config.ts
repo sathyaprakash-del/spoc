@@ -6,8 +6,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      // The Media Studio's service. Listed first: the more specific path wins over "/api"
-      "/api/media": "http://127.0.0.1:8000",
+      // The Media Studio's service (`make media-api`). Set SPOC_MEDIA_API if port 8000 is taken. Listed first: the more specific path wins over "/api"
+      "/api/media": process.env.SPOC_MEDIA_API ?? "http://127.0.0.1:8000",
       // The Decision console's API (`make api`)
       "/api": process.env.SPOC_API ?? "http://127.0.0.1:8765",
     },

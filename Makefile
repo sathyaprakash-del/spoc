@@ -9,7 +9,7 @@ DATA_DIR ?= data/out
 SAMPLE := examples/sample_reviews
 SAMPLE_DATA_DIR ?= $(SAMPLE)/data/out
 
-.PHONY: help setup check format data eval demo compare-rights ablations sweep api ui labelsheet labelcheck sample-data sample-eval sample-demo clean
+.PHONY: help setup check format data eval demo compare-rights ablations sweep api media-api ui labelsheet labelcheck sample-data sample-eval sample-demo clean
 
 help:
 	@echo "make setup         create .venv and install everything (uv)"
@@ -22,6 +22,7 @@ help:
 	@echo "make ablations DATA_DIR=data/out    each technique with and without it"
 	@echo "make sweep SEEDS=\"101 102\" EXTRA=dir   fresh-seed run with the pass test (judges' rehearsal)"
 	@echo "make api                           backend for the Studio front end (http://127.0.0.1:8765/docs)"
+	@echo "make media-api                     the Media Studio's backend (port MEDIA_PORT, default 8010); run it with make ui"
 	@echo "make ui                            ROIzor Studio + Decision console (http://localhost:5173; needs Node 20.19+, run make api too)"
 	@echo "make labelsheet DATA_DIR=data/out N=100   blind sheet of pairs to label by hand"
 	@echo "make labelcheck DATA_DIR=data/out         disagreement rate of the hand labels vs the key"
@@ -65,8 +66,15 @@ sweep:
 api:
 	uv run --group demo uvicorn demo.api.server:app --host 127.0.0.1 --port 8765
 
+# The Media Studio's backend (the macOS/Linux version of scripts/start-media-api.ps1). Offline unless MEDIA_MODEL=1.
+MEDIA_PORT ?= 8010
+media-api:
+	set -a; . config/media-local.env.example; set +a; \
+	MEDIA_ENABLE_MODEL=$(if $(filter 1,$(MEDIA_MODEL)),1,0) \
+	uv run --group demo uvicorn demo.media_api.app:app --host 127.0.0.1 --port $(MEDIA_PORT)
+
 ui:
-	cd frontend/roizor-studio && npm install && npm run dev
+	cd frontend/roizor-studio && npm install && SPOC_MEDIA_API=http://127.0.0.1:$(MEDIA_PORT) npm run dev
 
 labelsheet:
 	uv run python -m research.testset.label_sheet --data-dir $(DATA_DIR) --n $(N)
