@@ -3,8 +3,15 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  server: { proxy: { "/api/media": "http://127.0.0.1:8000" } },
   plugins: [react()],
+  server: {
+    proxy: {
+      // The Media Studio's service. Listed first: the more specific path wins over "/api"
+      "/api/media": "http://127.0.0.1:8000",
+      // The Decision console's API (`make api`)
+      "/api": process.env.SPOC_API ?? "http://127.0.0.1:8765",
+    },
+  },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },

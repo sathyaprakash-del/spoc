@@ -18,3 +18,5 @@ tmp/
 .local-tests/
 output/playwright/
 
+frontend/roizor-studio/node_modules/
+frontend/roizor-studio/dist/

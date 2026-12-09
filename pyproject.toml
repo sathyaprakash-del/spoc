@@ -21,6 +21,10 @@ bedrock = [
 ]
 
 [dependency-groups]
+demo = [
+    "fastapi>=0.166.0",
+    "uvicorn[standard]>=0.56.0",
+]
 dev = [
     "mypy>=1.11",
     "pytest>=8.1",
