@@ -11,7 +11,7 @@ import secrets
 import subprocess
 import sys
 import time
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
@@ -604,6 +604,8 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
         territory: str = "",
         label: str = "",
         channel_id: str = "",
+        q: str = Query(default="", max_length=80),
+        day: str = Query(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
         actor=Depends(session),
     ):
         if kind not in ("rights", "channels", "schedule", "titles"):
@@ -616,6 +618,15 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
             if (not territory or r.get("territory") == territory)
             and (not label or r.get("rights", r.get("decision")) == label)
             and (not channel_id or r.get("channel_id") == channel_id)
+            and (not day or str(r.get("start_ts", "")).startswith(day))
+            and (
+                not q
+                or any(
+                    q.lower() in str(v).lower()
+                    for k, v in r.items()
+                    if k != "evidence" and isinstance(v, (str, int, float))
+                )
+            )
         ]
         return {
             "total": len(rows),
@@ -629,7 +640,9 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
         rights = result["records"]["rights"]
         channels = result["records"]["channels"]
         go = [c for c in channels if c["decision"] == "go"]
+        days = sorted({str(r["start_ts"])[:10] for r in result["records"]["schedule"]})
         return {
+            "launch_week": [days[0], days[-1]] if days else None,
             "rights_counts": {
                 label: sum(r["rights"] == label for r in rights)
                 for label in ("cleared", "not_cleared", "unclear")
@@ -643,6 +656,108 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
             "model_calls": result["model_calls"],
             "cost_usd": result["cost_usd"],
             "runtime_s": result["runtime_s"],
+        }
+
+    @app.get("/api/media/runs/{ident}/insights")
+    def insights(ident: str, actor=Depends(session)):
+        """Totals for the launch report's charts, from the saved results only."""
+        result = job_results(owned("job", ident, actor))
+        rights = result["records"]["rights"]
+        labels = ("cleared", "unclear", "not_cleared")
+        by_territory: dict[str, dict[str, int]] = {}
+        by_reason: dict[tuple[str, str], int] = {}
+        for r in rights:
+            row = by_territory.setdefault(r["territory"], dict.fromkeys(labels, 0))
+            row[r["rights"]] = row.get(r["rights"], 0) + 1
+            key = (r["rights"], r.get("reason") or "No reason recorded")
+            by_reason[key] = by_reason.get(key, 0) + 1
+        days: dict[str, dict[str, float]] = {}
+        for slot in result["records"]["schedule"]:
+            try:
+                start = datetime.fromisoformat(slot["start_ts"])
+                end = datetime.fromisoformat(slot["end_ts"])
+            except ValueError:
+                continue
+            channel = days.setdefault(slot["channel_id"], {})
+            # A slot that runs past midnight counts on both days, split at midnight
+            while start < end:
+                midnight = datetime.combine(start.date(), datetime.min.time())
+                cut = min(end, midnight + timedelta(days=1))
+                day = start.date().isoformat()
+                channel[day] = (
+                    channel.get(day, 0) + (cut - start).total_seconds() / 3600
+                )
+                start = cut
+        return {
+            "rights_by_territory": sorted(
+                ({"territory": t, **c} for t, c in by_territory.items()),
+                key=lambda x: -(x["cleared"] + x["unclear"] + x["not_cleared"]),
+            ),
+            "rights_by_reason": sorted(
+                (
+                    {"label": label, "reason": reason, "count": n}
+                    for (label, reason), n in by_reason.items()
+                ),
+                key=lambda x: -x["count"],
+            ),
+            "schedule_hours_by_day": {
+                ch: [{"day": d, "hours": round(h, 2)} for d, h in sorted(v.items())]
+                for ch, v in days.items()
+            },
+        }
+
+    @app.get("/api/media/runs/{ident}/timeline")
+    def timeline(ident: str, channel_id: str, actor=Depends(session)):
+        """A channel's launch week as day rows of programme blocks, split at midnight."""
+        job = owned("job", ident, actor)
+        result = job_results(job)
+        slots = [
+            s
+            for s in result["records"]["schedule"]
+            if s.get("channel_id") == channel_id
+        ]
+        wanted = {s["title_id"] for s in slots}
+        meta: dict[str, dict[str, Any]] = {}
+        dataset = repo.get("dataset", job["body"]["dataset_id"])
+        if dataset:
+            path = Path(dataset["body"]["path"]) / "titles.csv"
+            with path.open(encoding="utf-8", newline="") as stream:
+                for row in csv.DictReader(stream):
+                    if row["title_id"] in wanted:
+                        meta[row["title_id"]] = {
+                            "kind": row.get("kind") or "",
+                            "genre": row.get("genre") or "",
+                            "year": row.get("year") or "",
+                            "series_id": row.get("series_id") or "",
+                            "episode_no": row.get("episode_no") or "",
+                        }
+        days: dict[str, list[dict[str, Any]]] = {}
+        for slot in sorted(slots, key=lambda s: s["start_ts"]):
+            try:
+                start = datetime.fromisoformat(slot["start_ts"])
+                end = datetime.fromisoformat(slot["end_ts"])
+            except ValueError:
+                continue
+            info = {
+                "title_id": slot["title_id"],
+                "start_ts": slot["start_ts"],
+                "end_ts": slot["end_ts"],
+                **meta.get(slot["title_id"], {}),
+            }
+            while start < end:
+                midnight = datetime.combine(start.date(), datetime.min.time())
+                cut = min(end, midnight + timedelta(days=1))
+                days.setdefault(start.date().isoformat(), []).append(
+                    {
+                        **info,
+                        "from_h": round((start - midnight).total_seconds() / 3600, 4),
+                        "to_h": round((cut - midnight).total_seconds() / 3600, 4),
+                    }
+                )
+                start = cut
+        return {
+            "channel_id": channel_id,
+            "days": [{"day": d, "blocks": b} for d, b in sorted(days.items())],
         }
 
     @app.get("/api/media/runs/{ident}/evidence")

@@ -75,6 +75,8 @@ export type CanvasToolbarProps = {
   onRun?: () => void;
   running?: boolean;
   runDisabled?: boolean;
+  /** Why Test run is off, in words: shown on hover and focus (a disabled button gets neither, so a wrapper does) */
+  runWhy?: string;
 };
 
 export function CanvasToolbar(p: CanvasToolbarProps) {
@@ -114,10 +116,18 @@ export function CanvasToolbar(p: CanvasToolbarProps) {
         </Tooltip>
       )}
       {p.onRun && (
-        <Tooltip content="Test run: run the steps with sample data" side="top" delay={300}>
-          <Button variant="primary" size="sm" className="flow-toolbar__labelled" icon={<Icon icon={PlayIcon} />} loading={p.running} disabled={p.runDisabled} onClick={p.onRun}>
-            {p.running ? "Running" : "Test run"}
-          </Button>
+        <Tooltip content={p.runDisabled && p.runWhy ? `Test run is off: ${p.runWhy}` : "Test run: run the steps with sample data"} side="top" delay={p.runDisabled && p.runWhy ? 100 : 300}>
+          {p.runDisabled && p.runWhy ? (
+            <span className="flow-toolbar__why" tabIndex={0} aria-label={`Test run is off: ${p.runWhy}`}>
+              <Button variant="primary" size="sm" className="flow-toolbar__labelled" icon={<Icon icon={PlayIcon} />} disabled tabIndex={-1}>
+                Test run
+              </Button>
+            </span>
+          ) : (
+            <Button variant="primary" size="sm" className="flow-toolbar__labelled" icon={<Icon icon={PlayIcon} />} loading={p.running} disabled={p.runDisabled} onClick={p.onRun}>
+              {p.running ? "Running" : "Test run"}
+            </Button>
+          )}
         </Tooltip>
       )}
       </span>

@@ -22,7 +22,9 @@ import { Separator } from "@/components/ui/separator";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { TextField } from "@/components/ui/text-field";
+import { place } from "@/components/studio/MediaReport";
 import { Icon } from "@/components/studio/Icon";
+import { Loading } from "@/components/studio/Loading";
 import { IconRail } from "@/components/studio/IconRail";
 import { Logo } from "@/components/studio/Logo";
 import {
@@ -37,7 +39,7 @@ import {
   type ScheduleView,
   type Scorecard,
 } from "@/lib/api";
-import { AlertIcon, CheckIcon, PlayIcon, RocketIcon, ShieldCheckIcon } from "@/lib/icons";
+import { AlertIcon, CheckIcon, CircleCheckIcon, CircleXIcon, PlayIcon, RocketIcon, ShieldCheckIcon } from "@/lib/icons";
 import { navigate } from "@/lib/router";
 import { useRailOpen } from "@/lib/rail";
 import { WalkthroughView } from "./Walkthrough";
@@ -72,10 +74,19 @@ function Problem({ error }: { error: string }) {
 
 /* ---------------------------------------------------------------- Opportunities */
 
+/** The backend's reason, in plain words: "revenue 237,297 beats cost 139,740 (x1.70) and the schedule works" reads
+ *  as "Earns 1.70× its cost, and the full week is scheduled" */
+function plainReason(reason: string, ratio: number, go: boolean) {
+  if (go && /beats cost/.test(reason)) return `Earns ${ratio.toFixed(2)}× its cost, and the full week is scheduled.`;
+  if (/no complete seven-day schedule/i.test(reason)) return "Held back: its cleared titles don't fill a full seven-day week.";
+  const t = reason.replace(/_/g, " ").trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
+}
+
 function Opportunities({ dataset, onSchedule }: { dataset: string; onSchedule: (channelId: string) => void }) {
   const { data, error, loading } = useLoad(() => api.opportunities(dataset), [dataset]);
   if (error) return <Problem error={error} />;
-  if (loading || !data) return <Spinner label="Loading" />;
+  if (loading || !data) return <Loading kind="cards" label="Loading the themes…" />;
   const go = data.filter((o) => o.decision === "go").length;
   return (
     <div className="cons__stack">
@@ -96,8 +107,8 @@ function OpportunityCard({ o, onSchedule }: { o: Opportunity; onSchedule: () => 
     <Card>
       <CardHeader
         title={o.theme}
-        description={`${o.territory} · ${o.genres.join(", ")} · ${o.years[0]}–${o.years[1]}`}
-        action={<Badge tone={o.decision === "go" ? "success" : "danger"}>{o.decision === "go" ? "Go" : "No go"}</Badge>}
+        description={`${place(o.territory)} · ${o.genres.join(", ")} · ${o.years[0]}–${o.years[1]}`}
+        action={<Badge tone={o.decision === "go" ? "success" : "danger"} icon={o.decision === "go" ? CircleCheckIcon : CircleXIcon}>{o.decision === "go" ? "Go" : "No go"}</Badge>}
       />
       <CardContent>
         <dl className="cons__facts">
@@ -107,11 +118,14 @@ function OpportunityCard({ o, onSchedule }: { o: Opportunity; onSchedule: () => 
           <div><dt>Revenue ÷ cost</dt><dd>{ratio.toFixed(2)}</dd></div>
         </dl>
         <div className="cons__bars" role="img" aria-label={`Revenue ${money(o.revenue)}, cost ${money(o.cost)}`}>
-          <span className="cons__bar cons__bar--rev" style={{ width: `${o.revenue >= o.cost ? 100 : width}%` }} />
-          <span className="cons__bar cons__bar--cost" style={{ width: `${o.cost >= o.revenue ? 100 : width}%` }} />
+          <span className="cons__bar-label">Revenue</span>
+          <span className="cons__bar-track"><span className="cons__bar cons__bar--rev" style={{ width: `${o.revenue >= o.cost ? 100 : width}%` }} /></span>
+          <span className="cons__bar-value">{money(o.revenue)}</span>
+          <span className="cons__bar-label">Cost</span>
+          <span className="cons__bar-track"><span className="cons__bar cons__bar--cost" style={{ width: `${o.cost >= o.revenue ? 100 : width}%` }} /></span>
+          <span className="cons__bar-value">{money(o.cost)}</span>
         </div>
-        <p className="small cons__money">{`Revenue ${money(o.revenue)} · Cost ${money(o.cost)}`}</p>
-        <p className="small muted">{o.reason}</p>
+        <p className="small muted">{plainReason(o.reason, ratio, o.decision === "go")}</p>
         {o.events.length > 0 && <p className="small muted">{`Because of event ${o.events.join(", ")}`}</p>}
         {o.skipped.length > 0 && <p className="small muted">{`Missing from the catalogue, skipped: ${o.skipped.map((x) => x.replace(" (missing from the catalogue)", "")).slice(0, 2).join("; ")}${o.skipped.length > 2 ? ` and ${o.skipped.length - 2} more` : ""}`}</p>}
         {o.scheduleOk && (
@@ -166,12 +180,12 @@ function Rights({ dataset }: { dataset: string }) {
             setTerritory(v);
             setLimit(40);
           }}
-          options={[{ value: "", label: "All territories" }, ...(data?.territories ?? []).map((t) => ({ value: t, label: t }))]}
+          options={[{ value: "", label: "All territories" }, ...(data?.territories ?? []).map((t) => ({ value: t, label: place(t) })).sort((a, b) => a.label.localeCompare(b.label))]}
         />
         <TextField size="sm" aria-label="Search" placeholder="Title id or reason" value={text} onChange={(e) => setText(e.target.value)} />
       </div>
       {loading && !data ? (
-        <Spinner label="Loading" />
+        <Loading kind="table" cols={5} rows={8} label="Loading the rights queue…" />
       ) : (
         <>
           <div className="cons__table" role="table" aria-label="Rights decisions">
@@ -203,7 +217,7 @@ function RightsRow({ r, open, onToggle }: { r: RightsItem; open: boolean; onTogg
     <div className="cons__rowgroup" role="rowgroup">
       <button type="button" className="cons__row cons__row--btn" role="row" aria-expanded={open} onClick={onToggle}>
         <span role="cell"><strong>{r.titleId}</strong><span className="muted small">{` ${what}, ${r.year}`}</span></span>
-        <span role="cell">{r.territory}</span>
+        <span role="cell">{place(r.territory)}</span>
         <span role="cell"><Badge tone={LABEL_TONE[r.rights]}>{LABEL_TEXT[r.rights]}</Badge></span>
         <span role="cell" className="small muted">{r.reason}</span>
       </button>
@@ -241,13 +255,13 @@ function Schedule({ dataset, channels, channel, onChannel }: { dataset: string; 
           placeholder="Choose a channel"
           value={channel}
           onChange={onChannel}
-          options={ok.map((c) => ({ value: c.channelId, label: `${c.channelId} · ${c.theme} (${c.territory})` }))}
+          options={ok.map((c) => ({ value: c.channelId, label: `${c.theme} · ${place(c.territory)}` }))}
         />
       </div>
       {error ? (
         <Problem error={error} />
       ) : loading || !data ? (
-        <Spinner label="Loading" />
+        <Loading kind="table" cols={5} rows={10} label="Loading the schedule…" />
       ) : data.slots.length === 0 ? (
         <EmptyState title="No schedule" text={data.reason || "Pick a channel."} />
       ) : (
@@ -281,7 +295,7 @@ function Schedule({ dataset, channels, channel, onChannel }: { dataset: string; 
 function History({ current }: { current: string }) {
   const h = useLoad<RunSaved[]>(() => api.history(), [current]);
   if (h.error) return <Problem error={h.error} />;
-  if (h.loading) return <Spinner label="Loading" />;
+  if (h.loading) return <Loading kind="table" cols={6} label="Loading saved runs…" />;
   const rows = h.data ?? [];
   if (!rows.length) return <p className="muted small">No saved runs yet.</p>;
   return (
@@ -341,7 +355,7 @@ function Pipeline({ run }: { run: RunView }) {
 function ScorecardView({ dataset }: { dataset: string }) {
   const { data, error, loading } = useLoad<Scorecard>(() => api.scorecard(dataset), [dataset]);
   if (error) return <Problem error={error} />;
-  if (loading || !data) return <Spinner label="Loading" />;
+  if (loading || !data) return <Loading kind="table" cols={3} rows={8} label="Loading the scorecard…" />;
   if (!data.available) return <EmptyState title="No scorecard" text={data.reason ?? "This dataset has no answer key."} />;
   return (
     <div className="cons__stack">
@@ -414,7 +428,7 @@ function ApproveView({ dataset, run, opps }: { dataset: string; run: RunView; op
             </div>
             {go.map((o) => (
               <div key={o.channelId} className="cons__row cons__row--appr" role="row">
-                <span><strong>{o.channelId}</strong><span className="muted small">{` ${o.theme} · ${o.territory}`}</span></span>
+                <span><strong>{o.channelId}</strong><span className="muted small">{` ${o.theme} · ${place(o.territory)}`}</span></span>
                 <span className="small">{`${o.launch[0]} to ${o.launch[1]}`}</span>
                 <span>{o.titles}</span>
                 <span>{o.slotHours.toFixed(1)}</span>
@@ -493,7 +507,7 @@ export default function ConsolePage() {
         action={<Button icon={<Icon icon={PlayIcon} />} onClick={start} disabled={running}>{running ? "Running…" : "Run the use case"}</Button>}
       />
     );
-  else if (!run) body = <Spinner label="Loading" />;
+  else if (!run) body = <Loading kind="cards" tabs label="Loading the last run…" />;
   else
     body = (
       <>

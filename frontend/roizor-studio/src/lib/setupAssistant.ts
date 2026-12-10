@@ -215,12 +215,10 @@ function thisPage(s: Setup): Reply<SetupAction> {
   if (s.intake.step === 1 || !k)
     return reply({
       intent: "page",
-      text: "This is step 1 of 4 in setting up a use case: pick its kind. The kind decides the workflow, the checks and who may switch it on.",
+      text: "This is step 1 of 4: choose where to start. Open the Media FAST launch that is already set up, or start a new use case.",
       points: [
-        "The kinds, as cards: what each one changes, and who switches it on. Arrow keys move between them.",
+        "At the top, the Media FAST launch, ready to run: press the card to open it in the Studio. Below, Archive to FAST channel starts a new one from scratch.",
         "Or describe it: write the use case in a sentence, and Draft it picks the kind and fills in what it can.",
-        "Skip opens the sample use case, a weekly gross margin report for Finance.",
-        "On the left, the four steps: pick a kind and define it here, then the subject area and the flow in the Studio.",
       ],
       actions: k ? [{ type: "step", step: 2, label: "Continue" }] : [],
       checks: [readSetup(s)],

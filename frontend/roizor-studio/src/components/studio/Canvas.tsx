@@ -153,6 +153,7 @@ export type CanvasProps = {
   onSimulate?: () => void;
   simulating?: boolean;
   runDisabled?: boolean;
+  runWhy?: string;
   /** Load a template's sample flow onto the canvas */
   emptyState?: {title:string;text:string;label:string;onStart:()=>void};
   availableTemplates?: Template[];
@@ -160,7 +161,7 @@ export type CanvasProps = {
 };
 
 /** The canvas: summary chips on top, the flow, the minimap and the toolbar floating over it */
-export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, onValidate, onSimulate, simulating, onTemplate, availableTemplates, runDisabled, emptyState }: CanvasProps) {
+export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, onValidate, onSimulate, simulating, onTemplate, availableTemplates, runDisabled, runWhy, emptyState }: CanvasProps) {
   const { graph, selected } = flow;
   const { stages: stageNames, needed: specNeeded, kind: scopeKind } = useScope();
   const kindChanges = scopeKind.changesSystem;
@@ -257,8 +258,15 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
       pickedHere.current = false;
       return;
     }
+    return bringIntoView(selected);
+    // Only when the selection changes – not while a step is dragged or the view moves
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
+
+  /** Glides the view so step `id` is on screen; does nothing when it already is */
+  function bringIntoView(id: string | null | undefined) {
     const el = viewportRef.current;
-    const n = flowRef.current.graph.nodes.find((x) => x.id === selected);
+    const n = flowRef.current.graph.nodes.find((x) => x.id === id);
     if (!el || !n) return;
     const v = viewRef.current;
     const h = heights[n.id] ?? 140;
@@ -269,9 +277,16 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
     setView({ ...v, x: el.clientWidth / 2 - (n.x + NODE_W / 2) * v.z, y: el.clientHeight / 2 - (n.y + h / 2) * v.z });
     const t = window.setTimeout(() => setGlide(false), 320);
     return () => window.clearTimeout(t);
-    // Only when the selection changes – not while a step is dragged or the view moves
+  }
+
+  // During a test run the step it has reached glides into view, so the run can be followed on the canvas: the
+  // step running now, or, when steps finish between two updates, the newest one with a result
+  const reached = Object.keys(run);
+  const followId = simulating ? (reached.find((id) => run[id] === "running") ?? reached[reached.length - 1] ?? null) : null;
+  useEffect(() => {
+    if (followId) return bringIntoView(followId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
+  }, [followId]);
 
   // The canvas's size, for the minimap's view box
   useLayoutEffect(() => {
@@ -788,6 +803,7 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
         onRun={onSimulate}
         running={simulating}
         runDisabled={runDisabled}
+        runWhy={runWhy}
       />
     </div>
   );

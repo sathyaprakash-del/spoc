@@ -78,3 +78,10 @@ export function blockInfo(type: string): BlockInfo {
     runTime: runTime[def.kind],
   };
 }
+
+/** A step's name for display: catalogue ids like "load kpis" read as "Load KPIs"; names people typed stay as typed */
+export function displayTitle(title: string) {
+  if (!title || title !== title.toLowerCase()) return title;
+  const t = title.replace(/\bkpis\b/g, "KPIs").replace(/\bkpi\b/g, "KPI").replace(/\bai\b/g, "AI").replace(/\bfast\b/g, "FAST");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}

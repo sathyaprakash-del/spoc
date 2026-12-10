@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "./Canvas";
 import { MediaOperations } from "./MediaOperations";
-import { MediaDashboard } from "./MediaDashboard";
+import { MediaReport, place, type Insights } from "./MediaReport";
+import { Icon } from "./Icon";
+import { displayTitle } from "@/lib/blockInfo";
+import { Loading } from "./Loading";
+import { Badge } from "@/components/ui/badge";
 import { RunPanel, type RunTab } from "./RunPanel";
 import { TextField } from "@/components/ui/text-field";
 import { Select } from "@/components/ui/select";
@@ -17,7 +21,7 @@ import {
 import { MediaStudioFrame } from "./MediaStudioFrame";
 import type { Template } from "@/data/taxonomy";
 import { Button } from "@/components/ui/button";
-import { DatabaseIcon, ShieldCheckIcon } from "@/lib/icons";
+import { ArrowRightIcon, CircleCheckIcon, CircleXIcon, ClockIcon, CodeIcon, DatabaseIcon, PackageCheckIcon, RefreshCwIcon, ShieldCheckIcon, UserCheckIcon } from "@/lib/icons";
 import { blockTypes } from "@/data/studio-mock";
 import { ScopeContext, scopeOf } from "@/lib/intake";
 import { useFlow } from "@/lib/useFlow";
@@ -165,6 +169,7 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
       }));
   }, [spec.mediaSubjectVersion]);
   const [summary, setSummary] = useState<any>(null);
+  const [insights, setInsights] = useState<Insights | null>(null);
   const [loadedReportId, setLoadedReportId] = useState("");
   const [actor, setActor] = useState<any>(null);
   const [catalog, setCatalog] = useState<MediaCatalog | null>(null);
@@ -193,6 +198,14 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
   const [territory, setTerritory] = useState("");
   const [offset, setOffset] = useState(0);
   const [slotOffset, setSlotOffset] = useState(0);
+  const [rightsQuery, setRightsQuery] = useState("");
+  const [slotDay, setSlotDay] = useState("");
+  const [slotQuery, setSlotQuery] = useState("");
+  // Typed searches reach the server once typing pauses, not on every key
+  const rightsSearch = useDebounced(rightsQuery);
+  const slotSearch = useDebounced(slotQuery);
+  const [rightsBusy, setRightsBusy] = useState(false);
+  const [slotsBusy, setSlotsBusy] = useState(false);
   const [proposals, setProposals] = useState<MediaObject[]>([]);
   const [evidence, setEvidence] = useState<any>(null);
   const [mode, setMode] = useState<Mode>("design");
@@ -416,9 +429,12 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
     Promise.all([
       mediaApi(`/runs/${activeId}/summary`),
       mediaApi(`/runs/${activeId}/records/channels?limit=200`),
-    ]).then(([summary, r]) => {
+      // The report's findings and rights charts need these; without them it still opens
+      mediaApi<Insights>(`/runs/${activeId}/insights`).catch(() => null),
+    ]).then(([summary, r, ins]) => {
         if (!closed) {
           setSummary(summary);
+          setInsights(ins);
           setChannels(r.items);
           setLoadedReportId(activeId);
           setChannel((c) =>
@@ -437,15 +453,17 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
     if (!activeId || active?.id !== activeId || active?.state !== "complete")
       return;
     let closed = false;
+    setRightsBusy(true);
     mediaApi(
-      `/runs/${activeId}/records/rights?offset=${offset}&limit=25&label=${encodeURIComponent(label)}&territory=${encodeURIComponent(territory)}`,
+      `/runs/${activeId}/records/rights?offset=${offset}&limit=25&label=${encodeURIComponent(label)}&territory=${encodeURIComponent(territory)}&q=${encodeURIComponent(rightsSearch)}`,
     )
       .then((r) => !closed && setRights(r))
-      .catch((e) => !closed && setError(e.message));
+      .catch((e) => !closed && setError(e.message))
+      .finally(() => !closed && setRightsBusy(false));
     return () => {
       closed = true;
     };
-  }, [activeId, active?.id, active?.state, offset, label, territory]);
+  }, [activeId, active?.id, active?.state, offset, label, territory, rightsSearch]);
   useEffect(() => {
     if (
       !activeId ||
@@ -455,15 +473,17 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
     )
       return;
     let closed = false;
+    setSlotsBusy(true);
     mediaApi(
-      `/runs/${activeId}/records/schedule?channel_id=${channel}&offset=${slotOffset}&limit=25`,
+      `/runs/${activeId}/records/schedule?channel_id=${channel}&offset=${slotOffset}&limit=25&day=${slotDay}&q=${encodeURIComponent(slotSearch)}`,
     )
       .then((r) => !closed && setSlots(r))
-      .catch((e) => !closed && setError(e.message));
+      .catch((e) => !closed && setError(e.message))
+      .finally(() => !closed && setSlotsBusy(false));
     return () => {
       closed = true;
     };
-  }, [activeId, active?.id, active?.state, channel, slotOffset]);
+  }, [activeId, active?.id, active?.state, channel, slotOffset, slotDay, slotSearch]);
   const checkGraph = () => {
     if (!catalog) throw new Error("Load the Media template first");
     const required = graphOf(catalog);
@@ -677,467 +697,394 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
       </div>
     </PanelSection>
   );
+  /** Why Test run is off, in words (the first thing to fix); empty while it can be pressed or is only busy */
+  const runWhy = !actor
+    ? "the Media service isn't connected. Start it with make media-api."
+    : !canEdit
+      ? "only the draft's author can run it."
+      : !flow.graph.nodes.length
+        ? "compose the Media flow first."
+        : !spec.subjectsPicked
+          ? "pick the Media subject area first."
+          : !datasetId
+            ? "no dataset is registered. Open the Data tab and press Register dataset."
+            : dirty
+              ? "save the draft first: a run uses the saved revision."
+              : running
+                ? "a run is already in progress."
+                : "";
+  /** Why "Request approval" is off, in words; empty when it can be pressed */
+  const approveWhy =
+    active?.owner !== actor?.email
+      ? "Only the person who ran it can request approval."
+      : dirty
+        ? "Save the draft first: approval needs the saved revision that ran."
+        : !spec.subjectsPicked
+          ? "Pick the Media subject area first."
+          : draft?.id !== active?.body.spec_id || draft?.revision !== active?.body.revision
+            ? "The flow has changed since this run. Run it again to request approval."
+            : "";
   const reportView = (
     <main className="media-report surface">
       {active?.state !== "complete" ? (
-        <div className="media-empty">
-          <h2>No completed Media report</h2>
+        <div className="mrep-empty">
+          <h2>No report yet</h2>
           <p>
-            Register a dataset and run the saved flow. Partial, failed and
-            cancelled runs cannot create a launch proposal.
+            The report appears after a complete run. Register a dataset in the
+            Data tab, save and validate the flow, then press Test run. Partial,
+            failed and cancelled runs can't create a launch proposal.
           </p>
+          <Button variant="secondary" size="sm" onClick={() => setMode("design")}>
+            Back to the flow
+          </Button>
         </div>
       ) : loadedReportId !== activeId ? (
-        <p role="status">Loading the selected run report…</p>
+        <Loading kind="report" label="Loading the report…" />
       ) : (
-        <>
-          <MediaDashboard
-            runId={activeId}
-            summary={summary}
-            channels={channels}
-            onStep={(id) => {
-              setMode("design");
-              flow.select(id);
-            }}
-            onManage={() => setMode("manage")}
-          />
-          <div className="media-toolbar">
-            <h2>Launch decisions</h2>
-            <span className="muted small">
-              Executed revision {active.body.revision} · dataset as of{" "}
-              {active.body.dataset_as_of ?? "see run record"}
-            </span>
-            <span className="media-spacer" />
-            <span>
-              {channels.filter((c) => c.decision === "go").length} GO /{" "}
-              {channels.length} candidates
-            </span>
-            <Button
-              loading={busy}
-              disabled={
-                dirty || !spec.subjectsPicked || active?.owner !== actor?.email ||
-                draft?.revision !== active.body.revision ||
-                draft?.id !== active.body.spec_id
-              }
-              onClick={() =>
-                action(async () => {
-                  await mediaApi(`/runs/${activeId}/proposals`, "POST", {
-                    revision: draft!.revision,
-                  });
-                  setProposals(await mediaApi("/proposals"));
-                  setMode("manage");
-                })
-              }
-            >
-              Request programming-head approval
-            </Button>
-          </div>
-          <div className="media-kpis">
-            {summary &&
-              Object.entries(summary.rights_counts).map(([key, value]) => (
-                <section key={key}>
-                  <span>{key.replaceAll("_", " ")}</span>
-                  <strong>{Number(value).toLocaleString()}</strong>
-                  <small>of {summary.queue_pairs} queue pairs</small>
-                </section>
-              ))}
-          </div>
-          <div className="media-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Theme / topic</th>
-                  <th>Territory</th>
-                  <th>Uplift</th>
-                  <th>Slot hours</th>
-                  <th>Revenue</th>
-                  <th>Cost</th>
-                  <th>Margin</th>
-                  <th>Decision / reason</th>
-                </tr>
-              </thead>
-              <tbody>
-                {channels.map((c) => (
-                  <tr key={c.channel_id}>
-                    <td>
-                      <button
-                        className="media-link"
-                        onClick={() => {
-                          setChannel(c.channel_id);
-                          setSlotOffset(0);
-                        }}
-                      >
-                        {c.topic}
-                      </button>
-                    </td>
-                    <td>{c.territory}</td>
-                    <td>{c.uplift}×</td>
-                    <td>{c.slot_hours}</td>
-                    <td>{money(c.revenue)}</td>
-                    <td>{money(c.cost)}</td>
-                    <td>{money(c.revenue - c.cost)}</td>
-                    <td>
-                      <strong>{c.decision.toUpperCase()}</strong>
-                      <p>{c.reason}</p>
-                      <details>
-                        <summary>Economics calculation</summary>
-                        <pre>
-                          {JSON.stringify(
-                            {
-                              currency: "USD",
-                              stream_cost: c.stream_cost,
-                              titles: c.economics,
-                            },
-                            null,
-                            2,
-                          )}
-                        </pre>
-                      </details>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <h2>Seven-day schedule</h2>
-          <select
-            aria-label="Schedule channel"
-            value={channel}
-            onChange={(e) => {
-              setChannel(e.target.value);
-              setSlotOffset(0);
-            }}
-          >
-            {channels.map((c) => (
-              <option key={c.channel_id} value={c.channel_id}>
-                {c.topic} · {c.territory} · {c.decision}
-              </option>
-            ))}
-          </select>
-          <p>
-            {slots.total} exported slots · territory-local time. NO-GO channels
-            export no schedule.
-          </p>
-          <div className="media-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Start</th>
-                  <th>End</th>
-                </tr>
-              </thead>
-              <tbody>
-                {slots.items.map((s) => (
-                  <tr key={`${s.channel_id}-${s.start_ts}`}>
-                    <td>{s.title_id}</td>
-                    <td>{s.start_ts}</td>
-                    <td>{s.end_ts}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="media-toolbar">
-            <Button
-              variant="ghost"
-              disabled={!slotOffset}
-              onClick={() => setSlotOffset((n) => Math.max(0, n - 25))}
-            >
-              Earlier slots
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={slotOffset + 25 >= slots.total}
-              onClick={() => setSlotOffset((n) => n + 25)}
-            >
-              Later slots
-            </Button>
-          </div>
-          <h2>Rights decisions</h2>
-          <div className="media-toolbar">
-            <label>
-              Territory
-              <input
-                value={territory}
-                placeholder="All territories"
-                onChange={(e) => {
-                  setTerritory(e.target.value.toUpperCase());
-                  setOffset(0);
-                }}
-              />
-            </label>
-            <label>
-              Rights label
-              <select
-                value={label}
-                onChange={(e) => {
-                  setLabel(e.target.value);
-                  setOffset(0);
-                }}
-              >
-                <option value="">All labels</option>
-                {["cleared", "not_cleared", "unclear"].map((l) => (
-                  <option key={l}>{l}</option>
-                ))}
-              </select>
-            </label>
-            <span>{rights.total} pairs</span>
-          </div>
-          <div className="media-table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Title</th>
-                  <th>Territory</th>
-                  <th>Rights</th>
-                  <th>Reason</th>
-                  <th>Source evidence</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rights.items.map((r) => (
-                  <tr key={`${r.title_id}-${r.territory}`}>
-                    <td>{r.title_id}</td>
-                    <td>{r.territory}</td>
-                    <td>{r.rights}</td>
-                    <td>{r.reason}</td>
-                    <td>
-                      {r.evidence.map((e: any, i: number) => (
-                        <button
-                          key={i}
-                          className="media-link"
-                          onClick={() => showEvidence(e)}
-                        >
-                          {e.id}
-                        </button>
-                      ))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="media-toolbar">
-            <Button
-              variant="ghost"
-              disabled={!offset}
-              onClick={() => setOffset((n) => Math.max(0, n - 25))}
-            >
-              Previous pairs
-            </Button>
-            <Button
-              variant="ghost"
-              disabled={offset + 25 >= rights.total}
-              onClick={() => setOffset((n) => n + 25)}
-            >
-              Next pairs
-            </Button>
-          </div>
-        </>
+        <MediaReport
+          runId={activeId}
+          run={{
+            revision: active.body.revision,
+            datasetAsOf: active.body.dataset_as_of,
+            updated: active.updated,
+            modelCalls: active.body.model_calls,
+            costUsd: active.body.cost_usd,
+          }}
+          summary={summary}
+          channels={channels}
+          rights={rights}
+          insights={insights}
+          rightsBusy={rightsBusy}
+          slotsBusy={slotsBusy}
+          slots={slots}
+          channel={channel}
+          onChannel={setChannel}
+          label={label}
+          onLabel={setLabel}
+          territory={territory}
+          onTerritory={setTerritory}
+          offset={offset}
+          onOffset={setOffset}
+          slotOffset={slotOffset}
+          onSlotOffset={setSlotOffset}
+          rightsQuery={rightsQuery}
+          onRightsQuery={setRightsQuery}
+          slotDay={slotDay}
+          onSlotDay={setSlotDay}
+          slotQuery={slotQuery}
+          onSlotQuery={setSlotQuery}
+          onEvidence={showEvidence}
+          onStep={(id) => {
+            setMode("design");
+            flow.select(id);
+          }}
+          onManage={() => setMode("manage")}
+          approve={{
+            busy,
+            disabled: !!approveWhy,
+            why: approveWhy,
+            onClick: () =>
+              action(async () => {
+                await mediaApi(`/runs/${activeId}/proposals`, "POST", {
+                  revision: draft!.revision,
+                });
+                setProposals(await mediaApi("/proposals"));
+                setMode("manage");
+              }),
+          }}
+        />
       )}
     </main>
   );
+  const [showLog, setShowLog] = useState(false);
+  const RUN_STATE: Record<string, { label: string; tone: "success" | "danger" | "info" | "warning" | "neutral"; icon: typeof ClockIcon }> = {
+    complete: { label: "Complete", tone: "success", icon: CircleCheckIcon },
+    failed: { label: "Failed", tone: "danger", icon: CircleXIcon },
+    cancelled: { label: "Cancelled", tone: "neutral", icon: CircleXIcon },
+    queued: { label: "Queued", tone: "info", icon: ClockIcon },
+    running: { label: "Running", tone: "info", icon: RefreshCwIcon },
+    cancel_requested: { label: "Cancelling", tone: "warning", icon: ClockIcon },
+  };
+  const runState = (state?: string) => RUN_STATE[state ?? ""] ?? { label: (state ?? "Unknown").replace(/^./, (c) => c.toUpperCase()), tone: "neutral" as const, icon: ClockIcon };
+  // One row per step of the run, in the order it reached them, with how it ended and how long it took
+  const runSteps: { id: string; status: string; seconds?: number }[] = [];
+  events.forEach(({ body }) => {
+    if (body.kind === "step_started" && !runSteps.some((x) => x.id === body.step)) runSteps.push({ id: body.step, status: "running" });
+    if (body.kind === "step_finished") {
+      const row = runSteps.find((x) => x.id === body.step) ?? (runSteps.push({ id: body.step, status: "" }), runSteps[runSteps.length - 1]);
+      row.status = body.status ?? "ok";
+      row.seconds = body.seconds;
+    }
+  });
+  const runSeconds = runSteps.reduce((t, x) => t + (x.seconds ?? 0), 0);
+  const stepCount = flow.graph.nodes.length;
   const runsView = (
     <main className="media-runs">
       <aside className="surface media-run-history">
-        <h2>Actual runs</h2>
-        {jobs.map((job) => (
-          <button
-            className="media-job"
-            key={job.id}
-            aria-pressed={activeId === job.id}
-            onClick={() => {
-              setActiveId(job.id);
-              setOffset(0);
-              setSlotOffset(0);
-            }}
-          >
-            <strong>Revision {job.body.revision}</strong>
-            <span>
-              {job.state} · {new Date(job.updated * 1000).toLocaleString()}
-            </span>
-          </button>
-        ))}
-        {!jobs.length && <p>No runs yet.</p>}
+        <h2>Run history</h2>
+        {jobs.map((job) => {
+          const st = runState(job.state);
+          return (
+            <button
+              className="media-job"
+              key={job.id}
+              aria-pressed={activeId === job.id}
+              onClick={() => {
+                setActiveId(job.id);
+                setOffset(0);
+                setSlotOffset(0);
+              }}
+            >
+              <span className="media-job__top">
+                <strong>Revision {job.body.revision}</strong>
+                <Badge tone={st.tone} icon={st.icon}>{st.label}</Badge>
+              </span>
+              <span>{new Date(job.updated * 1000).toLocaleString()}</span>
+            </button>
+          );
+        })}
+        {!jobs.length && <p className="muted small">No runs yet. Press Test run on the canvas to start one.</p>}
       </aside>
       <section className="surface media-run-detail">
-        <div className="media-toolbar">
-          <h2>{active ? `Run ${active.state}` : "Choose a run"}</h2>
-          <span className="media-spacer" />
-          {running && (
-            <Button
-              variant="secondary"
-              onClick={() =>
-                action(async () => {
-                  setActive(await mediaApi(`/runs/${activeId}/cancel`, "POST"));
-                })
-              }
-            >
-              Cancel run
-            </Button>
-          )}
-          {active?.state === "complete" && (
-            <Button onClick={() => setMode("report")}>Open report</Button>
-          )}
-        </div>
-        {active?.body.error && <p role="alert">{active.body.error}</p>}
-        <p>
-          Model calls: {active?.body.model_calls ?? "pending"} · cost:{" "}
-          {active?.body.cost_usd == null
-            ? "pending"
-            : money(active.body.cost_usd)}{" "}
-          · rules with bounded review and safe fallback
-        </p>
-        <ol className="media-events">
-          {events.map((event) => (
-            <li key={event.seq}>
-              <time>{new Date(event.at * 1000).toLocaleTimeString()}</time>
-              <span>
-                {event.body.text ??
-                  `${event.body.step ?? "Run"}: ${event.body.kind} ${event.body.status ?? event.body.state ?? ""}`}
-              </span>
-            </li>
-          ))}
-        </ol>
-        {active?.state === "complete" && (
-          <div className="media-toolbar">
-            <a href={`/api/media/runs/${activeId}/artifacts/results.json`}>
-              Download results
-            </a>
-            <a href={`/api/media/runs/${activeId}/artifacts/record.json`}>
-              Download run record
-            </a>
-          </div>
+        {!active ? (
+          <p className="muted">Choose a run on the left to see its steps.</p>
+        ) : (
+          <>
+            <div className="media-run-head">
+              <div>
+                <h2>
+                  {`Revision ${active.body.revision}`} <Badge tone={runState(active.state).tone} icon={runState(active.state).icon}>{runState(active.state).label}</Badge>
+                </h2>
+                <p className="muted small">{`${new Date((events[0]?.at ?? active.updated) * 1000).toLocaleString()} · dry run, nothing is published`}</p>
+              </div>
+              <span className="media-spacer" />
+              {running && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    action(async () => {
+                      setActive(await mediaApi(`/runs/${activeId}/cancel`, "POST"));
+                    })
+                  }
+                >
+                  Cancel run
+                </Button>
+              )}
+              {active.state === "complete" && (
+                <Button variant="primary" size="sm" icon={<Icon icon={ArrowRightIcon} />} onClick={() => setMode("report")}>
+                  Open report
+                </Button>
+              )}
+            </div>
+            {active.body.error && <p role="alert" className="media-run-error">{active.body.error}</p>}
+            <dl className="media-run-stats">
+              <div><dt>Steps finished</dt><dd>{`${runSteps.filter((x) => x.status && x.status !== "running").length} of ${stepCount}`}</dd></div>
+              <div><dt>Time</dt><dd>{runSeconds ? `${runSeconds.toFixed(1)} s` : "–"}</dd></div>
+              <div><dt>Model calls</dt><dd>{active.body.model_calls ?? "–"}</dd></div>
+              <div><dt>Model cost</dt><dd>{active.body.cost_usd == null ? "–" : money(active.body.cost_usd)}</dd></div>
+            </dl>
+            {running && <progress className="media-run-progress" max={stepCount || 1} value={runSteps.filter((x) => x.status !== "running").length} aria-label="Run progress" />}
+            <ol className="media-run-steps">
+              {runSteps.map((x, i) => {
+                const tone = x.status === "ok" ? "success" : x.status === "failed" ? "danger" : x.status === "running" ? "info" : "neutral";
+                const label = x.status === "ok" ? "Done" : x.status === "failed" ? "Failed" : x.status === "running" ? "Running" : "Skipped";
+                const icon = x.status === "ok" ? CircleCheckIcon : x.status === "failed" ? CircleXIcon : x.status === "running" ? RefreshCwIcon : ClockIcon;
+                return (
+                  <li key={x.id}>
+                    <span className="media-run-steps__n">{i + 1}</span>
+                    <button className="media-run-steps__name" onClick={() => { setMode("design"); flow.select(x.id); }} title="Show this step on the canvas">
+                      {displayTitle(flow.graph.nodes.find((n) => n.id === x.id)?.title ?? x.id)}
+                    </button>
+                    <Badge tone={tone} icon={icon}>{label}</Badge>
+                    <span className="media-run-steps__t">{x.seconds == null ? "" : x.seconds < 1 ? `${Math.round(x.seconds * 1000)} ms` : `${x.seconds.toFixed(2)} s`}</span>
+                  </li>
+                );
+              })}
+              {!runSteps.length && <li className="muted small">Waiting for the first step…</li>}
+            </ol>
+            <div className="media-run-foot">
+              <Button variant="ghost" size="sm" aria-expanded={showLog} onClick={() => setShowLog((v) => !v)}>
+                {showLog ? "Hide the full log" : `Show the full log (${events.length} lines)`}
+              </Button>
+              <span className="media-spacer" />
+              {active.state === "complete" && (
+                <>
+                  <a className="ui-button" data-variant="secondary" data-size="sm" href={`/api/media/runs/${activeId}/artifacts/results.json`} download>
+                    Download results
+                  </a>
+                  <a className="ui-button" data-variant="secondary" data-size="sm" href={`/api/media/runs/${activeId}/artifacts/record.json`} download>
+                    Download run record
+                  </a>
+                </>
+              )}
+            </div>
+            {showLog && (
+              <ol className="media-events">
+                {events.map((event) => (
+                  <li key={event.seq}>
+                    <time>{new Date(event.at * 1000).toLocaleTimeString()}</time>
+                    <span>
+                      {event.body.text ??
+                        `${event.body.step ?? "Run"}: ${event.body.kind} ${event.body.status ?? event.body.state ?? ""}`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </>
         )}
       </section>
     </main>
   );
+  const [openProposal, setOpenProposal] = useState<string | null>(null);
+  const refreshProposals = () => action(async () => setProposals(await mediaApi("/proposals")));
+  const PROPOSAL: Record<string, { label: string; tone: "warning" | "success" | "danger" | "purple"; icon: typeof ClockIcon }> = {
+    pending: { label: "Waiting for approval", tone: "warning", icon: ClockIcon },
+    approved: { label: "Approved", tone: "success", icon: CircleCheckIcon },
+    rejected: { label: "Rejected", tone: "danger", icon: CircleXIcon },
+    published: { label: "Package written", tone: "purple", icon: PackageCheckIcon },
+  };
+  const expiresIn = (t: number) => {
+    const h = Math.round((t - Date.now() / 1000) / 3600);
+    return h <= 0 ? "expired" : h < 48 ? `expires in ${h} h` : `expires in ${Math.round(h / 24)} days`;
+  };
   const manageView = (
-    <main className="media-report surface">
-      <div className="media-toolbar">
-        <h2>Programming-head approvals</h2>
-        <span className="media-spacer" />
-        <Button
-          variant="secondary"
-          onClick={() =>
-            action(async () => setProposals(await mediaApi("/proposals")))
-          }
-        >
-          Refresh approvals
+    <section className="mops__card" aria-labelledby="mops-approvals">
+      <div className="mops__card-head">
+        <div>
+          <h2 id="mops-approvals">Approvals</h2>
+          <p className="mops__card-sub">
+            The programming head approves a run's exact channels, schedules and rights. Approval writes a local package only.
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" icon={<Icon icon={RefreshCwIcon} size={14} />} onClick={refreshProposals} disabled={busy}>
+          Refresh
         </Button>
       </div>
-      <p>
-        Approval binds the exact rights, schedule, forecast, dataset, code and
-        spec revision. It authorizes a local package only.
-      </p>
       {!proposals.length && (
-        <p>
-          No proposals yet. Complete a run and request approval from its report.
-        </p>
+        <div className="mops__empty">
+          <Icon icon={UserCheckIcon} size={22} />
+          <strong>No approval requests yet</strong>
+          <span>Run the flow, then choose Request approval in the report.</span>
+        </div>
       )}
-      {proposals.map((p) => (
-        <article className="media-proposal" key={p.id} data-proposal-id={p.id}>
-          <h3>
-            Revision {p.body.revision} · {p.state}
-          </h3>
-          <p>
-            {p.body.snapshot.channels.length} GO channels · expires{" "}
-            {new Date(p.body.expires * 1000).toLocaleString()}
-          </p>
-          <details>
-            <summary>Review exact proposal</summary>
-            <pre>
-              {JSON.stringify(
-                {
-                  digest: p.body.digest,
-                  channels: p.body.snapshot.channels,
-                  schedule: p.body.snapshot.schedule,
-                  rights_pairs: p.body.snapshot.rights.length,
-                },
-                null,
-                2,
-              )}
-            </pre>
-          </details>
-          {p.body.reason && <p>{p.body.reason}</p>}
-          {p.body.status_reason && <p>{p.body.status_reason}</p>}
-          {p.body.receipt && (
-            <p>
-              Published local package: {p.body.receipt.path} ·{" "}
-              {Object.keys(p.body.receipt.files).length} files
-            </p>
-          )}
-          <div className="media-toolbar">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setActiveId(p.body.run_id);
-                setMode("report");
-              }}
-            >
-              Open proposal run
-            </Button>
-            {actor?.role === "programming_head" &&
-              actor?.email !== p.owner &&
-              p.state === "pending" && (
+      {proposals.map((p) => {
+        const st = PROPOSAL[p.state] ?? { label: p.state, tone: "warning" as const, icon: ClockIcon };
+        const chans: any[] = p.body.snapshot.channels ?? [];
+        const marginSum = chans.reduce((a, c) => a + (c.revenue - c.cost), 0);
+        const canDecide = actor?.role === "programming_head" && actor?.email !== p.owner && p.state === "pending";
+        const open = openProposal === p.id;
+        return (
+          <article className="mops__proposal" key={p.id} data-proposal-id={p.id}>
+            <header className="mops__proposal-head">
+              <Badge tone={st.tone} icon={st.icon}>{st.label}</Badge>
+              <strong>{`Revision ${p.body.revision}`}</strong>
+              <span className="mops__muted">{`Requested by ${p.owner}${p.state === "pending" ? ` · ${expiresIn(p.body.expires)}` : ""}`}</span>
+            </header>
+            <dl className="mops__stats">
+              <div><dt>Go channels</dt><dd>{chans.length}</dd></div>
+              <div><dt>Schedule slots</dt><dd>{(p.body.snapshot.schedule ?? []).length.toLocaleString("en-US")}</dd></div>
+              <div><dt>Rights pairs</dt><dd>{(p.body.snapshot.rights ?? []).length.toLocaleString("en-US")}</dd></div>
+              <div><dt>Launch-week margin</dt><dd>{new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }).format(marginSum)}</dd></div>
+            </dl>
+            <ul className="mops__chips" aria-label="Channels in this request">
+              {chans.map((c) => (
+                <li key={c.channel_id}>
+                  {c.topic}
+                  <small>{place(c.territory)}</small>
+                </li>
+              ))}
+            </ul>
+            {(p.body.reason || p.body.status_reason) && <p className="mops__note">{p.body.reason || p.body.status_reason}</p>}
+            {p.body.receipt && (
+              <p className="mops__note mops__note--ok">
+                <Icon icon={PackageCheckIcon} size={15} />
+                {`Local package written to ${p.body.receipt.path} · ${Object.keys(p.body.receipt.files).length} files`}
+              </p>
+            )}
+            {open && (
+              <pre className="mops__json">
+                {JSON.stringify(
+                  { digest: p.body.digest, channels: chans.map((c) => c.channel_id), schedule_slots: (p.body.snapshot.schedule ?? []).length, rights_pairs: (p.body.snapshot.rights ?? []).length, dataset: p.body.snapshot.dataset_id },
+                  null,
+                  2,
+                )}
+              </pre>
+            )}
+            <footer className="mops__proposal-foot">
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Icon icon={ArrowRightIcon} size={14} />}
+                onClick={() => {
+                  setActiveId(p.body.run_id);
+                  setMode("report");
+                }}
+              >
+                Open report
+              </Button>
+              <Button variant="ghost" size="sm" icon={<Icon icon={CodeIcon} size={14} />} aria-expanded={open} onClick={() => setOpenProposal(open ? null : p.id)}>
+                {open ? "Hide exact proposal" : "Exact proposal"}
+              </Button>
+              <span className="media-spacer" />
+              {canDecide && (
                 <>
                   <Button
-                    loading={busy}
-                    onClick={() =>
-                      action(async () => {
-                        await mediaApi(`/proposals/${p.id}/decision`, "POST", {
-                          digest: p.body.digest,
-                          approve: true,
-                        });
-                        setProposals(await mediaApi("/proposals"));
-                      })
-                    }
-                  >
-                    Approve exact proposal
-                  </Button>
-                  <Button
                     variant="secondary"
+                    size="sm"
+                    icon={<Icon icon={CircleXIcon} size={14} />}
                     disabled={busy}
                     onClick={() =>
                       action(async () => {
                         const reason = window.prompt("Reason for rejection");
                         if (reason === null) return;
-                        await mediaApi(`/proposals/${p.id}/decision`, "POST", {
-                          digest: p.body.digest,
-                          approve: false,
-                          reason,
-                        });
+                        await mediaApi(`/proposals/${p.id}/decision`, "POST", { digest: p.body.digest, approve: false, reason });
                         setProposals(await mediaApi("/proposals"));
                       })
                     }
                   >
-                    Reject proposal
+                    Reject
+                  </Button>
+                  <Button
+                    size="sm"
+                    icon={<Icon icon={CircleCheckIcon} size={14} />}
+                    loading={busy}
+                    onClick={() =>
+                      action(async () => {
+                        await mediaApi(`/proposals/${p.id}/decision`, "POST", { digest: p.body.digest, approve: true });
+                        setProposals(await mediaApi("/proposals"));
+                      })
+                    }
+                  >
+                    Approve
                   </Button>
                 </>
               )}
-            {p.state === "approved" && (
-              <Button
-                loading={busy}
-                onClick={() =>
-                  action(async () => {
-                    const receipt = await mediaApi(
-                      `/proposals/${p.id}/emit`,
-                      "POST",
-                    );
-                    setNotice(
-                      `Approved local package ${receipt.state}: ${Object.keys(receipt.body.files ?? {}).length} files`,
-                    );
-                  })
-                }
-              >
-                Write approved local package
-              </Button>
-            )}
-          </div>
-        </article>
-      ))}
-    </main>
+              {p.state === "pending" && !canDecide && (
+                <span className="mops__muted">{actor?.email === p.owner ? "A programming head other than you approves this." : "Only a programming head can approve."}</span>
+              )}
+              {p.state === "approved" && (
+                <Button
+                  size="sm"
+                  icon={<Icon icon={PackageCheckIcon} size={14} />}
+                  loading={busy}
+                  onClick={() =>
+                    action(async () => {
+                      const receipt = await mediaApi(`/proposals/${p.id}/emit`, "POST");
+                      setNotice(`Approved local package ${receipt.state}: ${Object.keys(receipt.body.files ?? {}).length} files`);
+                      setProposals(await mediaApi("/proposals"));
+                    })
+                  }
+                >
+                  Write launch package
+                </Button>
+              )}
+            </footer>
+          </article>
+        );
+      })}
+    </section>
   );
   const view =
     mode === "report" ? (
@@ -1270,15 +1217,15 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
         </div>
         <div className="studio__frame">
           {!actor ? (
-            <main className="media-entry" aria-label="Opening Media workspace">
-              {error ? (
+            error ? (
+              <main className="media-entry" aria-label="Opening Media workspace">
                 <Button variant="secondary" onClick={() => action(load)}>Retry opening workspace</Button>
-              ) : (
-                <p role="status">Opening your Media workspace…</p>
-              )}
-            </main>
+              </main>
+            ) : (
+              <Loading kind="studio" label="Opening your Media workspace…" />
+            )
           ) : !catalog || !draft ? (
-            <p role="status">Loading the saved Media workspace…</p>
+            <Loading kind="studio" label="Loading your saved workspace…" />
           ) : (
             <MediaStudioFrame
               mode={mode}
@@ -1338,6 +1285,7 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
                       !spec.subjectsPicked ||
                       !flow.graph.nodes.length
                     }
+                    runWhy={runWhy}
                     simulating={!!running}
                     simulated={currentExecution && active?.state === "complete"}
                     emptyState={{
@@ -1518,4 +1466,14 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
       </div>
     </ScopeContext.Provider>
   );
+}
+
+/** `value`, once it has stayed the same for `ms` */
+function useDebounced<T>(value: T, ms = 300): T {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = window.setTimeout(() => setV(value), ms);
+    return () => window.clearTimeout(t);
+  }, [value, ms]);
+  return v;
 }

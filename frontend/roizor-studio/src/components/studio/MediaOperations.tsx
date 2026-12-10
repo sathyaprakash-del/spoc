@@ -1,7 +1,11 @@
 import { useState, type ReactNode } from "react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { TextField } from "@/components/ui/text-field";
+import { Badge } from "@/components/ui/badge";
+import { Icon } from "./Icon";
+import { ArrowRightIcon, CircleCheckIcon, CircleDashedIcon, FlaskConicalIcon, PackageCheckIcon, PencilIcon, PlayIcon, SaveIcon, UserCheckIcon } from "@/lib/icons";
+
+const cap = (t?: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : "");
 import { StatTabs, SectionLabel, TrendChart } from "./Dashboard";
 import type { MediaObject, MediaEvent } from "@/lib/mediaApi";
 
@@ -40,7 +44,6 @@ export function MediaOperations({
   onManage: () => void;
 }) {
   const [runsTab, setRunsTab] = useState("tests");
-  const [manageTab, setManageTab] = useState("lifecycle");
   const published = proposals.filter((p) => p.state === "published");
   const finished = jobs.filter((j) => j.state === "complete");
   const time = events.filter((e) => e.body.kind === "step_finished");
@@ -72,7 +75,7 @@ export function MediaOperations({
           <div>
             <h1>Runs</h1>
             <p className="muted small">
-              Actual Media worker history and local publication receipts
+              Every test run of this flow, step by step. Open one to see its report.
             </p>
           </div>
           <Button size="sm" onClick={onRun} disabled={runDisabled}>
@@ -176,131 +179,133 @@ export function MediaOperations({
         )}
       </div>
     );
+  // Manage: one page – what state the use case is in, what's left before launch, the approvals, and what happened
+  const done = readiness.filter((r) => r.ready).length;
+  const lifecycle = published.length ? "Launched locally" : complete ? "Tested" : "Draft";
+  const next = !hasDataset
+    ? { text: "Register the dataset in Data, then run the flow.", label: "Open the flow", icon: PencilIcon, onClick: onDesign, disabled: false }
+    : !validated
+      ? { text: "Validate the flow in Design before running it.", label: "Open the flow", icon: PencilIcon, onClick: onDesign, disabled: false }
+      : !complete
+        ? { text: "Run the flow to produce the launch report.", label: "Start a test run", icon: PlayIcon, onClick: onRun, disabled: runDisabled }
+        : !readiness[5].ready && currentRunId
+          ? { text: "Review the report and request the programming head's approval.", label: "Open the report", icon: ArrowRightIcon, onClick: () => onReport(currentRunId), disabled: false }
+          : { text: "Approved: write the launch package from the approval below.", label: "", icon: PlayIcon, onClick: () => {}, disabled: true };
+  const fixes: (() => void)[] = [onDesign, onDesign, onDesign, onDesign, onRun, () => currentRunId && onReport(currentRunId)];
+  const activity = [
+    { id: `draft-${draft.id}`, at: draft.updated, icon: SaveIcon, title: `Saved revision ${draft.revision}`, state: "", tone: "neutral" as const, onClick: undefined as undefined | (() => void) },
+    ...jobs.map((j) => ({
+      id: j.id,
+      at: j.updated,
+      icon: FlaskConicalIcon,
+      title: `Test run · revision ${j.body.revision}`,
+      state: j.state === "complete" ? "Complete" : j.state === "failed" ? "Failed" : cap(j.state),
+      tone: (j.state === "complete" ? "success" : j.state === "failed" ? "danger" : "info") as "success" | "danger" | "info",
+      onClick: j.state === "complete" ? () => onReport(j.id) : undefined,
+    })),
+    ...proposals.map((p) => ({
+      id: p.id,
+      at: p.updated,
+      icon: UserCheckIcon,
+      title: `Approval request · revision ${p.body.revision}`,
+      state: cap(p.state),
+      tone: (p.state === "pending" ? "warning" : p.state === "rejected" ? "danger" : "success") as "warning" | "danger" | "success",
+      onClick: undefined,
+    })),
+  ].sort((a, b) => b.at - a.at);
+
   return (
-    <div className="view report">
-      <header className="view__head">
-        <div>
-          <h1>Manage</h1>
-          <p className="muted small">
-            Saved Media definition, readiness, programming-head review and local
-            output
-          </p>
+    <div className="view report mops">
+      <header className="mops__head">
+        <div className="mops__titles">
+          <p className="mops__eyebrow">Manage</p>
+          <div className="mops__title-row">
+            <h1>Archive to FAST channel</h1>
+            <Badge tone={published.length ? "success" : complete ? "info" : "neutral"} icon={published.length ? PackageCheckIcon : complete ? CircleCheckIcon : PencilIcon}>
+              {lifecycle}
+            </Badge>
+          </div>
+          <p className="mops__sub">{next.text}</p>
         </div>
-      </header>
-      <StatTabs
-        label="Media management"
-        panelId="media-manage-category"
-        value={manageTab}
-        onChange={setManageTab}
-        items={[
-          {
-            id: "lifecycle",
-            label: "Lifecycle",
-            value: published.length
-              ? "Published locally"
-              : complete
-                ? "Tested"
-                : "Draft",
-          },
-          {
-            id: "readiness",
-            label: "Readiness",
-            value: `${readiness.filter((r) => r.ready).length}/${readiness.length}`,
-          },
-          { id: "owner", label: "Owner", value: draft.owner },
-          {
-            id: "history",
-            label: "History",
-            value: String(jobs.length + proposals.length),
-          },
-        ]}
-      />
-      <section id="media-manage-category" role="tabpanel">
-        {manageTab === "lifecycle" ? (
-          <>
-            <Card>
-              <CardHeader title="What to do next" />
-              <CardContent>
-                <p>
-                  {!hasDataset
-                    ? "Register the existing dataset in Data."
-                    : !complete
-                      ? "Save, validate and run the Media template."
-                      : "Review GO channels, request programming-head approval, then write the exact approved local package."}
-                </p>
-                <Button variant="secondary" size="sm" onClick={onDesign}>
-                  Edit the spec
-                </Button>{" "}
-                <Button variant="secondary" size="sm" onClick={onRun} disabled={runDisabled}>
-                  Start a test run
-                </Button>
-              </CardContent>
-            </Card>
-            {children}
-          </>
-        ) : manageTab === "readiness" ? (
-          <Card>
-            <CardHeader title="Readiness checks" />
-            <CardContent>
-              <ul>
-                {readiness.map((r) => (
-                  <li key={r.label}>
-                    {r.ready ? "✓" : "○"} {r.label}
-                  </li>
-                ))}
-              </ul>
-              <p className="muted small">
-                API validation and exact-digest approval remain authoritative at
-                execution and publication.
-              </p>
-              <Button size="sm" onClick={onDesign}>
-                Fix in Design
-              </Button>
-            </CardContent>
-          </Card>
-        ) : manageTab === "owner" ? (
-          <Card>
-            <CardHeader title="Owner and settings" />
-            <CardContent>
-              <TextField label="Author" value={draft.owner} readOnly />
-              <dl className="report__facts">
-                <dt>Cadence</dt>
-                <dd>On demand</dd>
-                <dt>Target</dt>
-                <dd>Approved local outbox only</dd>
-                <dt>Approver</dt>
-                <dd>{draft.body.setup?.approver ?? "Programming head"}</dd>
-                <dt>Version</dt>
-                <dd>Saved revision {draft.revision}</dd>
-              </dl>
-              <Button variant="secondary" size="sm" onClick={onDesign}>
-                Edit the spec
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardHeader title="Persisted history" />
-            <CardContent>
-              <p>
-                Draft revision {draft.revision} saved{" "}
-                {new Date(draft.updated * 1000).toLocaleString()}.
-              </p>
-              {jobs.map((j) => (
-                <p key={j.id}>
-                  Run revision {j.body.revision}: {j.state} ·{" "}
-                  {new Date(j.updated * 1000).toLocaleString()}
-                </p>
-              ))}
-              {proposals.map((p) => (
-                <p key={p.id}>
-                  Proposal revision {p.body.revision}: {p.state} ·{" "}
-                  {new Date(p.updated * 1000).toLocaleString()}
-                </p>
-              ))}
-            </CardContent>
-          </Card>
+        {next.label && (
+          <Button icon={<Icon icon={next.icon} size={15} />} onClick={next.onClick} disabled={next.disabled}>
+            {next.label}
+          </Button>
         )}
+      </header>
+
+      <div className="mops__grid">
+        <section className="mops__card" aria-labelledby="mops-ready">
+          <div className="mops__card-head">
+            <h2 id="mops-ready">Launch readiness</h2>
+            <span className="mops__count">{`${done} of ${readiness.length} done`}</span>
+          </div>
+          <div className="mops__progress" role="progressbar" aria-valuemin={0} aria-valuemax={readiness.length} aria-valuenow={done} aria-label="Launch readiness">
+            <span style={{ width: `${(done / readiness.length) * 100}%` }} />
+          </div>
+          <ol className="mops__checks">
+            {readiness.map((r, i) => {
+              const first = !r.ready && readiness.findIndex((x) => !x.ready) === i;
+              return (
+                <li key={r.label} data-ready={r.ready || undefined} data-next={first || undefined}>
+                  <Icon icon={r.ready ? CircleCheckIcon : CircleDashedIcon} size={18} />
+                  <span>{r.label}</span>
+                  {first && (
+                    <button type="button" className="mops__link" onClick={fixes[i]}>
+                      {i === 4 ? "Run now" : i === 5 ? "Open report" : "Fix in Design"}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <section className="mops__card" aria-labelledby="mops-details">
+          <div className="mops__card-head">
+            <h2 id="mops-details">Use case</h2>
+            <Button variant="ghost" size="sm" icon={<Icon icon={PencilIcon} size={14} />} onClick={onDesign}>
+              Edit
+            </Button>
+          </div>
+          <dl className="mops__facts">
+            <div><dt>Owner</dt><dd>{draft.owner}</dd></div>
+            <div><dt>Approver</dt><dd>{draft.body.setup?.approver ?? "Programming head"}</dd></div>
+            <div><dt>Runs</dt><dd>On demand</dd></div>
+            <div><dt>Output</dt><dd>Approved local package</dd></div>
+            <div><dt>Revision</dt><dd>{`Saved revision ${draft.revision}`}</dd></div>
+            <div><dt>Last saved</dt><dd>{new Date(draft.updated * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+          </dl>
+        </section>
+      </div>
+
+      {children}
+
+      <section className="mops__card" aria-labelledby="mops-activity">
+        <div className="mops__card-head">
+          <h2 id="mops-activity">Activity</h2>
+          <span className="mops__count">{`${activity.length} events`}</span>
+        </div>
+        <ol className="mops__timeline">
+          {activity.map((a) => (
+            <li key={a.id}>
+              <span className="mops__tl-icon" aria-hidden>
+                <Icon icon={a.icon} size={15} />
+              </span>
+              <span className="mops__tl-title">
+                {a.onClick ? (
+                  <button type="button" className="mops__link" onClick={a.onClick}>
+                    {a.title}
+                  </button>
+                ) : (
+                  a.title
+                )}
+              </span>
+              {a.state ? <Badge tone={a.tone}>{a.state}</Badge> : <span />}
+              <time className="mops__tl-time">{new Date(a.at * 1000).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}</time>
+            </li>
+          ))}
+        </ol>
       </section>
     </div>
   );

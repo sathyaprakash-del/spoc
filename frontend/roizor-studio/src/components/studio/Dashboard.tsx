@@ -7,17 +7,53 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { ChevronDownIcon, SparklesIcon, type IconData } from "@/lib/icons";
+import { SparklesIcon, type IconData } from "@/lib/icons";
 import { Icon } from "./Icon";
+
+/**
+ * A smooth line through the points (monotone cubic, Fritsch–Carlson): it bends between points but never overshoots
+ * them, so a peak or a dip stays exactly where the data puts it.
+ */
+export function smoothPath(pts: [number, number][]) {
+  const n = pts.length;
+  if (n < 3) return pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const dx = pts.slice(1).map(([x], i) => x - pts[i][0]);
+  const dy = pts.slice(1).map(([, y], i) => y - pts[i][1]);
+  const m = dx.map((d, i) => (d ? dy[i] / d : 0));
+  const t = pts.map((_, i) => (i === 0 ? m[0] : i === n - 1 ? m[n - 2] : m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2));
+  for (let i = 0; i < n - 1; i++) {
+    if (!m[i]) {
+      t[i] = 0;
+      t[i + 1] = 0;
+      continue;
+    }
+    const a = t[i] / m[i];
+    const b = t[i + 1] / m[i];
+    const h = a * a + b * b;
+    if (h > 9) {
+      const k = 3 / Math.sqrt(h);
+      t[i] = k * a * m[i];
+      t[i + 1] = k * b * m[i];
+    }
+  }
+  let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[i + 1];
+    const h = dx[i] / 3;
+    d += ` C${(x0 + h).toFixed(1)},${(y0 + t[i] * h).toFixed(1)} ${(x1 - h).toFixed(1)},${(y1 - t[i + 1] * h).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+  }
+  return d;
+}
 
 export function Sparkline({ values }: { values: number[] }) {
   if (values.length < 2) return <span className="report__spark" aria-hidden />;
   const min = Math.min(...values);
   const max = Math.max(...values);
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${28 - ((v - min) / (max - min || 1)) * 24}`).join(" ");
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * 100, 28 - ((v - min) / (max - min || 1)) * 24] as [number, number]);
   return (
     <svg className="report__spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden>
-      <polyline points={pts} fill="none" vectorEffect="non-scaling-stroke" />
+      <path d={smoothPath(pts)} fill="none" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -93,12 +129,6 @@ export function StatTabs({ label, items, value, onChange, panelId, titleAs = "h2
                   </button>
                 </span>
               }
-              action={
-                <span className="report__kpi-cue small" aria-hidden>
-                  {selected ? "Shown below" : "Show"}
-                  <Icon icon={ChevronDownIcon} size={14} />
-                </span>
-              }
             />
             <CardContent className="report__stat-body">
               <span className="report__stat-value">{x.value}</span>
@@ -159,7 +189,7 @@ export function TrendChart({ name, series, labels, compare, compareLabel = "", f
   const span = hi - min || 1;
   const x = (i: number) => (n < 2 ? W / 2 : pad.l + (i / last) * (W - pad.l - pad.r));
   const y = (v: number) => pad.t + (1 - (v - min) / span) * (H - pad.t - pad.b);
-  const path = (vs: number[]) => vs.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const path = (vs: number[]) => smoothPath(vs.map((v, i) => [x(i), y(v)] as [number, number]));
   const area = `${path(series)} L${x(last)},${H - pad.b} L${x(0)},${H - pad.b} Z`;
   const barW = Math.min(32, slot * 0.6);
   const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(W / 90))));
@@ -243,9 +273,7 @@ export function TrendChart({ name, series, labels, compare, compareLabel = "", f
         <span aria-live="polite">
           {hover != null ? (
             <span className="mono">{`${labels[hover]} · ${fmt(series[hover])}${compare ? ` · ${fmt(compare[hover])}` : ""}`}</span>
-          ) : (
-            <span className="muted">Hover the chart, or use the arrow keys, for figures</span>
-          )}
+          ) : null}
         </span>
       </div>
     </div>

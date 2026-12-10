@@ -39,7 +39,7 @@ KEYS = {
     "territories": ["territory_code"],
     "rights_queue": ["title_id", "territory"],
     "viewing_monthly": ["title_id", "territory", "month"],
-    "topics": ["topic"],
+    "topics": ["topic", "genre"],  # a topic may span genres: one row per genre
     "trends_weekly": ["topic", "territory", "week"],
     "events": ["event_id"],
     "ad_demand_weekly": ["genre", "territory", "week"],
@@ -50,10 +50,15 @@ KEYS = {
 class PublicValidation:
     def __init__(self, meta):
         self.titles, self.contracts, self.territories, self.topics = {}, {}, {}, set()
+        # Territories and genres come from the dataset itself (territories.csv and the catalogue), so a team's own
+        # generator with its own regions and genres registers too; every other table must stay consistent with them
+        self.genres: set[str] = set()
         self.keys = {}
         self.asof = date.fromisoformat(meta["as_of_date"])
         latest = self.asof - timedelta(days=self.asof.weekday())
-        self.weeks = {(latest - timedelta(weeks=n)).isoformat() for n in range(52)}
+        # Mondays from about a year and a half before the data date to a month after it: generators differ on whether
+        # the 52 weeks end before the data date or run into the launch weeks (the dashboard never shows later weeks)
+        self.weeks = {(latest - timedelta(weeks=n)).isoformat() for n in range(-5, 80)}
         index = self.asof.year * 12 + self.asof.month - 1
         self.months = {
             f"{(index - n) // 12:04d}-{(index - n) % 12 + 1:02d}" for n in range(1, 13)
@@ -77,10 +82,14 @@ class PublicValidation:
         for field in ("title_id",):
             if field in row and name != "titles" and row[field] not in self.titles:
                 raise ValueError(f"{name}: unknown title {row[field]}")
-        if "territory" in row and row["territory"] not in REGIONS:
-            raise ValueError(f"{name}: unknown territory")
-        if "genre" in row and row["genre"] not in GENRES:
-            raise ValueError(f"{name}: invalid genre")
+        if "territory" in row and row["territory"] not in self.territories:
+            raise ValueError(f"{name}: unknown territory {row['territory']}")
+        if name == "titles":
+            if not re.fullmatch(r"[a-z][a-z-]*", row["genre"]):
+                raise ValueError("titles: invalid genre")
+            self.genres.add(row["genre"])
+        elif "genre" in row and row["genre"] not in self.genres:
+            raise ValueError(f"{name}: genre {row['genre']} is not in the catalogue")
         if name == "titles":
             if (
                 not re.fullmatch(r"T\d{4}", row["title_id"])
@@ -91,11 +100,8 @@ class PublicValidation:
             self.number(row["year"], 1950, 2025)
             if not row["year"].isdigit():
                 raise ValueError("Year must be an integer")
-            duration = self.number(
-                row["duration_min"],
-                80 if row["kind"] == "film" else 22,
-                150 if row["kind"] == "film" else 60,
-            )
+            # Any whole number of minutes up to ten hours: generators differ on typical film and episode lengths
+            duration = self.number(row["duration_min"], 1, 600)
             if (
                 not duration.is_integer()
                 or not 1 <= len(row["cast"].split("|")) <= 4
@@ -124,14 +130,17 @@ class PublicValidation:
         elif name == "title_contracts" and row["contract_id"] not in self.contracts:
             raise ValueError("Unknown contract link")
         elif name == "territories":
-            if REGIONS.get(row["territory_code"]) != row["region"]:
-                raise ValueError("Territory/region differs from canonical mapping")
+            if (
+                not re.fullmatch(r"[A-Z]{2}", row["territory_code"])
+                or not row["region"].strip()
+            ):
+                raise ValueError("Territory needs a two-letter code and a region")
             self.territories[row["territory_code"]] = row["region"]
         elif name == "viewing_monthly":
             if (
                 row["month"] not in self.months
                 or row["genre"] != self.titles[row["title_id"]]["genre"]
-                or not re.fullmatch(r"\d+\.\d", row["viewing_hours"])
+                or not re.fullmatch(r"\d+(\.\d+)?", row["viewing_hours"])
             ):
                 raise ValueError(
                     "Viewing month, catalogue genre or precision is invalid"
@@ -147,7 +156,7 @@ class PublicValidation:
             self.topics.add(row["topic"])
         elif name in ("trends_weekly", "ad_demand_weekly"):
             if row["week"] not in self.weeks:
-                raise ValueError("Weekly row outside canonical 52-week window")
+                raise ValueError("Weekly row is not a Monday near the data date")
             if name == "trends_weekly":
                 if (
                     row["topic"] not in self.topics
@@ -157,16 +166,16 @@ class PublicValidation:
                 self.number(row["search_interest"], 0, 100)
             else:
                 if not all(
-                    re.fullmatch(r"\d+\.\d{2}", row[k]) for k in ("fill_rate", "cpm")
+                    re.fullmatch(r"\d+(\.\d+)?", row[k]) for k in ("fill_rate", "cpm")
                 ):
-                    raise ValueError("Ad fields require two decimals")
+                    raise ValueError("Ad fields must be plain decimal numbers")
                 self.number(row["fill_rate"], 0, 1)
                 self.number(row["cpm"])
         elif name == "events":
             if (
                 not re.fullmatch(r"E\d{3}", row["event_id"])
                 or row["kind"] not in ("award", "anniversary", "sports", "release")
-                or row["related_topic"] not in self.topics
+                or (row["related_topic"] and row["related_topic"] not in self.topics)
             ):
                 raise ValueError("Invalid event ID/kind/topic")
             date.fromisoformat(row["date"])
@@ -174,8 +183,8 @@ class PublicValidation:
             self.number(row["value"])
 
     def finish(self, folder):
-        if self.territories != REGIONS:
-            raise ValueError("Expected exactly the canonical 15 territories")
+        if not self.territories:
+            raise ValueError("territories.csv must list at least one territory")
         for contract in self.contracts.values():
             if contract["amends"] and (
                 contract["amends"] not in self.contracts
@@ -183,8 +192,10 @@ class PublicValidation:
             ):
                 raise ValueError("Amendment must target an original contract")
         if (
-            len(self.keys.get("trends_weekly", ())) != len(self.topics) * 15 * 52
-            or len(self.keys.get("ad_demand_weekly", ())) != len(GENRES) * 15 * 52
+            len(self.keys.get("trends_weekly", ()))
+            != len(self.topics) * len(self.territories) * 52
+            or len(self.keys.get("ad_demand_weekly", ()))
+            != len(self.genres) * len(self.territories) * 52
         ):
             raise ValueError(
                 "Weekly grids must cover every topic/genre, territory and week"
@@ -214,7 +225,12 @@ class PublicValidation:
             body, schedule = text.split("## Schedule A: Titles", 1)
             if not re.search(r"(?m)^(?:A\d+ )?§\d+\.\d+ ", body):
                 raise ValueError(f"{ident}: numbered clause paragraphs required")
-            ids = [value.strip() for value in schedule.strip().split(",")]
+            # "T0001, T0002" or one "- T0001" bullet per line
+            ids = [
+                value.strip().lstrip("-*").strip()
+                for value in re.split(r"[,\n]", schedule.strip())
+                if value.strip().lstrip("-*").strip()
+            ]
             linked = {
                 title for title, cid in self.keys["title_contracts"] if cid == ident
             }
@@ -226,7 +242,11 @@ class PublicValidation:
                 raise ValueError(f"{ident}: Schedule A must match title_contracts.csv")
             schedules[ident] = set(ids)
         for ident, contract in self.contracts.items():
-            if contract["amends"] and schedules[ident] != schedules[contract["amends"]]:
+            # An amendment may cover all of the original's titles or only some of them, never others
+            if (
+                contract["amends"]
+                and not schedules[ident] <= schedules[contract["amends"]]
+            ):
                 raise ValueError(
-                    f"{ident}: amendment must repeat the original title list"
+                    f"{ident}: amendment lists titles the original doesn't"
                 )

@@ -10,6 +10,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { blockTypes } from "@/data/studio-mock";
 import { kindLabel, kindTone } from "@/lib/flow";
 import { Icon } from "./Icon";
+import { displayTitle } from "@/lib/blockInfo";
 
 /**
  * A block's icon on a soft tile in its kind's colour: an icon-only affectUI Badge, so the pastel comes from
@@ -76,7 +77,7 @@ export function StepStatus({ needs = [], unset, off, kind, run, runMs }: { needs
 export function StepNode({ type, title, description, summary, needs = [], unset, off, selected, run, runMs, onSelect }: StepNodeProps) {
   const def = blockTypes[type];
   const kind = def?.kind ?? "automated";
-  const label = `${kindLabel[kind]}: ${title}${needs.length ? " – needs input" : ""}`;
+  const label = `${kindLabel[kind]}: ${displayTitle(title)}${needs.length ? " – needs input" : ""}`;
   const time = run === "done" && runMs != null ? fmtMs(runMs) : null;
   return (
     <div className="step" data-off={off || undefined} data-run={run}>
@@ -84,8 +85,8 @@ export function StepNode({ type, title, description, summary, needs = [], unset,
         <CardHeader
           icon={<KindTile type={type} />}
           title={
-            <button type="button" aria-pressed={selected} aria-label={label} title={title} onClick={onSelect}>
-              {title}
+            <button type="button" aria-pressed={selected} aria-label={label} title={displayTitle(title)} onClick={onSelect}>
+              {displayTitle(title)}
             </button>
           }
           description={kindLabel[kind]}

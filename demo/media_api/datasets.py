@@ -25,6 +25,8 @@ COLUMNS = {
     "ad_demand_weekly": "genre territory week fill_rate cpm",
     "costs": "key value",
 }
+# Extra columns a team's generator may add; the pipeline ignores them
+OPTIONAL = {"titles": {"language"}}
 
 
 def public_files(folder: Path):
@@ -98,12 +100,16 @@ def register(relative: str, state_dir: Path):
     for name, expected in COLUMNS.items():
         with (folder / (name + ".csv")).open(encoding="utf-8", newline="") as stream:
             reader = csv.DictReader(stream)
+            # The canonical columns, plus any optional extras a team's generator adds (ignored downstream)
             if (
                 reader.fieldnames is None
-                or len(reader.fieldnames) != len(expected.split())
-                or set(reader.fieldnames) != set(expected.split())
+                or len(reader.fieldnames) != len(set(reader.fieldnames))
+                or not set(expected.split()) <= set(reader.fieldnames)
+                or set(reader.fieldnames)
+                - set(expected.split())
+                - OPTIONAL.get(name, set())
             ):
-                raise ValueError(f"{name}: expected exact canonical columns")
+                raise ValueError(f"{name}: expected the canonical columns")
             count = 0
             for number, row in enumerate(reader, start=2):
                 try:
