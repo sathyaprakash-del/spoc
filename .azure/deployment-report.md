@@ -43,3 +43,13 @@ The native local clone is complete: PostgreSQL17.9 on localhost15433, same datab
 Running retail baseline: VM compute about $54.90/730h; PG compute plus32GiB storage about $16.09/730h. Combined $70.99/month excludes VM disks/IP, DNS, cross-region peering, backup overage, logs, tax and inference. Resources remain running; these estimates are not bills/caps.
 
 Restricted HTTP demo identity and single-VM workers remain. Legacy /console expects an excluded evaluator-era API and shows404; it was not exposed. Switching an already-open saved Media deep link may need one refresh. API-created test drafts can show Unsaved from browser default setup; they were not overwritten. No unrelated UI/business features were added.
+
+## PostgreSQL direct VPN access - 10 December 2026
+
+The existing server was converted in place from VNet integration to Private Link-capable networking after explicit user approval. No database or original resource was deleted/recreated. Public access is enabled with exactly one firewall rule whose start/end are the approved VPN egress IPv4 (recorded only in ignored operator configuration). There is no all-address or AllowAllAzureIps rule. The VM uses a new approved private endpoint and private DNS in its existing app VNet; only the VM private address is allowed through its endpoint subnet NSG.
+
+The local machine connected directly to the unchanged Azure hostname on5432, without SSH, using the existing gradient_app credential from Key Vault. The observed database client address matched the VPN egress; verify-full and TLS1.3 passed. The VM independently resolved the same hostname privately and its PostgreSQL/API health passed after service restart. API, Nginx, health timer and backup timer are active again.
+
+A consistent custom dump and1297matchingfiles were taken before conversion at /srv/gradient/backups/20261210T053233Z-postgres. Before/after29objects and207events had the exact same SHA25631c3be407d551256eaa3ed6bc232f8c1a4399a2d68cb66f2b5ae1635178c71b9. Existing table structure, database name, hostname and credentials were preserved. The native local clone and its .env remain separate and unchanged. PG16/B1ms/32GiB/noHA/seven-day backup sizing remains; the private endpoint incurs an additional Private Link charge.
+
+Infrastructure now includes infra/postgres-access.bicep; infra/postgres.bicep preserves the approved dual-access network mode and exact-IP rule. Raw validation, what-if, backup/hash and direct connection evidence lives under ignored .azure/artifacts/postgres-network-* and postgres-public-verification.json. The conversion is irreversible; never reapply the old delegated-subnet server definition.

@@ -1,6 +1,9 @@
 """Secure named-secret bootstrap + ARM validation/deployment. Never emit parameters."""
+import ipaddress
 import json
 import secrets
+import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -12,8 +15,47 @@ SECRET='gradient-postgres-admin'
 BASE=f'https://management.azure.com/subscriptions/{SUB}/resourceGroups/rg-hack-prism/providers/Microsoft.Resources/deployments/gradient-postgres'
 
 
+def network_parameters(network):
+    vpn=ipaddress.IPv4Address(network['vpn_server_ip'])
+    if not vpn.is_global:
+        raise ValueError('VPN access requires one public IPv4 address; wildcard/special addresses are forbidden')
+    vm=ipaddress.IPv4Network(network['vmPrivateCidr'])
+    if vm.prefixlen!=32:
+        raise ValueError('Private endpoint access requires a single VM /32')
+    return {'vpnIPv4':{'value':str(vpn)},'vmPrivateCidr':{'value':str(vm)}}
+
+
+def compiled_template():
+    target=Path('.azure/artifacts/postgres.json')
+    target.parent.mkdir(parents=True,exist_ok=True)
+    cli=shutil.which('az') or shutil.which('az.cmd')
+    if cli is None:
+        raise RuntimeError('Azure CLI is required to compile the current infrastructure')
+    subprocess.run([cli,'bicep','build','--file','infra/postgres.bicep','--outfile',str(target)],capture_output=True,text=True,check=True)
+    return json.loads(target.read_text())
+
+
+def wait_for_what_if(result,poll,access):
+    for _ in range(60):
+        if result.get('status') not in (None,'Running','Accepted'):
+            return result
+        if not poll:
+            raise RuntimeError('Azure did not return a what-if polling URL')
+        time.sleep(5)
+        req=urllib.request.Request(poll,headers={'Authorization':'Bearer '+access})
+        with urllib.request.urlopen(req,timeout=60) as response:
+            body=response.read()
+            result=json.loads(body) if body else {'status':'Running'}
+    raise TimeoutError('What-if still pending; inspect before retry')
+
+
 def main():
     mode=sys.argv[1]
+    if mode not in ('prepare-secret','validate','what-if','deploy'):
+        raise ValueError('Expected prepare-secret, validate, what-if or deploy')
+    if mode!='prepare-secret':
+        parameters=network_parameters(json.loads(Path('.azure/network-access.local.json').read_text()))
+        template=compiled_template()
     vault_token=token('https://vault.azure.net')
     url=f'https://{VAULT}.vault.azure.net/secrets/{SECRET}?api-version=7.4'
     if mode=='prepare-secret':
@@ -23,10 +65,7 @@ def main():
         print(json.dumps({'secret_id':result['id'],'enabled':result['attributes']['enabled']}))
         return
     credential=json.loads(request(url,vault_token,'GET')['value'])
-    payload={'properties':{'mode':'Incremental','template':json.loads(Path('.azure/artifacts/postgres.json').read_text()),'parameters':{'adminPassword':{'value':credential['password']}}}}
-    network=json.loads(Path('.azure/network-access.local.json').read_text())
-    for name in ('dbVnetCidr','dbSubnetCidr','vmPrivateCidr'):
-        payload['properties']['parameters'][name]={'value':network[name]}
+    payload={'properties':{'mode':'Incremental','template':template,'parameters':{'adminPassword':{'value':credential['password']},**parameters}}}
     access=token('https://management.azure.com/')
     if mode=='validate':
         result=request(BASE+'/validate?api-version=2025-04-01',access,'POST',payload)
@@ -38,11 +77,7 @@ def main():
             body=response.read()
             result=json.loads(body) if body else {'status':'Accepted'}
             poll=response.headers.get('Location') or response.headers.get('Azure-AsyncOperation')
-        for _ in range(60):
-            if result.get('status') not in ('Running','Accepted'):
-                break
-            time.sleep(5)
-            result=request(poll,access,'GET')
+        result=wait_for_what_if(result,poll,access)
         changes=[{'id':c['resourceId'],'change':c['changeType']} for c in result.get('properties',{}).get('changes',[])]
         Path('.azure/artifacts/postgres-what-if.json').write_text(json.dumps({'status':result.get('status'),'changes':changes},indent=2)+'\n')
         print(json.dumps({'status':result.get('status'),'changes':changes}))
