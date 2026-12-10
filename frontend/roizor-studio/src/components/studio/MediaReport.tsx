@@ -17,6 +17,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Popover } from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
+import type { RunTrends } from "@/lib/archiveApi";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Select } from "@/components/ui/select";
@@ -25,6 +26,8 @@ import { Icon } from "./Icon";
 import { Loading } from "./Loading";
 import { MediaDashboard } from "./MediaDashboard";
 import { ChartCard, HBarChart, Legend, type Series } from "./ReportCharts";
+import { ThemesPanel } from "./ThemesPanel";
+import type { ThemeMatch, ThemeRecord, ThemeRow } from "@/lib/trendsApi";
 import { ScheduleTimeline, type TimelineBlock } from "./ScheduleTimeline";
 import { mediaApi } from "@/lib/mediaApi";
 import { ArrowRightIcon, ActivityIcon, AlertIcon, CalculatorIcon, BadgeCheckIcon, CalendarClockIcon, ListFilterIcon, PackageCheckIcon, ReceiptIcon, RocketIcon, TrendingUpIcon, WalletIcon, CalendarIcon, ChartColumnIcon, ChevronDownIcon, ClockIcon, DatabaseIcon, FileSpreadsheetIcon, HistoryIcon, MediaIcon, PrinterIcon, UserCheckIcon, ChevronLeftIcon, CircleCheckIcon, CircleXIcon, ClapperboardIcon, ShieldQuestionIcon, ShieldXIcon, ChevronRightIcon, DownloadIcon, SearchIcon, ShieldCheckIcon, SparklesIcon, TableIcon } from "@/lib/icons";
@@ -54,6 +57,8 @@ const DECISION: Series[] = [
 
 export type MediaReportProps = {
   runId: string;
+  /** Where each channel came from: its trend, language and state, and what the state rule left out */
+  lineage?: RunTrends | null;
   run: { revision: number; datasetAsOf?: string; updated: number; modelCalls?: number; costUsd?: number };
   summary: any;
   channels: any[];
@@ -248,6 +253,35 @@ function Section({ id, title, lead, action, children, plain, icon }: { id: strin
   );
 }
 
+type RunThemes = { themes: (ThemeRow & { matches: ThemeMatch[] })[]; records: ThemeRecord[]; totals: { themes: number; matches: number; in_channel: number; ready: number; rejected: number } };
+
+/** The top trend themes of this run and the old movies and shows matched to them, with rights, slot and the checker's verdict */
+function ThemesSection({ runId }: { runId: string }) {
+  const [data, setData] = useState<RunThemes | null>(null);
+  useEffect(() => {
+    setData(null);
+    mediaApi<RunThemes>(`/runs/${runId}/themes`).then(setData).catch(() => setData(null));
+  }, [runId]);
+  if (!data) return null;
+  if (!data.themes.length)
+    return (
+      <Section id="mrep-themes" icon={TrendingUpIcon} title="Top themes and matched old titles" lead="This run has no trend themes: it ran before the theme steps existed, or on data without them. Run the Trends finder, or press Test run here, and open the new run from the report history.">
+        <p className="muted small">Nothing to show for this run.</p>
+      </Section>
+    );
+  const t = data.totals;
+  return (
+    <Section
+      id="mrep-themes"
+      icon={TrendingUpIcon}
+      title="Top themes and matched old titles"
+      lead={`${t.themes} trend themes, ${t.matches} old movies and shows matched. ${t.in_channel} already sit in a channel, ${t.ready} are cleared and ready for a slot, and the checker agent rejected ${t.rejected} that only shared a word. New films are never scheduled.`}
+    >
+      <ThemesPanel themes={data.themes} withRights matchesOf={(rank) => data.themes.find((x) => x.rank === rank)?.matches ?? []} recordsOf={(t) => data.records.filter((r) => r.region === t.region && r.theme.split(";").map((x) => x.trim()).includes(t.theme)).slice(0, 12)} />
+    </Section>
+  );
+}
+
 export function MediaReport(p: MediaReportProps) {
   const [show, setShow] = useState<"all" | "go" | "no_go">("all");
   const [open, setOpen] = useState<string | null>(null);
@@ -360,6 +394,26 @@ export function MediaReport(p: MediaReportProps) {
     p.onSlotDay("");
     p.onSlotQuery("");
   };
+  // Step 1 lists the run's trend themes that have a description, strongest first (a theme is a kind of film, a person is not)
+  const [themeData, setThemeData] = useState<RunThemes | null>(null);
+  useEffect(() => {
+    mediaApi<RunThemes>(`/runs/${p.runId}/themes`).then(setThemeData).catch(() => setThemeData(null));
+  }, [p.runId]);
+  const [pickedTheme, setPickedTheme] = useState("");
+  const topThemes = useMemo(() => (themeData?.themes ?? []).filter((t) => t.description).sort((x, y) => Number(y.score) - Number(x.score)).slice(0, 10), [themeData]);
+  // The picked theme's records from the run's data, counted per day over the 10 days up to the newest record
+  const picked = topThemes.find((t) => t.rank === pickedTheme) ?? topThemes[0];
+  const pickedView = useMemo(() => {
+    if (!picked || !themeData) return null;
+    const recs = themeData.records.filter((r) => r.region === picked.region && r.theme.split(";").map((x) => x.trim()).includes(picked.theme));
+    const day = (r: ThemeRecord) => r.date.slice(0, 10);
+    const end = themeData.records.map(day).filter(Boolean).sort().pop();
+    if (!end) return null;
+    const days = Array.from({ length: 10 }, (_, i) => new Date(new Date(`${end}T00:00:00Z`).getTime() - (9 - i) * 864e5).toISOString().slice(0, 10));
+    const per = days.map((d) => ({ d, n: recs.filter((r) => day(r) === d).length, views: recs.filter((r) => day(r) === d).reduce((a, r) => a + Number(r.views || 0), 0) }));
+    const recent = recs.filter((r) => day(r) >= days[0]).sort((a, b) => b.date.localeCompare(a.date));
+    return { recs, per, max: Math.max(1, ...per.map((x) => x.n)), recent, from: days[0], end };
+  }, [picked, themeData]);
   const openSchedule = (id: string) => {
     pickChannel(id);
     requestAnimationFrame(() => document.getElementById("mrep-schedule")?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -440,7 +494,7 @@ export function MediaReport(p: MediaReportProps) {
     const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')].map((n) => n.outerHTML).join("\n");
     const stamp = new Date().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
     w.document.write(
-      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Launch report · Archive to FAST channel · ${p.runId.slice(0, 8)}</title><base href="${location.origin}/">${styles}<style>${PRINT_CSS}</style></head><body class="mrep-print">${root.outerHTML.replace("__GENERATED__", stamp)}</body></html>`,
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>FAST channel report · ${p.runId.slice(0, 8)}</title><base href="${location.origin}/">${styles}<style>${PRINT_CSS}</style></head><body class="mrep-print">${root.outerHTML.replace("__GENERATED__", stamp)}</body></html>`,
     );
     w.document.close();
     const go = () => {
@@ -473,7 +527,7 @@ export function MediaReport(p: MediaReportProps) {
               <Icon icon={MediaIcon} size={14} /> Launch report · FAST channels
             </p>
             <div className="mrep__title-row">
-              <h1 className="mrep__h1">Archive to FAST channel</h1>
+              <h1 className="mrep__h1">FAST channel report</h1>
               <Badge tone="success" icon={BadgeCheckIcon}>Complete</Badge>
             </div>
           </div>
@@ -531,6 +585,57 @@ export function MediaReport(p: MediaReportProps) {
         )}
         <p className="mrep__print-meta">Generated __GENERATED__ · Roizor Studio · every figure comes from the saved run.</p>
       </header>
+
+      {/* Step 1, Spot the trend: the ten strongest trends whose channel is a Go, highest uplift first. Choosing one sets the channel the sections below show. */}
+      <Section id="mrep-trends" icon={TrendingUpIcon} title="From a trend to a live TV channel, in 7 steps" lead="The agent notices what people want right now, finds matching old titles in the archive, checks we may show them, builds a week of TV, checks it will make money, and asks the boss before going live. Pick a trend to start.">
+        <div className="mrep__trends">
+          {topThemes.map((t) => (
+            <button key={t.rank} type="button" className="mrep__trend" aria-pressed={t.rank === picked?.rank} onClick={() => setPickedTheme(t.rank)}>
+              <span className="mrep__trend-tag">{`${t.region} · score ${Number(t.score).toFixed(1)}`}</span>
+              <b>{t.theme.charAt(0).toUpperCase() + t.theme.slice(1)}</b>
+              <span className="mrep__trend-why">{t.description}</span>
+            </button>
+          ))}
+          {topThemes.length === 0 && <p className="mrep__lead">No trend theme in this run has a description.</p>}
+        </div>
+        {picked && pickedView && (
+          <div className="mrep__tdetail">
+            <div className="mrep__tdetail-head">
+              <h3>{`${picked.theme.charAt(0).toUpperCase() + picked.theme.slice(1)}: the last 10 days`}</h3>
+              <p className="mrep__lead">{`${pickedView.from} to ${pickedView.end}. ${picked.description}`}</p>
+            </div>
+            <div className="mrep__kpis">
+              <div className="mrep__kpi"><span className="mrep__kpi-label">Theme score</span><span className="mrep__kpi-value">{Number(picked.score).toFixed(1)}</span></div>
+              <div className="mrep__kpi"><span className="mrep__kpi-label">Records, last 10 days</span><span className="mrep__kpi-value">{pickedView.recent.length}</span><span className="mrep__kpi-note">{`${pickedView.recs.length} in all`}</span></div>
+              <div className="mrep__kpi"><span className="mrep__kpi-label">Views</span><span className="mrep__kpi-value">{Number(picked.views).toLocaleString("en-IN")}</span></div>
+              <div className="mrep__kpi"><span className="mrep__kpi-label">In the news</span><span className="mrep__kpi-note">{picked.in_the_news || picked.names || "–"}</span></div>
+            </div>
+            <div className="mrep__days" role="img" aria-label="Records per day, last 10 days">
+              {pickedView.per.map((x) => (
+                <div key={x.d} className="mrep__day" title={`${x.d}: ${x.n} records`}>
+                  <span className="mrep__day-n">{x.n}</span>
+                  <i style={{ height: `${(x.n / pickedView.max) * 100}%` }} />
+                  <span className="mrep__day-d">{x.d.slice(8)}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mrep__line">
+              <span className="mrep__kpi-label">Views per day (from the records' views)</span>
+              <svg viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Views per day, last 10 days">
+                <polyline fill="none" stroke="var(--brand-select)" strokeWidth="2" vectorEffect="non-scaling-stroke" points={pickedView.per.map((x, i) => `${(i / 9) * 300},${78 - (x.views / Math.max(1, ...pickedView.per.map((y) => y.views))) * 74}`).join(" ")} />
+              </svg>
+              <span className="mrep__kpi-note">{`Peak ${Math.max(...pickedView.per.map((x) => x.views)).toLocaleString("en-IN")} views in a day`}</span>
+            </div>
+            <ul className="mrep__recs">
+              {pickedView.recent.slice(0, 6).map((r) => (
+                <li key={r.record}><span>{r.date.slice(0, 10)} · {r.source}</span> {r.title}{r.views ? ` · ${Number(r.views).toLocaleString("en-IN")} views` : ""}</li>
+              ))}
+            </ul>
+            <Button variant="secondary" size="sm" onClick={() => document.getElementById("mrep-themes")?.scrollIntoView({ behavior: "smooth", block: "start" })}>See the old titles matched to this theme</Button>
+          </div>
+        )}
+        <p className="mrep__lead">{`Only themes with a description, strongest first (${topThemes.length} of ${themeData?.themes.length ?? 0}).${p.run.datasetAsOf ? ` Today (as of date) is ${new Date(`${p.run.datasetAsOf}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${week ? `, so the launch week is ${week}` : ""}.` : ""}`}</p>
+      </Section>
 
       {/* 2 Executive summary */}
       <Section id="mrep-exec" icon={SparklesIcon} title="Executive summary" lead="The recommendation, what the run found, and the figures behind it." plain>
@@ -643,6 +748,8 @@ export function MediaReport(p: MediaReportProps) {
       </Section>
 
       {/* 3 Launch decisions: chart or table */}
+      <ThemesSection runId={p.runId} />
+
       <Section
         id="mrep-decisions"
         icon={RocketIcon}

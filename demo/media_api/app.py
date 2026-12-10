@@ -20,6 +20,7 @@ from fastapi import Cookie, Depends, FastAPI, HTTPException, Query, Request, Res
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from contract.layout import find
 from demo.media_api.datasets import (
     ROOT,
     code_fingerprint,
@@ -406,6 +407,231 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
             ],
         }
 
+    def gate_preview(folder: Path, settings: dict):
+        """What the trend gate would say about this dataset, without running the pipeline."""
+        from blocks.check_trend_run.block import (
+            CheckTrendRun,
+            CheckTrendRunInput,
+            TrendGateError,
+        )
+        from contract.block import make_context
+        from contract.store import Store
+
+        store = Store()
+        store.load_dir(folder)
+        record = {}
+        if "raw.trend_run" in store.tables():
+            rows = store.query("SELECT * FROM raw.trend_run ORDER BY built_at DESC")
+            record = {k: str(v) for k, v in (rows[0] if rows else {}).items()}
+        try:
+            out = (
+                CheckTrendRun()
+                .run(CheckTrendRunInput(), make_context(store=store, settings=settings))
+                .output
+            )
+            return {"verdict": out.verdict, "reasons": [], "summary": out.summary, "record": record}
+        except TrendGateError as exc:
+            return {"verdict": "stopped", "reasons": str(exc).split("; "), "summary": str(exc), "record": record}
+
+    @app.get("/api/media/setup")
+    def setup(dataset_id: str = "", actor=Depends(session)):
+        """Everything the Archive to FAST channel pipeline reads and is set by, from the real files and manifests."""
+        flow = canonical()
+        steps = []
+        gate_settings: dict = {}
+        for stage in flow["steps"]:
+            if not stage.get("block"):
+                steps.append(
+                    {"id": stage["id"], "block": None, "approval": True, "description": stage.get("message", ""), "settings": [], "reads": [], "writes": []}
+                )
+                continue
+            loaded = load_block(ROOT / "blocks", stage["block"])
+            given = stage.get("settings") or {}
+            if stage["block"] == "check_trend_run":
+                gate_settings = dict(given)
+            steps.append(
+                {
+                    "id": stage["id"],
+                    "block": stage["block"],
+                    "description": loaded.manifest.description,
+                    "settings": [
+                        {"name": n, "value": given.get(n, sp.default), "default": sp.default, "description": sp.description, "set": n in given}
+                        for n, sp in loaded.manifest.settings.items()
+                    ],
+                    "reads": loaded.manifest.data_needed,
+                    "writes": loaded.manifest.writes,
+                }
+            )
+        dataset = None
+        if dataset_id:
+            found = owned("dataset", dataset_id, actor)
+            folder = Path(found["body"]["path"])
+            source = ROOT / found["body"]["source"]
+            try:
+                stale = fingerprint(source) != found["body"]["fingerprint"]
+            except (OSError, ValueError):
+                stale = True
+            files = [
+                {
+                    "name": f.name,
+                    "group": "constant" if f.parent.name == "constant" else "run",
+                    "rows": max(sum(1 for _ in f.open("rb")) - 1, 0) if f.suffix == ".csv" else None,
+                    "modified": datetime.fromtimestamp(f.stat().st_mtime).isoformat(timespec="minutes"),
+                }
+                for f in sorted([*folder.glob("*.csv"), *(folder / "constant").glob("*.csv"), *(folder / "output").glob("*.csv")])
+            ]
+            meta = found["body"]["meta"]
+            params = meta.get("params") or {}
+            start = date.fromisoformat(meta["as_of_date"]) + timedelta(days=int(params.get("launch_offset_days", 7)))
+            dataset = {
+                "id": found["id"],
+                "source": found["body"]["source"],
+                "asOf": meta["as_of_date"],
+                "launchWeek": [start.isoformat(), (start + timedelta(days=int(params.get("launch_days", 7)) - 1)).isoformat()],
+                "fingerprint": found["body"]["fingerprint"][:12],
+                "stale": stale,
+                    "live": meta.get("live"),
+                "gate": gate_preview(folder, gate_settings),
+            }
+        provider = os.environ.get("MODEL_PROVIDER", "").strip().lower()
+        return {
+            "workflow": {"name": flow["name"], "steps": steps},
+            "dataset": dataset,
+            "model": {
+                "enabled": os.environ.get("MEDIA_ENABLE_MODEL") == "1",
+                "provider": provider or "offline",
+                "id": os.environ.get("MODEL_ID", "") if provider else "",
+                "budgetUsd": os.environ.get("MODEL_BUDGET_USD", ""),
+                "role": "reads contract clauses and genres only when the rules are unsure; every decision keeps a deterministic fallback",
+            },
+        }
+
+    history_cache: dict[tuple[str, str], dict] = {}
+
+    @app.get("/api/media/history")
+    def run_history(limit: int = Query(default=30, ge=1, le=100), actor=Depends(session)):
+        """Every run of the person's Archive pipeline, newest first, with the numbers of its report, so any report can be opened."""
+        rows = []
+        for job in repo.list("job", actor["email"])[:limit]:
+            body = job["body"]
+            row = {
+                "id": job["id"],
+                "state": job["state"],
+                "at": job["updated"],
+                "revision": body.get("revision"),
+                "spec_id": body.get("spec_id"),
+                "dataset_as_of": body.get("dataset_as_of"),
+                "started_by": "Trends finder" if str(body.get("request_key", "")).startswith("trends-") else "By hand",
+                "model_calls": body.get("model_calls"),
+                "cost_usd": body.get("cost_usd"),
+            }
+            sha = body.get("results_sha256")
+            if job["state"] == "complete" and sha:
+                key = (job["id"], sha)
+                if key not in history_cache:
+                    try:
+                        result = json.loads((state_dir / "jobs" / job["id"] / "results.json").read_bytes())
+                        rights = result["records"]["rights"]
+                        go = [c for c in result["records"]["channels"] if c["decision"] == "go"]
+                        trend_run = ""
+                        saved = state_dir / "jobs" / job["id"] / "outputs.json"
+                        if saved.is_file():
+                            trend_run = str((json.loads(saved.read_text(encoding="utf-8")).get("trend_gate") or {}).get("run_id", ""))
+                        history_cache[key] = {
+                            "trend_run": trend_run,
+                            "go_channels": len(go),
+                            "candidate_channels": len(result["records"]["channels"]),
+                            "rights_cleared": sum(r["rights"] == "cleared" for r in rights),
+                            "queue_pairs": len(rights),
+                            "revenue_usd": round(sum(c["revenue"] for c in go)),
+                            "cost_usd_forecast": round(sum(c["cost"] for c in go)),
+                        }
+                    except (OSError, ValueError, KeyError):
+                        history_cache[key] = {}
+                row.update(history_cache[key])
+            rows.append(row)
+        return rows
+
+    @app.get("/api/media/runs/{ident}/trends")
+    def run_trends(ident: str, actor=Depends(session)):
+        """Where each channel came from: its trend, language and state, and what the state rule left out."""
+        job = owned("job", ident, actor)
+        result = job_results(job)
+        saved = state_dir / "jobs" / ident / "outputs.json"
+        outputs = json.loads(saved.read_text(encoding="utf-8")) if saved.is_file() else {}
+        drafts = {c["channel_id"]: c for c in (outputs.get("channels") or {}).get("channels", [])}
+        final = {c["channel_id"]: c for c in result["records"]["channels"]}
+        dataset = repo.get("dataset", job["body"]["dataset_id"])
+        folder = Path(dataset["body"]["path"]) if dataset else None
+        events: dict[str, list[dict]] = {}
+        if folder and find(folder, "events.csv").is_file():
+            with find(folder, "events.csv").open(encoding="utf-8", newline="") as stream:
+                for row in csv.DictReader(stream):
+                    events.setdefault(row["related_topic"], []).append(
+                        {"date": row["date"], "kind": row["kind"], "description": row["description"]}
+                    )
+        rows = []
+        for cid, draft in drafts.items():
+            done = final.get(cid, {})
+            rows.append(
+                {
+                    "channel_id": cid,
+                    "topic": draft["topic"],
+                    "language": draft.get("language", ""),
+                    "state": draft.get("region_code", ""),
+                    "uplift": draft.get("uplift"),
+                    "candidates": draft.get("candidates", 0),
+                    "titles": len(draft.get("title_ids", [])),
+                    "left_out": draft.get("left_out_by_region", 0),
+                    "decision": done.get("decision", ""),
+                    "reason": done.get("reason", ""),
+                    "events": events.get(draft["topic"], [])[:3],
+                }
+            )
+        return {
+            "gate": outputs.get("trend_gate"),
+            "channels": rows,
+            "totals": {
+                "channels": len(rows),
+                "left_out": sum(r["left_out"] for r in rows),
+                "with_state": sum(1 for r in rows if r["state"] not in ("", "IN")),
+            },
+        }
+
+    @app.get("/api/media/runs/{ident}/themes")
+    def run_themes(ident: str, actor=Depends(session)):
+        """The top trend themes of the run's data, each with the old movies and shows matched to it, their rights and slot."""
+        job = owned("job", ident, actor)
+        result = job_results(job)
+        dataset = repo.get("dataset", job["body"]["dataset_id"])
+        folder = Path(dataset["body"]["path"]) if dataset else None
+
+        def table(name: str) -> list[dict]:
+            if folder and find(folder, name).is_file():
+                with find(folder, name).open(encoding="utf-8", newline="") as stream:
+                    return list(csv.DictReader(stream))
+            return []
+
+        matches = [
+            {k: v for k, v in m.items() if k != "evidence"}
+            for m in result["records"].get("theme_matches", [])
+        ]
+        themes = [
+            {**t, "matches": [m for m in matches if str(m.get("theme_rank")) == t["rank"]]}
+            for t in table("trend_themes.csv")
+        ]
+        return {
+            "themes": themes,
+            "records": table("trends.csv"),
+            "totals": {
+                "themes": len(themes),
+                "matches": len(matches),
+                "in_channel": sum(1 for m in matches if m.get("slot") == "in channel"),
+                "ready": sum(1 for m in matches if m.get("slot") == "ready for a slot"),
+                "rejected": sum(1 for m in matches if m.get("agent_check") == "does not fit"),
+            },
+        }
+
     @app.post("/api/media/datasets")
     def add_dataset(body: Dataset, actor=Depends(session)):
         try:
@@ -502,6 +728,16 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
             "steps": len(current["body"]["workflow"]["steps"]),
         }
 
+    def runnable_workflow(saved):
+        """A draft saved under an older edition of the template (a step added, a setting changed) runs on today's."""
+        try:
+            return compile_workflow(saved)
+        except ValueError:
+            ids = [s["id"] for s in saved.get("steps", [])]
+            if set(ids) <= {s["id"] for s in canonical()["steps"]}:
+                return compile_workflow(canonical())
+            raise
+
     @app.post("/api/media/specs/{ident}/runs", status_code=202)
     def start_run(ident: str, body: StartRun, actor=Depends(session)):
         spec = owned("spec", ident, actor)
@@ -537,7 +773,7 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
                 "revision": body.revision,
                 "dataset_id": dataset["id"],
                 "dataset_as_of": dataset["body"]["meta"]["as_of_date"],
-                "workflow": compile_workflow(spec["body"]["workflow"]),
+                "workflow": runnable_workflow(spec["body"]["workflow"]),
                 "code_fingerprint": code_fingerprint(),
                 "request_key": body.request_key,
             }
@@ -608,7 +844,7 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
         day: str = Query(default="", pattern=r"^(\d{4}-\d{2}-\d{2})?$"),
         actor=Depends(session),
     ):
-        if kind not in ("rights", "channels", "schedule", "titles"):
+        if kind not in ("rights", "channels", "schedule", "titles", "theme_matches"):
             raise HTTPException(404, "Unknown record type")
         result = job_results(owned("job", ident, actor))
         rows = result["records"].get(kind, [])
@@ -720,7 +956,7 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
         meta: dict[str, dict[str, Any]] = {}
         dataset = repo.get("dataset", job["body"]["dataset_id"])
         if dataset:
-            path = Path(dataset["body"]["path"]) / "titles.csv"
+            path = find(Path(dataset["body"]["path"]), "titles.csv")
             with path.open(encoding="utf-8", newline="") as stream:
                 for row in csv.DictReader(stream):
                     if row["title_id"] in wanted:
@@ -769,7 +1005,7 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
             cid = Path(source).stem
             if not re.fullmatch(re.escape(cid) + r" (?:A\d+ )?§\d+\.\d+", evidence_id):
                 raise HTTPException(422, "Invalid clause ref")
-            text = (folder / source).read_text(encoding="utf-8")
+            text = find(folder, source).read_text(encoding="utf-8")
             label = evidence_id[len(cid) + 1 :]
             if not any(line.startswith(label + " ") for line in text.splitlines()):
                 raise HTTPException(404, "Clause not found")
@@ -783,7 +1019,7 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
         }
         if source not in fields:
             raise HTTPException(422, "Noncanonical evidence source")
-        with (folder / source).open(encoding="utf-8", newline="") as stream:
+        with find(folder, source).open(encoding="utf-8", newline="") as stream:
             row = next(
                 (
                     r
@@ -808,7 +1044,7 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
             ("trends_weekly.csv", ("search_interest",)),
             ("ad_demand_weekly.csv", ("fill_rate", "cpm")),
         ]:
-            with (folder / filename).open(encoding="utf-8", newline="") as stream:
+            with find(folder, filename).open(encoding="utf-8", newline="") as stream:
                 for row in csv.DictReader(stream):
                     week = date.fromisoformat(row["week"])
                     if week > as_of:
