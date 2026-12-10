@@ -703,7 +703,11 @@ button.rchart__row { cursor: pointer; }
 .mops__tl-time { font-size: 13px; color: var(--page-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Demand context: flat cards like every other report box (no tray shadow) */
-.mrep .media-dashboard .ui-crd, .mrep .media-dashboard .report__stat { box-shadow: none !important; }
+/* Demand context sits flat like every other report section: no grey tray, no ring or drop shadow, a plain 1px
+   outline; the chosen card is marked by a brand outline instead of the darker tray */
+.mrep .media-dashboard .ui-crd { background: transparent !important; padding: 0 !important; box-shadow: none !important; }
+.mrep .media-dashboard .ui-crd__card { box-shadow: none !important; border: 1px solid var(--page-line); }
+.mrep .media-dashboard .report__kpi:has([aria-selected="true"]) .ui-crd__card { border-color: var(--brand-select); }
 
 /* Forecast assumptions, under the headline figures */
 .mrep__assume { display: grid; gap: 12px; padding: 16px 20px; border: 1px dashed color-mix(in srgb, var(--brand-select) 35%, var(--page-line)); border-radius: 14px; background: color-mix(in srgb, var(--brand-select) 3%, var(--page-surface)); }

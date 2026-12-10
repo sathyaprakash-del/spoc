@@ -662,7 +662,7 @@ const parts: Entry[] = [
   {
     id: "step-card",
     name: "StepNode",
-    usage: "A step on the canvas, laid out like affectUI's Agent Fleet cards: in the Card, the icon beside the title with its kind underneath, the status (StepStatus) pinned in the top-right corner just above the title, so the title runs the full width over up to two lines, then what it does on one line; the footer tray shows its settings in mono, or a “Set: …” Button for what's missing, on the left and the latest run time on the right.",
+    usage: "A step on the canvas: in the Card, the icon beside the title with its kind underneath and the status as a coloured ribbon pinned to the top-right corner (with the run time once it ran); then what it does on two lines. The footer tray shows a “Set: …” Button for what's missing, or the step's inputs: the tables it reads and writes (hover for their names) and its key setting (AI with its call limit, or Sign-off).",
     render: () => (
       <>
         <State label="Kinds: automated · AI · check · exception">

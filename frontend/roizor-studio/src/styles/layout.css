@@ -460,7 +460,6 @@ h1, h2, h3, h4 { margin: 0; }
    rounded corner). It takes no room in the header, so the title runs the card's full width; the header starts 8px
    lower, just under the status (4px inset + its 20px), so a long title never runs into it */
 .step .ui-crd__card { position: relative; }
-.step .ui-crd__action { position: absolute; top: 4px; right: 4px; }
 .step .ui-crd__head { padding-top: 8px; }
 /* The task shows two lines before it trims, so a step says what it does at a glance; hover shows the rest */
 .step .ui-crd__desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1208,7 +1207,10 @@ h1, h2, h3, h4 { margin: 0; }
 :root .ui-button { --fs: 14.5px; }
 :root .ui-button[data-size="sm"] { --fs: 13.5px; }
 :root .ui-seg { --ui-seg-fs: 14px; }
-:root .ui-seg[data-size="sm"] { --ui-seg-fs: 13px; --ui-seg-h: 28px; }
+:root .ui-seg[data-size="sm"] { --ui-seg-fs: 13.5px; --ui-seg-h: 28px; --ui-seg-r: var(--aui-radius, 10px); }
+/* Every small control reads as one family with the small Button: 13.5px medium text, 32px tall, 10px corners */
+:root .ui-seg__opt { font-weight: 500; }
+:root .ui-sel[data-size="sm"], :root .ui-tf[data-size="sm"] { --radius: var(--aui-radius, 10px); }
 :root .ui-sel { --fs: 14px; }
 :root .ui-sel[data-size="sm"] { --fs: 13.5px; }
 :root .ui-sel__option { font-size: 14px; }
@@ -1224,3 +1226,41 @@ h1, h2, h3, h4 { margin: 0; }
 :root .ui-crd__title { font-size: 15px; line-height: 21px; }
 :root .ui-crd__desc { font-size: 13.5px; line-height: 20px; }
 .palette-group__reads { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; } .palette-group__reads .palette-group__tables { margin: 0; }
+
+/* ---------- Step card: status ribbon (top-right corner) and the inputs row ---------- */
+.step .ui-crd__card { overflow: hidden; }
+.step__ribbon {
+  position: absolute; top: 0; right: 0; z-index: 1; display: inline-flex; align-items: center; gap: 5px;
+  height: 22px; padding: 0 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; white-space: nowrap;
+  border-bottom-left-radius: 8px;
+  background: var(--rb-bg); color: var(--rb-ink); font-variant-numeric: tabular-nums;
+}
+.step__ribbon-icon { display: inline-flex; flex: none; }
+.step__ribbon-icon svg { stroke-width: 2.4; }
+.step__ribbon[data-tone="ready"]   { --rb-bg: #ecebf0; --rb-ink: #3d3a47; }
+.step__ribbon[data-tone="running"] { --rb-bg: var(--brand-select); --rb-ink: #fff; }
+.step__ribbon[data-tone="done"]    { --rb-bg: #17723f; --rb-ink: #fff; }
+.step__ribbon[data-tone="failed"]  { --rb-bg: #c4320a; --rb-ink: #fff; }
+.step__ribbon[data-tone="warn"]    { --rb-bg: #f2a600; --rb-ink: #1b1424; }
+.step__ribbon[data-tone="skipped"], .step__ribbon[data-tone="off"] { --rb-bg: #8a8695; --rb-ink: #fff; }
+:root.dark .step__ribbon[data-tone="ready"] { --rb-bg: #2c2933; --rb-ink: #d9d6e0; }
+:root.dark .step__ribbon[data-tone="done"]  { --rb-bg: #1f8a4c; }
+.step__ribbon[data-tone="running"] .step__ribbon-icon { animation: rb-spin 1s linear infinite; }
+@keyframes rb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .step__ribbon-icon { animation: none !important; } }
+/* The skipped/off dimming leaves the ribbon readable */
+.step:is([data-off], [data-run="skipped"]) .step__ribbon { opacity: 1; }
+
+.step__io { display: flex; align-items: center; gap: 12px; min-width: 0; width: 100%; font-size: 12.5px; color: var(--page-muted); }
+.step__io-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+.step__io-item svg { flex: none; color: var(--page-edge); }
+.step__io-tag { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; cursor: help; }
+.step__io-tag[data-kind="ai"] { background: var(--brand-fill); color: var(--brand-select); }
+.step__io-tag[data-kind="approval"] { background: #fff4d6; color: #7a4f00; }
+:root.dark .step__io-tag[data-kind="approval"] { background: #3a2e10; color: #f2c36b; }
+
+/* Primary buttons: the dark ring sits inside the edge and the drop shadow matches the secondary button's, so a
+   primary and a secondary of the same size look the same height side by side */
+:root .ui-button[data-variant="primary"] { box-shadow: inset 0 0 0 1px var(--ui-btn-ring), 0 1px 2px var(--ui-btn-dark-shadow); }
+/* Sparkline area: a soft fill under the line, like the trend chart's area */
+.report__spark .report__spark-area { stroke: none; fill: color-mix(in srgb, var(--report-line) 14%, transparent); }

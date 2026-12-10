@@ -53,6 +53,8 @@ export function Sparkline({ values }: { values: number[] }) {
   const pts = values.map((v, i) => [(i / (values.length - 1)) * 100, 28 - ((v - min) / (max - min || 1)) * 24] as [number, number]);
   return (
     <svg className="report__spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden>
+      {/* A soft area under the line, down to the card's baseline */}
+      <path className="report__spark-area" d={`${smoothPath(pts)} L100 32 L0 32 Z`} />
       <path d={smoothPath(pts)} fill="none" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

@@ -3,7 +3,6 @@ import { Loading } from "./Loading";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { Switch } from "@/components/ui/switch";
 import {
   StatTabs,
   TrendChart,
@@ -37,7 +36,6 @@ export function MediaDashboard({
   const [period, setPeriod] = useState<"week" | "month" | "quarter">("week");
   const [metric, setMetric] = useState("search_interest");
   const [chart, setChart] = useState<"area" | "bars">("area");
-  const [compare, setCompare] = useState(false);
   useEffect(() => {
     let closed = false;
     setHistory(null);
@@ -55,8 +53,7 @@ export function MediaDashboard({
     );
   if (!history) return <Loading kind="dashboard" label="Loading the demand data…" />;
   const all = history.series[period] ?? [];
-  const shown = compare && all.length <= 12 ? all.slice(1) : all.slice(-12);
-  const offset = all.length - shown.length;
+  const shown = all.slice(-12);
   const current = shown.at(-1);
   const previous = all.at(-2);
   const names: Record<string, string> = {
@@ -71,12 +68,6 @@ export function MediaDashboard({
         ? `$${value.toFixed(2)}`
         : value.toFixed(2);
   const number = (p: Point, key: string) => p[key as keyof Point] as number;
-  const before =
-    offset > 0
-      ? all.slice(offset - 1, all.length - 1)
-      : all.length > 1
-        ? all.slice(0, -1)
-        : [];
   const exportCsv = () => {
     const rows = [
       "period,search_interest,fill_rate,cpm",
@@ -155,12 +146,6 @@ export function MediaDashboard({
                   { value: "bars", label: "Bars" },
                 ]}
               />
-              <Switch
-                label="Compare"
-                checked={compare}
-                disabled={!before.length}
-                onChange={(e) => setCompare(e.target.checked)}
-              />
             </span>
           }
         />
@@ -169,12 +154,6 @@ export function MediaDashboard({
             name={names[metric]}
             series={shown.map((p) => number(p, metric))}
             labels={shown.map((p) => p.period)}
-            compare={
-              compare && before.length
-                ? before.map((p) => number(p, metric))
-                : undefined
-            }
-            compareLabel="Previous observed period"
             fmt={(v) => fmt(v)}
             type={chart}
           />

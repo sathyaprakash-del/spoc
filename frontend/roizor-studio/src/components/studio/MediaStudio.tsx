@@ -127,6 +127,18 @@ function graphOf(
       description,
       icon: s.type === "approval" ? ShieldCheckIcon : DatabaseIcon,
       fields: [],
+      // The block's own declaration: the tables it reads (column lists dropped) and writes, and whether it may
+      // call a model (with its limit) or waits for a person
+      io: {
+        // Only named tables and documents count ("raw.titles (…)", "documents contracts/*.md"); a line of prose
+        // such as "public Media tables and declared inputs" means it works on what the steps before it hand on
+        reads: ((descriptor?.manifest?.data_needed ?? []) as string[])
+          .map((t) => t.match(/^(?:documents\s+\S+|[a-z_]+\.[a-z_]+)/)?.[0])
+          .filter((t): t is string => !!t),
+        writes: (descriptor?.manifest?.writes ?? []) as string[],
+        model: s.settings?.use_model ? (s.settings?.max_model_calls ?? true) : undefined,
+        approval: s.type === "approval" || !!descriptor?.manifest?.needs_approval,
+      },
     };
     return {
       id,
@@ -194,7 +206,7 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
     total: 0,
   });
   const [channel, setChannel] = useState("");
-  const [label, setLabel] = useState("");
+  const [label, setLabel] = useState("cleared"); // Rights decisions open on the cleared pairs
   const [territory, setTerritory] = useState("");
   const [offset, setOffset] = useState(0);
   const [slotOffset, setSlotOffset] = useState(0);

@@ -42,6 +42,8 @@ export type BlockType = {
   description: string;
   icon: IconData;
   fields: FieldDef[];
+  /** What the step reads and writes and its key settings, when its block declares them (the Media blocks do) */
+  io?: { reads: string[]; writes: string[]; model?: number | true; approval?: boolean };
 };
 
 const scheduleOptions = ["Every Monday, 07:00", "Every weekday, 07:00", "First of the month, 07:00", "On demand"];

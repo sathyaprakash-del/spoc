@@ -5,6 +5,8 @@
  */
 import {
   Activity,
+  ArrowDownToLine,
+  ArrowUpFromLine,
   Megaphone,
   MousePointerClick,
   Users,
@@ -228,3 +230,5 @@ export const SaveIcon = lu(Save);
 export const FlaskConicalIcon = lu(FlaskConical);
 export const Settings2Icon = lu(Settings2);
 export const CalculatorIcon = lu(Calculator);
+export const ArrowDownToLineIcon = lu(ArrowDownToLine);
+export const ArrowUpFromLineIcon = lu(ArrowUpFromLine);

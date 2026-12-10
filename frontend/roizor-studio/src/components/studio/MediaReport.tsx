@@ -89,17 +89,35 @@ export type MediaReportProps = {
 const PAGE = 25;
 /** Print rules for the PDF copy: light, A4 landscape, controls hidden, sections kept whole */
 const PRINT_CSS = `
-@page { size: A4 landscape; margin: 12mm; }
+@page { size: A4 landscape; margin: 10mm 12mm; }
 html, body { background: #fff !important; }
 body.mrep-print { margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body.mrep-print .mrep { max-width: none; margin: 0; padding: 0; gap: 28px; }
+/* 90% scale with compact table rows: more on every page, and the schedule section fits on one */
+body.mrep-print .mrep { max-width: none; margin: 0; padding: 0; gap: 22px; zoom: 0.9; }
+body.mrep-print .mrep__table :is(td, th) { padding-top: 6px !important; padding-bottom: 6px !important; }
+body.mrep-print .mrep__table td { line-height: 1.35; }
+body.mrep-print .mrep__table tr[data-selected] > td { background: none; }
 body.mrep-print .ui-button, body.mrep-print .ui-seg, body.mrep-print .mrep__section-action, body.mrep-print .mrep__filters,
 body.mrep-print .mrep__foot, body.mrep-print .mrep__notice, body.mrep-print .rtl__tools, body.mrep-print .mrep__dl,
-body.mrep-print .rtl__foot span:last-child, body.mrep-print .media-dashboard__bar .ui-button { display: none !important; }
+body.mrep-print .rtl__foot span:last-child, body.mrep-print .media-dashboard__bar .ui-button, body.mrep-print .mrep__link,
+body.mrep-print .mrep__expand > svg, body.mrep-print .mrep__expand .ui-icon, body.mrep-print .report__stat::after { display: none !important; }
 body.mrep-print .mrep__print-meta { display: block !important; }
 body.mrep-print .mrep__table-wrap { overflow: visible; }
-body.mrep-print .mrep__section, body.mrep-print .rcard, body.mrep-print .mrep__kpis, body.mrep-print .rtl__chart, body.mrep-print tr, body.mrep-print .mrep__hero { break-inside: avoid; }
-body.mrep-print .mrep__section { break-before: auto; }
+/* Sections flow from page to page, so no page is left half empty; only small blocks are kept whole */
+body.mrep-print .mrep__section { break-inside: auto; break-before: auto; }
+body.mrep-print .mrep__box { break-inside: auto; }
+body.mrep-print :is(.mrep__hero, .mrep__exec, .mrep__kpis, .mrep__assume, .mrep__flow, .rcard, .rtl__kpis, .rtl__chart, .report__stats, tr) { break-inside: avoid; }
+/* Block layout in print: Chrome only keeps a heading with what follows it in block flow, not between grid items */
+body.mrep-print :is(.mrep, .mrep__section, .mrep__box) { display: block; }
+body.mrep-print .mrep > * + * { margin-top: 22px; }
+body.mrep-print :is(.mrep__section, .mrep__box) > * + * { margin-top: 12px; }
+/* A heading never ends a page: it stays with what follows it */
+body.mrep-print :is(.mrep__section-head, .mrep__showing, thead, .rcard__head) { break-after: avoid; }
+body.mrep-print thead { display: table-header-group; }
+/* Sections that fit on one page stay whole (so their heading is never left behind); the long rights table starts
+   on a fresh page, its header repeated on each */
+body.mrep-print .mrep__section:is([aria-labelledby="mrep-schedule"], [aria-labelledby="mrep-demand"], [aria-labelledby="mrep-delivery"]) { break-inside: avoid; }
+body.mrep-print .mrep__section[aria-labelledby="mrep-rights"] { break-before: page; }
 `;
 const usd = (v: number, compact = false) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: compact ? "compact" : "standard", maximumFractionDigits: compact ? 1 : 0 }).format(v);
