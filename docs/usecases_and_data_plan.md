@@ -19,12 +19,12 @@ today = 7 Dec 2026 (launch week 14 to 20 Dec). The steps are the spine of the la
 
 ## 2. Use case A: Archive to FAST launch (the one we run)
 
-Input: `data/in` (the archive and its rights, in the old 11-file format) and `data/in/live` (the live trends).
+Input: `data/out` (the archive and its rights, in the old 11-file format) and `data/out/live` (the live trends). `data/in` was removed; `data/out` is the one folder.
 Output: `data/out`, then a launch package for the channels that go.
 
 | Step | Our block(s) | Reads | Built? |
 |---|---|---|---|
-| 0. Compare the input with the live trends (new) | new block `compare_live_to_input` | `data/in/live` vs the archive | no |
+| 0. Compare the input with the live trends (new) | new block `compare_live_to_input` | `data/out/live` vs the archive | no |
 | 1. Spot the trend | `load_kpis`, `spot_themes` | `topics`, `trends_weekly`, `events` in data/out | yes |
 | 2. Search the archive | `infer_genre`, `refresh_media_kpis`, `build_channels` | `titles`, `viewing_monthly` | yes |
 | 3. Check the rights | `parse_contracts`, `build_media_graph`, `review_contract_clauses`, `decide_rights`, `verify_rights_evidence` | `contracts`, `title_contracts`, `rights_queue` | yes (state and language: step 48) |
@@ -42,7 +42,7 @@ Step 0 compares the two inputs and keeps a list of what it finds, so nothing is 
 
 ## 3. Use case B: Trend scout (a separate use case)
 
-Finds the current trends with an agent and MCP servers, and writes `data/in/live`. It does not touch the archive.
+Finds the current trends with an agent and MCP servers, and writes `data/out/live`. It does not touch the archive.
 
 | Step | What | Built? |
 |---|---|---|
@@ -51,15 +51,15 @@ Finds the current trends with an agent and MCP servers, and writes `data/in/live
 | Place | state from language, Google Trends by state, state news and state trending lists | yes |
 | Explain and label | a model labels category, film relevance, themes, archive genre and years, event kind | yes |
 | Check | `check_web_trends` re-checks the numbers, windows, states and sources | yes |
-| Write | CSVs in `data/in/live` | yes (CSV job); a `usecase/trend_scout.yaml` that chains the two blocks is not written |
+| Write | CSVs in `data/out/live` | yes (CSV job); a `usecase/trend_scout.yaml` that chains the two blocks is not written |
 
 Both use cases are run on demand. Scheduling is not planned now.
 
 ## 4. Data in and data out
 
-- `data/in` is the input; `data/out` is rebuilt from it by `make build-out` and is never edited by hand.
+- `data/out` is the one data folder; `make build-out` rewrites only its trend files from `data/out/live`.
 - Today `data/in` holds the old generated archive. Step 47 replaces it with an archive built from the regional lists in
-  `data/in/regional` (Tamil, Telugu, Malayalam, Kannada, Hindi; invented titles, cast and companies).
+  `data/out/regional` (Tamil, Telugu, Malayalam, Kannada, Hindi; invented titles, cast and companies).
 - The output keeps the old 11 files with the same columns, so the validator and the Media Studio accept it:
 
 | Output file | Made from |
@@ -72,7 +72,7 @@ Both use cases are run on demand. Scheduling is not planned now.
 | `ad_demand_weekly.csv` | generated; the validator needs all 12 genres x 15 territories x 52 weeks, so `IN` is the real-looking series and the other 14 are flat |
 | `costs.csv`, `territories.csv`, `meta.json` | as now |
 | `topics.csv`, `trends_weekly.csv`, `events.csv` | the live trends |
-| `_key/answer_key.json` | `data/in/regional/_key/expected_rights.csv` |
+| `_key/answer_key.json` | `data/out/regional/_key/expected_rights.csv` |
 
 - One territory: India (`IN`). Language and state are attributes, kept in extra files because the old columns cannot hold them.
 - State-limited rights: the old answer has three labels. A contract limited to Tamil Nadu is labelled `cleared` for India,

@@ -26,5 +26,3 @@ data/*.db.building
 data/*.duckdb
 data/*.duckdb.*
 data/out_generated_backup/
-data/in/
-data/in_old_archive_backup/

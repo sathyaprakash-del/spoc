@@ -1,4 +1,4 @@
-"""The scout's tables in the DuckDB database (data/spoc.duckdb). `make db` keeps them."""
+"""The scout's tables in the DuckDB database (data/out/live/spoc.duckdb). `make db` keeps them."""
 
 from __future__ import annotations
 

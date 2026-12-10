@@ -1,7 +1,7 @@
 """Load a public dataset folder into one DuckDB file.
 
-    make db                                  # data/out -> data/spoc.duckdb, last 23 weeks
-    uv run python data/build_db.py --data-dir data/out --out data/spoc.duckdb --weeks 23
+    make db                                  # data/out -> data/out/live/spoc.duckdb, last 23 weeks
+    uv run python data/build_db.py --data-dir data/out --out data/out/live/spoc.duckdb --weeks 23
 
 The weekly tables (trends_weekly, ad_demand_weekly) keep only the latest N weeks, counted back from
 the latest Monday on or before meta.json's as_of_date. Every other table is loaded whole. Contract
@@ -184,7 +184,7 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     ap.add_argument("--data-dir", type=Path, default=Path("data/out"))
-    ap.add_argument("--out", type=Path, default=Path("data/spoc.duckdb"))
+    ap.add_argument("--out", type=Path, default=Path("data/out/live/spoc.duckdb"))
     ap.add_argument(
         "--weeks",
         type=int,

@@ -61,9 +61,9 @@ stay as generated static data.
 
 Built:
 
-- `data/spoc.duckdb` (`make db`): the dataset in one DuckDB file; the weekly tables keep the latest
+- `data/out/live/spoc.duckdb` (`make db`): the dataset in one DuckDB file; the weekly tables keep the latest
   23 weeks; the scout's tables (`trends_live`, `events_live`, `trend_sources`, `scout_runs`) survive
-  a rebuild. A use case can run from it: `--data-dir data/spoc.duckdb`.
+  a rebuild. A use case can run from it: `--data-dir data/out/live/spoc.duckdb`.
 - `scout/web.py`: the safe web layer. https only, domains from `config/scout_sources.yaml`, a cap on
   requests and page size, every response cached under `runs/scout/raw` so a run can be replayed.
   Pages and feeds go through the `mcp-server-fetch` MCP server (it obeys robots.txt); Wikimedia's
@@ -105,10 +105,11 @@ Trendzeist, Apify and the model; the blocks `collect_web_trends` and `check_web_
 - Not scheduled: run it on demand or from a use case.
 
 
-## data/in -> data/out
+## data/out is the one data folder
 
-`data/in` is the input (the frozen archive made by `data/generate.py --as-of last-sunday`, plus `data/in/live`
-from `make trends`). `make build-out` rebuilds `data/out` from it with `scout/build_out.py`: the base is copied
-unchanged; live topics are added to `topics.csv`, `trends_weekly.csv` (real interest for IN, a flat synthetic
-series for the other 14 territories) and `events.csv`; the result is validated before it replaces `data/out`.
-Do not edit `data/out` by hand.
+Everything the pipeline reads is in `data/out`: the archive (`make regional-build`, from the lists in
+`data/out/regional`), the live trends and database (`data/out/live`, from `make trends` and `make db`) and the
+trend files built from them. `make build-out` (`scout/build_out.py`) rewrites only `topics.csv`,
+`trends_weekly.csv` (real interest for IN, a flat synthetic series for the other 14 territories), `events.csv`,
+`topic_region.csv`, `build_report.json` and the live part of `meta.json`, in place, after the validator passes
+on a copy. The archive and `live/` are never touched by it. See `data/out/README.md`.

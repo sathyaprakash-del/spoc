@@ -57,11 +57,8 @@ def make_input(
     weeks: list[str] | None = None,
     kind: str = "release",
 ) -> Path:
-    src = tmp / "in"
+    src = tmp / "out"
     shutil.copytree(base, src)
-    (src / "test_signals").mkdir()
-    for name in ("topics.csv", "trends_weekly.csv", "events.csv"):
-        shutil.move(str(src / name), str(src / "test_signals" / name))
     live = src / "live"
     live.mkdir()
     write(live / "trend_topics.csv", topics)
@@ -109,8 +106,8 @@ def test_a_live_topic_is_built_in_the_canonical_format_and_the_result_validates(
     base: Path, tmp_path: Path
 ) -> None:
     src = make_input(base, tmp_path, [topic("T1", "Makkal Kaavalan")])
-    report = build(src, tmp_path / "out")
-    out = tmp_path / "out"
+    report = build(src)
+    out = src
     assert report.added == ["Makkal Kaavalan"]
     t = rows(out / "topics.csv")
     assert t == [
@@ -144,33 +141,23 @@ def test_a_live_topic_is_built_in_the_canonical_format_and_the_result_validates(
     ]
 
 
-def test_with_test_signals_the_generated_trend_files_are_kept_and_live_rows_added(
-    base: Path, tmp_path: Path
-) -> None:
-    src = make_input(base, tmp_path, [topic("T1", "Makkal Kaavalan")])
-    generated = len(rows(src / "test_signals" / "topics.csv"))
-    build(src, tmp_path / "out", with_test_signals=True)
-    out = tmp_path / "out"
-    assert len(rows(out / "topics.csv")) == generated + 1
-    assert rows(out / "events.csv")[-1]["related_topic"] == "Makkal Kaavalan"
-    assert json.loads((out / "meta.json").read_text())["live"]["signals"] == "live+test"
-
-
 def test_everything_else_is_copied_unchanged(base: Path, tmp_path: Path) -> None:
     src = make_input(base, tmp_path, [topic("T1", "Makkal Kaavalan")])
-    build(src, tmp_path / "out")
-    for name in (
-        "titles.csv",
-        "contracts.csv",
-        "rights_queue.csv",
-        "viewing_monthly.csv",
-        "ad_demand_weekly.csv",
-        "costs.csv",
-    ):
-        assert (src / name).read_bytes() == (tmp_path / "out" / name).read_bytes()
-    assert (tmp_path / "out" / "_key").is_dir() and not (
-        tmp_path / "out" / "live"
-    ).exists()
+    before = {
+        n: (src / n).read_bytes()
+        for n in (
+            "titles.csv",
+            "contracts.csv",
+            "rights_queue.csv",
+            "viewing_monthly.csv",
+            "ad_demand_weekly.csv",
+            "costs.csv",
+        )
+    }
+    build(src)
+    for name, data in before.items():
+        assert (src / name).read_bytes() == data
+    assert (src / "_key").is_dir() and (src / "live" / "trend_topics.csv").is_file()
 
 
 def test_topics_that_cannot_be_converted_are_skipped_with_a_reason(
@@ -187,7 +174,7 @@ def test_topics_that_cannot_be_converted_are_skipped_with_a_reason(
             topic("T5", "Has, Comma"),
         ],
     )
-    report = build(src, tmp_path / "out")
+    report = build(src)
     assert report.added == [
         "Good One",
         "Has Comma",
@@ -206,12 +193,10 @@ def test_a_history_for_other_weeks_leaves_no_topic_and_the_old_output_is_kept(
     src = make_input(
         base, tmp_path, [topic("T1", "Makkal Kaavalan")], weeks=["2026-01-05"]
     )
-    out = tmp_path / "out"
-    out.mkdir()
-    (out / "marker").write_text("old")
+    old = (src / "topics.csv").read_bytes()
     with pytest.raises(BuildError, match="no live topic"):
-        build(src, out)
-    assert (out / "marker").read_text() == "old"  # nothing was replaced
+        build(src)
+    assert (src / "topics.csv").read_bytes() == old  # nothing was replaced
 
 
 def test_a_live_set_without_any_event_kind_is_refused(
@@ -219,24 +204,30 @@ def test_a_live_set_without_any_event_kind_is_refused(
 ) -> None:
     src = make_input(base, tmp_path, [topic("T1", "Makkal Kaavalan")], kind="")
     with pytest.raises(BuildError, match="no live event has a kind"):
-        build(src, tmp_path / "out")
+        build(src)
 
 
-def test_the_same_input_gives_the_same_output(base: Path, tmp_path: Path) -> None:
+def test_the_same_input_gives_the_same_output_and_a_rebuild_changes_nothing(
+    base: Path, tmp_path: Path
+) -> None:
     src = make_input(base, tmp_path, [topic("T1", "Makkal Kaavalan")])
-    build(src, tmp_path / "a")
-    build(src, tmp_path / "b")
-    for name in ("topics.csv", "trends_weekly.csv", "events.csv", "meta.json"):
-        assert (tmp_path / "a" / name).read_bytes() == (
-            tmp_path / "b" / name
-        ).read_bytes()
+    names = ("topics.csv", "trends_weekly.csv", "events.csv", "meta.json")
+    build(src)
+    first = {n: (src / n).read_bytes() for n in names}
+    build(src)
+    assert {n: (src / n).read_bytes() for n in names} == first
+    assert len(rows(src / "events.csv")) == 1  # events are replaced, not appended
 
 
-def test_a_broken_result_is_refused(base: Path, tmp_path: Path) -> None:
+def test_a_broken_result_is_refused_and_the_files_stay(
+    base: Path, tmp_path: Path
+) -> None:
     src = make_input(base, tmp_path, [topic("T1", "Makkal Kaavalan")])
     (src / "territories.csv").write_text(
         "territory_code,region\nIN,South Asia\n", encoding="utf-8"
     )  # 15 are required
+    old = (src / "topics.csv").read_bytes()
     with pytest.raises(BuildError, match="validator"):
-        build(src, tmp_path / "out")
-    assert not (tmp_path / "out").exists()
+        build(src)
+    assert (src / "topics.csv").read_bytes() == old
+    assert not (tmp_path / "out.building").exists()

@@ -1,7 +1,7 @@
-"""Turn the regional lists (data/in/regional) into the 11 canonical files, in the old format.
+"""Turn the regional lists (data/out/regional) into the 11 canonical files, in the old format.
 
-    make regional-build                    # writes into data/in (the frozen archive)
-    uv run python data/regional_canon.py --lists data/in/regional --out data/in --seed 42
+    make regional-build                    # writes into data/out (the archive files)
+    uv run python data/regional_canon.py --lists data/out/regional --out data/out --seed 42
 
 In:  titles_regional.csv, rights_holders.csv, contract_scope.csv, title_rights_scope.csv   (see data/regional.py)
 Out: titles.csv, contracts.csv, contracts/C####.md, title_contracts.csv, rights_queue.csv, viewing_monthly.csv,
@@ -419,8 +419,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    ap.add_argument("--lists", type=Path, default=Path("data/in/regional"))
-    ap.add_argument("--out", type=Path, default=Path("data/in"))
+    ap.add_argument("--lists", type=Path, default=Path("data/out/regional"))
+    ap.add_argument("--out", type=Path, default=Path("data/out"))
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
     for k, v in build(args.lists, args.out, args.seed).items():

@@ -461,8 +461,8 @@ def approve(body: ApproveBody) -> dict[str, Any]:
 # ---------------------------------------------------------------- the walkthrough: seven steps, one channel
 
 
-IN_DIR = ROOT / "data" / "in"
-LIVE_DIR = IN_DIR / "live"
+OUT_DIR = ROOT / "data" / "out"
+LIVE_DIR = OUT_DIR / "live"
 
 
 def csv_rows(path: Path) -> list[dict[str, str]]:
@@ -475,7 +475,7 @@ def count_rows(path: Path) -> int:
 
 
 def live_evidence(topic: str) -> dict[str, Any] | None:
-    """What the trend scout found out about this topic (data/in/live), if it is a live topic."""
+    """What the trend scout found out about this topic (data/out/live), if it is a live topic."""
     topics = {t["topic_id"]: t for t in csv_rows(LIVE_DIR / "trend_topics.csv")}
     sources = {s["source_id"]: s for s in csv_rows(LIVE_DIR / "trend_sources.csv")}
     for e in csv_rows(LIVE_DIR / "trend_events.csv"):
@@ -633,7 +633,7 @@ def compare(dataset: str = "d1") -> dict[str, Any]:
     def info(p: Path) -> dict[str, Any]:
         return {"file": str(p.relative_to(ROOT)), "rows": count_rows(p), "updated": datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="minutes")}
 
-    files = [info(p) for folder in (IN_DIR, LIVE_DIR, IN_DIR / "regional") if folder.is_dir() for p in sorted(folder.glob("*.csv"))]
+    files = [info(p) for folder in (OUT_DIR, LIVE_DIR, OUT_DIR / "regional") if folder.is_dir() for p in sorted(folder.glob("*.csv"))]
     report_path = path / "build_report.json"
     report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {"added": [], "skipped": []}
     channels = {c["topic"]: c for c in got.results.get("channels", [])}

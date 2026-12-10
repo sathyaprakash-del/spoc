@@ -1,23 +1,22 @@
-"""Build data/out from data/in.
+"""Turn the live trends in data/out/live into the trend files of data/out, in place.
 
-    make build-out                       # data/in -> data/out
-    uv run python -m scout.build_out --in data/in --out data/out --max-topics 25
+    make build-out                       # rewrites the trend files in data/out
+    uv run python -m scout.build_out --dir data/out --max-topics 25
 
-data/in is the input; data/out is rebuilt from it and is never edited by hand. The build:
+data/out is the one data folder: the archive (made by data/regional_canon.py), the live trends (data/out/live,
+written by `make trends`) and the trend files built here. This build leaves the archive and data/out/live as
+they are and rewrites only:
 
-1. copies the frozen base (archive tables, contracts, meta.json, the answer key) unchanged;
-2. builds the three trend files the pipeline reads (topics, trends_weekly, events) from the live trends in
-   data/in/live, in the same format as the generated ones. By default they hold live topics only. With
-   --with-test-signals the generated ones in data/in/test_signals are included too (for scoring runs):
-   - topics.csv         a live topic becomes a row: topic, genre, year_from, year_to, no cast_member
-                        (the archive's cast names are invented, so a real actor cannot match by cast);
-   - trends_weekly.csv  52 weeks, 15 territories per live topic: IN is the real weekly page-view interest
-                        (scaled 0-100); the other 14 territories are a flat synthetic series;
-   - events.csv         only events whose kind is known: a Wikidata release date becomes `release`, a sports
-                        trend becomes `sports`;
-3. checks the result with the Media Studio's validator, and only then replaces data/out.
+1. topics.csv         a live topic becomes a row: topic, genre, year_from, year_to, no cast_member
+                      (the archive's cast names are invented, so a real actor cannot match by cast);
+2. trends_weekly.csv  52 weeks, 15 territories per live topic: IN is the real weekly page-view interest
+                      (scaled 0-100); the other 14 territories are a flat synthetic series;
+3. events.csv         only events whose kind is known: a Wikidata release date becomes `release`, a sports
+                      trend becomes `sports`;
+4. topic_region.csv, build_report.json, and the `live` part of meta.json.
 
-The same input always gives the same output: nothing here is random or reads the network.
+The result is checked with the Media Studio's validator on a copy first; the files in data/out are replaced
+only if it passes. The same input always gives the same output: nothing here is random or reads the network.
 """
 
 from __future__ import annotations
@@ -34,6 +33,14 @@ from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
+WRITTEN = (
+    "topics.csv",
+    "trends_weekly.csv",
+    "events.csv",
+    "topic_region.csv",
+    "build_report.json",
+    "meta.json",
+)
 FLAT_INTEREST = 20  # the synthetic series for territories we have no live data for
 GENRES = {
     "action",
@@ -167,46 +174,35 @@ def pick_topics(
     )
 
 
-def build(
-    src: Path, out: Path, *, max_topics: int = 25, with_test_signals: bool = False
-) -> Report:
-    meta = json.loads((src / "meta.json").read_text(encoding="utf-8"))
+def build(folder: Path, *, max_topics: int = 25) -> Report:
+    meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
     as_of = date.fromisoformat(meta["as_of_date"])
     weeks = canonical_weeks(as_of)
     report = Report()
 
-    tmp = out.with_name(out.name + ".building")
+    tmp = folder.with_name(folder.name + ".building")
     if tmp.exists():
         shutil.rmtree(tmp)
     shutil.copytree(
-        src,
-        tmp,
-        ignore=shutil.ignore_patterns(
-            "live", "test_signals", "README.md", "__pycache__"
-        ),
+        folder, tmp, ignore=shutil.ignore_patterns("live", "README.md", "__pycache__")
     )
-    # the generated trend files: only for scoring runs
-    base = src / "test_signals" if with_test_signals else None
-
-    topics: list[dict[str, Any]] = list(read(base / "topics.csv")) if base else []
-    taken = {t["topic"].lower() for t in topics}
+    topics: list[dict[str, Any]] = []
+    taken: set[str] = set()
+    live_dir = folder / "live"
     chosen, history, events, wikidata = pick_topics(
-        src / "live", weeks, taken, max_topics, report
+        live_dir, weeks, taken, max_topics, report
     )
     territories = [r["territory_code"] for r in read(tmp / "territories.csv")]
 
-    trends: list[dict[str, Any]] = (
-        list(read(base / "trends_weekly.csv")) if base else []
-    )
-    base_events = read(base / "events.csv") if base else []
-    live_events = read(src / "live" / "trend_events.csv")
+    trends: list[dict[str, Any]] = []
+    live_events = read(live_dir / "trend_events.csv")
     by_topic_event: dict[str, list[dict[str, str]]] = defaultdict(list)
     for e in live_events:
         by_topic_event[e["topic_id"]].append(e)
 
     new_events: list[dict[str, Any]] = []
     regions: list[dict[str, Any]] = []
-    next_n = max((int(e["event_id"][1:]) for e in base_events), default=0) + 1
+    next_n = 1
     for c in chosen:
         views = history[c["_id"]]
         top = max(views.values())
@@ -277,20 +273,20 @@ def build(
     write(
         tmp / "events.csv",
         ["event_id", "date", "territory", "kind", "description", "related_topic"],
-        read(tmp / "events.csv") + new_events,
+        new_events,
     )
     if not topics:
         shutil.rmtree(tmp)
         raise BuildError(
             "no live topic could be converted: run make trends, then check the skipped reasons"
         )
-    if not base_events and not new_events:
+    if not new_events:
         shutil.rmtree(tmp)
         raise BuildError(
             "no live event has a kind (release, award, anniversary or sports): the dataset needs events"
         )
     meta["live"] = {
-        "signals": "live+test" if with_test_signals else "live-only",
+        "signals": "live-only",
         "live_collected_at": max((e["detected_at"] for e in live_events), default=""),
         "topics": report.added,
         "note": "For these topics the IN trends_weekly rows are real Wikipedia page-view interest; the other 14 territories are a flat synthetic series.",
@@ -305,7 +301,7 @@ def build(
                 "added": report.added,
                 "skipped": [{"topic": t, "why": w} for t, w in report.skipped],
                 "events_added": report.events_added,
-                "signals": "live+test" if with_test_signals else "live-only",
+                "signals": "live-only",
             },
             ensure_ascii=False,
             indent=2,
@@ -319,9 +315,9 @@ def build(
         raise BuildError(
             "data/out would not pass the validator: " + "; ".join(problems[:5])
         )
-    if out.exists():
-        shutil.rmtree(out)
-    tmp.rename(out)
+    for name in WRITTEN:
+        (tmp / name).replace(folder / name)
+    shutil.rmtree(tmp)
     return report
 
 
@@ -356,27 +352,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    ap.add_argument("--in", dest="src", type=Path, default=Path("data/in"))
-    ap.add_argument("--out", type=Path, default=Path("data/out"))
-    ap.add_argument(
-        "--max-topics",
-        type=int,
-        default=25,
-        help="live topics added",
-    )
-    ap.add_argument(
-        "--with-test-signals",
-        action="store_true",
-        help="also include the generated topics, trends and events (for scoring runs)",
-    )
+    ap.add_argument("--dir", type=Path, default=Path("data/out"))
+    ap.add_argument("--max-topics", type=int, default=25, help="live topics added")
     args = ap.parse_args()
-    report = build(
-        args.src,
-        args.out,
-        max_topics=args.max_topics,
-        with_test_signals=args.with_test_signals,
-    )
-    print(f"built {args.out} from {args.src}")
+    report = build(args.dir, max_topics=args.max_topics)
+    print(f"built the trend files in {args.dir} from {args.dir / 'live'}")
     print(
         f"  live topics added: {len(report.added)}; events added: {report.events_added}"
     )

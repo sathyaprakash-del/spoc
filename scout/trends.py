@@ -1,7 +1,7 @@
 """The CSV job: Tamil and Telugu trends for the last N days, written as four CSV tables.
 
-    make trends                      # last 10 complete days, written to data/in/live/
-    uv run python -m scout.trends --languages ta te --days 10 --out data/in/live
+    make trends                      # last 10 complete days, written to data/out/live/
+    uv run python -m scout.trends --languages ta te --days 10 --out data/out/live
 
 All the logic is in scout/logic.py. This file only connects it to the world: the safe web layer, the
 MCP servers (Trendzeist, Apify), the model, and the CSV files.
@@ -61,7 +61,7 @@ def main() -> None:
         "--languages", nargs="+", default=["ta", "te"], choices=sorted(PROJECTS)
     )
     ap.add_argument("--days", type=int, default=10)
-    ap.add_argument("--out", type=Path, default=Path("data/in/live"))
+    ap.add_argument("--out", type=Path, default=Path("data/out/live"))
     ap.add_argument("--cache", type=Path, default=Path("runs/scout/raw"))
     ap.add_argument(
         "--no-model",

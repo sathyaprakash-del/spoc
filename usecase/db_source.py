@@ -1,4 +1,4 @@
-"""Use a DuckDB database (data/spoc.duckdb, made by `make db`) as a use case's data source.
+"""Use a DuckDB database (data/out/live/spoc.duckdb, made by `make db`) as a use case's data source.
 
 The store only loads a data folder, so the runner exports the database to a temporary folder
 of Parquet files and contract documents and loads that: blocks see exactly what they would see from

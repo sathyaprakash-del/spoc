@@ -1,13 +1,13 @@
 """Dummy regional catalogue: invented Indian films and dramas, with their rights data, as CSV lists.
 
-    make regional-data                     # data/in/regional/
-    uv run python data/regional.py --seed 42 --out data/in/regional --as-of 2026-12-06
+    make regional-data                     # data/out/regional/
+    uv run python data/regional.py --seed 42 --out data/out/regional --as-of 2026-12-06
 
 Everything here is invented: titles, cast, companies and contracts. One territory (India, IN). Language and
 state are attributes of each title and each right. The lists are meant to be read first; a later step turns
 them into the 11 canonical files (titles.csv, contracts.csv, ...) in the old format.
 
-Files (data/in/regional/):
+Files (data/out/regional/):
     titles_regional.csv      films and dramas (a drama is a series with episodes)
     rights_holders.csv       the invented rights holders and where they are from
     contract_scope.csv       one row per contract: languages, states, media, window, FAST allowed, notes
@@ -465,7 +465,7 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--out", type=Path, default=Path("data/in/regional"))
+    ap.add_argument("--out", type=Path, default=Path("data/out/regional"))
     ap.add_argument(
         "--as-of",
         default="2026-12-06",

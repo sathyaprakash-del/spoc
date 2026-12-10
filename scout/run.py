@@ -1,7 +1,7 @@
 """Collect the last N weeks of India trend signals and store them in SQLite.
 
-    make scout                      # data/spoc.duckdb, 23 weeks, cached responses reused
-    uv run python -m scout.run --db data/spoc.duckdb --weeks 23 --refresh
+    make scout                      # data/out/live/spoc.duckdb, 23 weeks, cached responses reused
+    uv run python -m scout.run --db data/out/live/spoc.duckdb --weeks 23 --refresh
 
 For each topic: fetch daily page views of its Wikipedia articles, sum them per week, scale each
 topic's series to 0-100 (its busiest week = 100, like search-interest indexes) and write the rows
@@ -175,7 +175,7 @@ def run(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--db", type=Path, default=Path("data/spoc.duckdb"))
+    ap.add_argument("--db", type=Path, default=Path("data/out/live/spoc.duckdb"))
     ap.add_argument("--weeks", type=int, default=23)
     ap.add_argument("--cache", type=Path, default=Path("runs/scout/raw"))
     ap.add_argument("--refresh", action="store_true", help="fetch again even if cached")
