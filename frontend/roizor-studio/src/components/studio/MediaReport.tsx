@@ -25,7 +25,7 @@ import { TextField } from "@/components/ui/text-field";
 import { Icon } from "./Icon";
 import { Loading } from "./Loading";
 import { MediaDashboard } from "./MediaDashboard";
-import { ChartCard, HBarChart, Legend, type Series } from "./ReportCharts";
+import { ChartCard, ColumnChart, HBarChart, Legend, type Series } from "./ReportCharts";
 import { ThemesPanel } from "./ThemesPanel";
 import type { ThemeMatch, ThemeRecord, ThemeRow } from "@/lib/trendsApi";
 import { ScheduleTimeline, type TimelineBlock } from "./ScheduleTimeline";
@@ -412,7 +412,7 @@ export function MediaReport(p: MediaReportProps) {
     const days = Array.from({ length: 10 }, (_, i) => new Date(new Date(`${end}T00:00:00Z`).getTime() - (9 - i) * 864e5).toISOString().slice(0, 10));
     const per = days.map((d) => ({ d, n: recs.filter((r) => day(r) === d).length, views: recs.filter((r) => day(r) === d).reduce((a, r) => a + Number(r.views || 0), 0) }));
     const recent = recs.filter((r) => day(r) >= days[0]).sort((a, b) => b.date.localeCompare(a.date));
-    return { recs, per, max: Math.max(1, ...per.map((x) => x.n)), recent, from: days[0], end };
+    return { recs, per, recent, from: days[0], end };
   }, [picked, themeData]);
   const openSchedule = (id: string) => {
     pickChannel(id);
@@ -601,8 +601,8 @@ export function MediaReport(p: MediaReportProps) {
         {picked && pickedView && (
           <div className="mrep__tdetail">
             <div className="mrep__tdetail-head">
-              <h3>{`${picked.theme.charAt(0).toUpperCase() + picked.theme.slice(1)}: the last 10 days`}</h3>
-              <p className="mrep__lead">{`${pickedView.from} to ${pickedView.end}. ${picked.description}`}</p>
+              <h3>{picked.theme.charAt(0).toUpperCase() + picked.theme.slice(1)}</h3>
+              <p className="mrep__lead">{`Last 10 days, ${pickedView.from} to ${pickedView.end}. ${picked.description}`}</p>
             </div>
             <div className="mrep__kpis">
               <div className="mrep__kpi"><span className="mrep__kpi-label">Theme score</span><span className="mrep__kpi-value">{Number(picked.score).toFixed(1)}</span></div>
@@ -610,21 +610,13 @@ export function MediaReport(p: MediaReportProps) {
               <div className="mrep__kpi"><span className="mrep__kpi-label">Views</span><span className="mrep__kpi-value">{Number(picked.views).toLocaleString("en-IN")}</span></div>
               <div className="mrep__kpi"><span className="mrep__kpi-label">In the news</span><span className="mrep__kpi-note">{picked.in_the_news || picked.names || "–"}</span></div>
             </div>
-            <div className="mrep__days" role="img" aria-label="Records per day, last 10 days">
-              {pickedView.per.map((x) => (
-                <div key={x.d} className="mrep__day" title={`${x.d}: ${x.n} records`}>
-                  <span className="mrep__day-n">{x.n}</span>
-                  <i style={{ height: `${(x.n / pickedView.max) * 100}%` }} />
-                  <span className="mrep__day-d">{x.d.slice(8)}</span>
-                </div>
-              ))}
-            </div>
-            <div className="mrep__line">
-              <span className="mrep__kpi-label">Views per day (from the records' views)</span>
-              <svg viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label="Views per day, last 10 days">
-                <polyline fill="none" stroke="var(--brand-select)" strokeWidth="2" vectorEffect="non-scaling-stroke" points={pickedView.per.map((x, i) => `${(i / 9) * 300},${78 - (x.views / Math.max(1, ...pickedView.per.map((y) => y.views))) * 74}`).join(" ")} />
-              </svg>
-              <span className="mrep__kpi-note">{`Peak ${Math.max(...pickedView.per.map((x) => x.views)).toLocaleString("en-IN")} views in a day`}</span>
+            <div className="mrep__charts">
+              <ChartCard title="Records per day" desc="News, video and search records for this theme, last 10 days">
+                <ColumnChart label="Records per day" color="var(--rc-go)" fmt={(v) => num(Math.round(v))} data={pickedView.per.map((x) => ({ label: x.d.slice(8), sub: new Date(`${x.d}T00:00`).toLocaleDateString("en-GB", { month: "short" }), value: x.n }))} />
+              </ChartCard>
+              <ChartCard title="Views per day" desc="Views on the videos recorded each day, last 10 days">
+                <ColumnChart label="Views per day" color="var(--rc-go)" fmt={(v) => new Intl.NumberFormat("en-IN", { notation: "compact" }).format(v)} data={pickedView.per.map((x) => ({ label: x.d.slice(8), sub: new Date(`${x.d}T00:00`).toLocaleDateString("en-GB", { month: "short" }), value: x.views }))} />
+              </ChartCard>
             </div>
             <ul className="mrep__recs">
               {pickedView.recent.slice(0, 6).map((r) => (
