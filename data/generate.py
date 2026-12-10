@@ -128,11 +128,13 @@ class Plan:
 
 
 class Generator:
-    def __init__(self, seed: int) -> None:
+    def __init__(self, seed: int, as_of: date | None = None) -> None:
         self.seed = seed
         self.rng = random.Random(seed)
         rng = self.rng
         self.as_of = date(2026, 1, 12) + timedelta(days=rng.randrange(0, 28))
+        if as_of is not None:
+            self.as_of = as_of  # the draw above is still made, so the rest of the data does not change with it
         self.ls = self.as_of + timedelta(days=7)
         self.le = self.as_of + timedelta(days=13)
         self.titles: dict[str, dict[str, Any]] = {}
@@ -1401,8 +1403,8 @@ def write_csv(path: Path, rows: list[dict[str, Any]], columns: list[str]) -> Non
             w.writerow({c: _cell(c, r.get(c)) for c in columns})
 
 
-def generate(seed: int, out: Path) -> None:
-    g = Generator(seed)
+def generate(seed: int, out: Path, as_of: date | None = None) -> None:
+    g = Generator(seed, as_of)
     g.make_theme_specs()
     g.make_titles()
     g.build_contracts()
@@ -1663,8 +1665,19 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out", type=Path, default=Path(__file__).parent / "out")
+    parser.add_argument(
+        "--as-of",
+        default=None,
+        help="YYYY-MM-DD, or 'last-sunday' for the last Sunday before today (default: drawn from the seed)",
+    )
     args = parser.parse_args()
-    generate(args.seed, args.out)
+    as_of: date | None = None
+    if args.as_of == "last-sunday":
+        yesterday = date.today() - timedelta(days=1)
+        as_of = yesterday - timedelta(days=(yesterday.weekday() + 1) % 7)
+    elif args.as_of:
+        as_of = date.fromisoformat(args.as_of)
+    generate(args.seed, args.out, as_of)
     digest = hashlib.sha256()
     for p in sorted(args.out.rglob("*")):
         if p.is_file():

@@ -40,10 +40,12 @@ import {
 import { AlertIcon, CheckIcon, PlayIcon, RocketIcon, ShieldCheckIcon } from "@/lib/icons";
 import { navigate } from "@/lib/router";
 import { useRailOpen } from "@/lib/rail";
+import { WalkthroughView } from "./Walkthrough";
 
-type Tab = "opportunities" | "rights" | "schedule" | "pipeline" | "scorecard" | "approve" | "history";
+type Tab = "walkthrough" | "opportunities" | "rights" | "schedule" | "pipeline" | "scorecard" | "approve" | "history";
 
 const TABS: { value: Tab; label: string }[] = [
+  { value: "walkthrough", label: "Walkthrough" },
   { value: "opportunities", label: "Opportunities" },
   { value: "rights", label: "Rights" },
   { value: "schedule", label: "Schedule" },
@@ -451,10 +453,11 @@ function ApproveView({ dataset, run, opps }: { dataset: string; run: RunView; op
 
 export default function ConsolePage() {
   const [railOpen, toggleRail] = useRailOpen(false);
-  const [tab, setTab] = useState<Tab>("opportunities");
+  const [tab, setTab] = useState<Tab>("walkthrough");
   const [dataset, setDataset] = useState("d1");
   const [useModel, setUseModel] = useState(false);
   const [channel, setChannel] = useState("");
+  const [wtChannel, setWtChannel] = useState("");
   const [running, setRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
   const datasets = useLoad(() => api.datasets(), []);
@@ -496,6 +499,18 @@ export default function ConsolePage() {
       <>
         <SegmentedControl kind="radio" variant="underline" aria-label="Console sections" value={tab} onChange={setTab} options={TABS} />
         <div className="cons__panel">
+          {tab === "walkthrough" && (
+            <WalkthroughView
+              dataset={dataset}
+              channels={opps.data ?? []}
+              channel={wtChannel || (opps.data ?? []).find((o) => o.decision === "go")?.channelId || (opps.data ?? [])[0]?.channelId || ""}
+              onChannel={setWtChannel}
+              onTab={(t) => {
+                if (t === "schedule") setChannel(wtChannel || channel);
+                setTab(t);
+              }}
+            />
+          )}
           {tab === "opportunities" && <Opportunities dataset={dataset} onSchedule={(id) => (setChannel(id), setTab("schedule"))} />}
           {tab === "rights" && <Rights dataset={dataset} />}
           {tab === "schedule" && <Schedule dataset={dataset} channels={opps.data ?? []} channel={channel} onChannel={setChannel} />}

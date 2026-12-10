@@ -9,7 +9,7 @@ DATA_DIR ?= data/out
 SAMPLE := examples/sample_reviews
 SAMPLE_DATA_DIR ?= $(SAMPLE)/data/out
 
-.PHONY: help setup check format data eval demo compare-rights ablations sweep api media-api ui labelsheet labelcheck sample-data sample-eval sample-demo clean
+.PHONY: help setup check format data eval demo compare-rights ablations sweep api media-api ui db scout trends build-out build-out-test regional-data labelsheet labelcheck sample-data sample-eval sample-demo clean
 
 help:
 	@echo "make setup         create .venv and install everything (uv)"
@@ -21,6 +21,12 @@ help:
 	@echo "make compare-rights DATA_DIR=data/out N=150   rules vs search vs whole-contract rights check"
 	@echo "make ablations DATA_DIR=data/out    each technique with and without it"
 	@echo "make sweep SEEDS=\"101 102\" EXTRA=dir   fresh-seed run with the pass test (judges' rehearsal)"
+	@echo "make db DATA_DIR=data/out WEEKS=23   load the dataset into data/spoc.duckdb (weekly tables: latest WEEKS weeks)"
+	@echo "make scout WEEKS=23                 collect India trend signals (Wikipedia page views) into data/spoc.duckdb"
+	@echo "make trends                       last 10 days of Tamil and Telugu trends -> data/in/live/*.csv"
+	@echo "make regional-data                invented Indian films, dramas and their rights as CSV lists -> data/in/regional/"
+	@echo "make build-out                    rebuild data/out from data/in: the archive plus live trends only"
+	@echo "make build-out-test               the same, plus the generated trend files in data/in/test_signals (for make eval scoring)"
 	@echo "make api                           backend for the Studio front end (http://127.0.0.1:8765/docs)"
 	@echo "make media-api                     the Media Studio's backend (port MEDIA_PORT, default 8010); run it with make ui"
 	@echo "make ui                            ROIzor Studio + Decision console (http://localhost:5173; needs Node 20.19+, run make api too)"
@@ -28,10 +34,30 @@ help:
 	@echo "make labelcheck DATA_DIR=data/out         disagreement rate of the hand labels vs the key"
 	@echo "make sample-data | sample-eval | sample-demo   the same for the worked sample"
 
+WEEKS ?= 23
+
 setup:
 	uv sync --all-extras
 
 # Tests never call a real model: MODEL_PROVIDER is cleared for pytest.
+db:
+	uv run python data/build_db.py --data-dir $(DATA_DIR) --out data/spoc.duckdb --weeks $(WEEKS)
+
+scout:
+	uv run python -m scout.run --db data/spoc.duckdb --weeks $(WEEKS)
+
+trends:
+	uv run python -m scout.trends --languages ta te --days 10 --out data/in/live
+
+regional-data:
+	uv run python data/regional.py --seed $(SEED) --out data/in/regional
+
+build-out:
+	uv run python -m scout.build_out --in data/in --out data/out
+
+build-out-test:
+	uv run python -m scout.build_out --in data/in --out data/out --with-test-signals
+
 check:
 	uv run ruff format --check .
 	uv run ruff check .

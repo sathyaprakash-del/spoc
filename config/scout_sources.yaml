@@ -1,0 +1,52 @@
+# What the trend scout's agent may read. Anything else is refused before any request is made.
+# Only public feeds and APIs that allow automated access (the fetch server also obeys robots.txt).
+domains:
+  - thehindu.com
+  - indianexpress.com
+  - hindustantimes.com
+  - feedburner.com            # NDTV movies feed
+  - ndtv.com
+  - oneindia.com
+  - dtnext.in
+  - deccanchronicle.com
+  - 123telugu.com
+  - indiatimes.com            # Times of India
+  - bollywoodhungama.com
+  - wikipedia.org
+  - wikimedia.org
+  - wikidata.org
+  - trends.google.com
+
+feeds:
+  the_hindu_entertainment: https://www.thehindu.com/entertainment/feeder/default.rss
+  indian_express_entertainment: https://indianexpress.com/section/entertainment/feed/
+  hindustan_times_entertainment: https://www.hindustantimes.com/feeds/rss/entertainment/rssfeed.xml
+  ndtv_movies: https://feeds.feedburner.com/ndtvmovies-latest
+  times_of_india_entertainment: https://timesofindia.indiatimes.com/rssfeeds/1081479906.cms
+  bollywood_hungama_news: https://www.bollywoodhungama.com/rss/news.xml
+  # regional feeds used by the trends collector (scout/trends.py)
+  oneindia_tamil: https://tamil.oneindia.com/rss/tamil-fb.xml
+  the_hindu_tamil_nadu: https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss
+  dtnext_tamil_nadu: https://www.dtnext.in/feed
+  the_hindu_movies: https://www.thehindu.com/entertainment/movies/feeder/default.rss
+  oneindia_telugu: https://telugu.oneindia.com/rss/telugu-fb.xml
+  the_hindu_telangana: https://www.thehindu.com/news/national/telangana/feeder/default.rss
+  the_hindu_andhra_pradesh: https://www.thehindu.com/news/national/andhra-pradesh/feeder/default.rss
+  telugu_123telugu: https://www.123telugu.com/feed
+  # Google's "trending now" lists, by state (a dated snapshot is saved on every run)
+  trending_in: https://trends.google.com/trending/rss?geo=IN
+  trending_in_tn: https://trends.google.com/trending/rss?geo=IN-TN
+  trending_in_tg: https://trends.google.com/trending/rss?geo=IN-TG
+  trending_in_ap: https://trends.google.com/trending/rss?geo=IN-AP
+  deccan_chronicle: https://www.deccanchronicle.com/rss_feed/
+
+caps:
+  max_fetches: 60          # real requests per run (cached responses do not count)
+  max_chars: 60000         # per response; longer pages are cut
+  max_feed_items: 25
+
+# Larger caps for the trend job (scout/trends.py and the collect_web_trends block): a few hundred cached
+# Wikimedia API calls, and the daily top-article lists are big. The agent's own caps above stay small.
+trend_caps:
+  max_fetches: 800
+  max_chars: 600000

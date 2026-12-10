@@ -68,3 +68,41 @@ def test_catalogue_genre_misses_the_mislabelled_title_and_cap_keeps_the_most_vie
         _inputs(), make_context(store=_store(), settings={"max_titles": 1})
     )
     assert capped.output.channels[0].title_ids == ["T2"]
+
+
+def _regional_store(region: str, language: str = "te") -> Store:
+    store = _store()
+    store.load_rows(
+        "raw.topic_region",
+        [{"topic": "90s sci-fi", "language": language, "region_code": region}],
+    )
+    store.load_rows(
+        "raw.titles_regional",
+        [{"title_id": "T1", "language": "te"}, {"title_id": "T2", "language": "ta"}],
+    )  # fmt: skip
+    store.load_rows(
+        "raw.title_rights_scope",
+        [{"title_id": "T1", "states": "IN-TG", "fast_allowed": "yes"},
+         {"title_id": "T2", "states": "IN-ALL", "fast_allowed": "yes"}],
+    )  # fmt: skip
+    return store
+
+
+def _titles(region: str, language: str = "te") -> list[str]:
+    result = BuildChannels().run(
+        _inputs(), make_context(store=_regional_store(region, language))
+    )
+    return result.output.channels[0].title_ids
+
+
+def test_language_and_state_rule() -> None:
+    assert _titles("IN-TG") == ["T1"]  # T2 is Tamil
+    assert _titles("IN-TG", "ta") == ["T2"]
+    assert _titles("IN-AP") == []  # T1 is limited to Telangana
+    assert _titles("IN") == []  # state unknown: the state-limited title stays off
+    assert _titles("IN-AP|IN-TG") == ["T1"]  # either candidate state is enough
+
+
+def test_rule_is_off_without_the_extension_tables() -> None:
+    result = BuildChannels().run(_inputs(), make_context(store=_store()))
+    assert result.output.channels[0].title_ids == ["T1", "T2"]

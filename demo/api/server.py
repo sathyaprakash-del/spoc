@@ -456,3 +456,212 @@ def approve(body: ApproveBody) -> dict[str, Any]:
         "summary": getattr(out, "summary", ""),
         "runId": result.record.run_id,
     }
+
+
+# ---------------------------------------------------------------- the walkthrough: seven steps, one channel
+
+
+IN_DIR = ROOT / "data" / "in"
+LIVE_DIR = IN_DIR / "live"
+
+
+def csv_rows(path: Path) -> list[dict[str, str]]:
+    return read_rows(path) if path.is_file() else []
+
+
+def count_rows(path: Path) -> int:
+    with path.open("rb") as f:
+        return max(sum(1 for _ in f) - 1, 0)
+
+
+def live_evidence(topic: str) -> dict[str, Any] | None:
+    """What the trend scout found out about this topic (data/in/live), if it is a live topic."""
+    topics = {t["topic_id"]: t for t in csv_rows(LIVE_DIR / "trend_topics.csv")}
+    sources = {s["source_id"]: s for s in csv_rows(LIVE_DIR / "trend_sources.csv")}
+    for e in csv_rows(LIVE_DIR / "trend_events.csv"):
+        t = topics.get(e["topic_id"])
+        if t is None or " ".join(t["canonical_name"].replace(",", " ").replace('"', " ").split()) != topic:
+            continue
+        ids = json.loads(e["evidence_source_ids"] or "[]")
+        return {
+            "reason": e["trend_reason"],
+            "category": e["category"],
+            "eventKind": e.get("event_kind", ""),
+            "language": e["language_code"],
+            "region": e["region_code"],
+            "geoConfidence": float(e["geo_confidence"] or 0),
+            "score": float(e["trend_score"]),
+            "confidence": float(e["confidence_score"]),
+            "recentViews": int(float(e["recent_views"])),
+            "previousViews": int(float(e["previous_views"])),
+            "window": [e["window_start"], e["window_end"]],
+            "telecast": [e["telecast_start"], e["telecast_end"]],
+            "filmRelevance": t["film_relevance"],
+            "evidence": [
+                {"kind": sources[i]["source_type"], "title": sources[i]["article_title"][:160], "url": sources[i]["source_url"]}
+                for i in ids
+                if i in sources
+            ][:7],
+        }
+    return None
+
+
+@app.get("/api/walkthrough/{channel_id}")
+def walkthrough(channel_id: str, dataset: str = "d1") -> dict[str, Any]:
+    """Everything the seven-step screen shows for one channel, taken from the last run."""
+    got = latest(dataset)
+    _label, path = dataset_info(dataset)
+    channels = {c["channel_id"]: c for c in got.results.get("channels", [])}
+    ch = channels.get(channel_id)
+    if ch is None:
+        raise HTTPException(404, f"no channel {channel_id}")
+    topic, terr = ch["topic"], ch["territory"]
+    theme = next((t for t in got.result.outputs["themes"].themes if (t.territory, t.topic) == (terr, topic)), None)  # type: ignore[attr-defined]
+    titles = titles_of(dataset)
+    true_genre = {r.title_id: r.true_genre for r in got.result.outputs["genres"].results}  # type: ignore[attr-defined]
+    costs = {r["key"]: float(r["value"]) for r in csv_rows(path / "costs.csv")}
+
+    # 1. the trend
+    series = sorted(
+        ((r["week"], int(r["search_interest"])) for r in csv_rows(path / "trends_weekly.csv") if r["topic"] == topic and r["territory"] == terr)
+    )[-26:]
+    events = [
+        {"id": e["event_id"], "date": e["date"], "kind": e["kind"], "description": e["description"]}
+        for e in csv_rows(path / "events.csv")
+        if e["related_topic"] == topic and e["territory"] == terr
+    ]
+    trend = {
+        "topic": topic, "territory": terr, "uplift": ch["uplift"], "latest": theme.latest if theme else None,
+        "mean12": theme.mean_window if theme else None, "series": [{"week": w, "interest": v} for w, v in series],
+        "events": events, "reason": theme.reason if theme else "", "live": live_evidence(topic),
+    }  # fmt: skip
+
+    # 2. the archive
+    genres = set(theme.genres) if theme else set()
+    y0, y1 = (theme.year_from, theme.year_to) if theme else (0, 0)
+    rights_by = {(r["title_id"], r["territory"]): r for r in got.results.get("rights", [])}
+    included = set(ch["title_ids"])
+    matched = [
+        tid for tid, g in true_genre.items() if g in genres
+    ]
+    def title_card(tid: str, why: str) -> dict[str, Any]:
+        t = titles.get(tid, {})
+        r = rights_by.get((tid, terr))
+        return {
+            "id": tid, "kind": t.get("kind", ""), "year": int(t.get("year", 0) or 0), "series": t.get("series_id", ""),
+            "episode": t.get("episode_no", ""), "duration": int(float(t.get("duration_min", 0) or 0)), "tier": t.get("storage_tier", ""),
+            "catalogueGenre": t.get("genre", ""), "trueGenre": true_genre.get(tid, ""), "labelWrong": t.get("genre", "") != true_genre.get(tid, ""),
+            "synopsis": (t.get("synopsis", "") or "")[:140], "rights": r["rights"] if r else "", "why": why,
+        }  # fmt: skip
+    in_years = [tid for tid in matched if y0 <= int(titles.get(tid, {}).get("year", 0) or 0) <= y1]
+    left_years = [tid for tid in matched if tid not in in_years]
+    blocked = [tid for tid in in_years if tid not in included]
+    archive = {
+        "genres": sorted(genres), "years": [y0, y1], "genreMatches": len(matched), "inYears": len(in_years),
+        "included": [title_card(t, "Included" + (": the catalogue label was wrong" if titles.get(t, {}).get("genre", "") != true_genre.get(t, "") else "")) for t in sorted(included)[:12]],
+        "includedCount": len(included),
+        "leftOut": [title_card(t, f"Left out: outside {y0} to {y1}") for t in left_years[:4]] + [title_card(t, "Left out: not cleared for the launch week or episodes missing") for t in blocked[:4]],
+        "leftOutYears": len(left_years), "leftOutRights": len(blocked),
+    }  # fmt: skip
+
+    # 3. the rights of the titles that fit the theme
+    counts = {"cleared": 0, "not_cleared": 0, "unclear": 0}
+    items = []
+    for tid in in_years:
+        r = rights_by.get((tid, terr))
+        if r:
+            counts[r["rights"]] = counts.get(r["rights"], 0) + 1
+    for tid in sorted(in_years, key=lambda t: (rights_by.get((t, terr), {}).get("rights", "z"), t))[:300]:
+        r = rights_by.get((tid, terr))
+        if r:
+            quote = next((e.get("quote") for e in r.get("evidence", []) if e.get("quote")), None)
+            items.append({"titleId": tid, "rights": r["rights"], "refs": r["clause_refs"], "reason": r["reason"], "quote": quote})
+    seen: dict[str, int] = {}
+    pick = []
+    for it in items:  # a few of each label
+        if seen.get(it["rights"], 0) < 4:
+            seen[it["rights"]] = seen.get(it["rights"], 0) + 1
+            pick.append(it)
+    rights_part = {"counts": counts, "examples": pick, "total": sum(counts.values())}
+
+    # 4. the schedule
+    slots = [s for s in got.results.get("schedule", []) if s["channel_id"] == channel_id]
+    plan = next((p for p in got.result.outputs["schedule"].plans if p.channel_id == channel_id), None)  # type: ignore[attr-defined]
+    sched = {
+        "built": bool(slots), "slots": len(slots), "feasible": bool(plan and plan.feasible),
+        "slotHours": ch["slot_hours"], "needHours": 24.0,
+        "skipped": [x for x in (plan.skipped_episodes if plan else []) if "missing" in x][:6],
+        "reason": ch["reason"] if not slots else "",
+        "start": slots[0]["start_ts"] if slots else "", "end": slots[-1]["end_ts"] if slots else "",
+    }  # fmt: skip
+
+    # 5. the ad breaks
+    per_hour = costs.get("ad_minutes_per_hour", 0.0)
+    example = None
+    for s in slots:
+        t = titles.get(s["title_id"], {})
+        if t.get("kind") == "film":
+            dur = int(float(t.get("duration_min", 0)))
+            hours = -(-dur // 60)
+            example = {"titleId": s["title_id"], "duration": dur, "hours": hours, "adMinutes": hours * per_hour, "slot": dur + hours * per_hour}
+            break
+    ads = {"adMinutesPerHour": per_hour, "example": example, "slots": len(slots)}
+
+    # 6. the money
+    ad_demand = theme.ad_demand if theme else {}
+    money_part = {
+        "revenue": ch["revenue"], "cost": ch["cost"], "profit": round(ch["revenue"] - ch["cost"], 2), "decision": ch["decision"], "reason": ch["reason"],
+        "streamCostPerDay": costs.get("stream_cost_per_channel_day", 0.0), "impressionsPerHour": costs.get("impressions_per_viewing_hour", 0.0),
+        "prepCold": costs.get("prep_cost_per_hour_cold", 0.0), "prepWarm": costs.get("prep_cost_per_hour_warm", 0.0), "adDemand": ad_demand,
+    }  # fmt: skip
+
+    # 7. the approval
+    steps = run_view(dataset, got)["steps"]
+    approval = next((s["approval"] for s in steps if s.get("approval")), None)
+    return {
+        "channelId": channel_id, "theme": ch["theme"], "decision": ch["decision"], "trend": trend, "archive": archive,
+        "rights": rights_part, "schedule": sched, "ads": ads, "money": money_part, "approval": approval,
+    }  # fmt: skip
+
+
+@app.get("/api/compare")
+def compare(dataset: str = "d1") -> dict[str, Any]:
+    """Step 0: the input files against the live trends: which live trend the archive can serve."""
+    got = latest(dataset)
+    _label, path = dataset_info(dataset)
+
+    def info(p: Path) -> dict[str, Any]:
+        return {"file": str(p.relative_to(ROOT)), "rows": count_rows(p), "updated": datetime.fromtimestamp(p.stat().st_mtime).isoformat(timespec="minutes")}
+
+    files = [info(p) for folder in (IN_DIR, LIVE_DIR, IN_DIR / "regional") if folder.is_dir() for p in sorted(folder.glob("*.csv"))]
+    report_path = path / "build_report.json"
+    report = json.loads(report_path.read_text(encoding="utf-8")) if report_path.is_file() else {"added": [], "skipped": []}
+    channels = {c["topic"]: c for c in got.results.get("channels", [])}
+    live_topics = {t["topic_id"]: t for t in csv_rows(LIVE_DIR / "trend_topics.csv")}
+    trends = []
+    for e in sorted(csv_rows(LIVE_DIR / "trend_events.csv"), key=lambda r: -float(r["trend_score"])):
+        t = live_topics.get(e["topic_id"])
+        if t is None:
+            continue
+        name = " ".join(t["canonical_name"].replace(",", " ").replace('"', " ").split())
+        ch = channels.get(name)
+        skipped = next((s["why"] for s in report["skipped"] if s["topic"] == name), "")
+        if ch is not None:
+            status = "go" if ch["decision"] == "go" else "no_go"
+            note = ch["reason"]
+        elif name in report["added"]:
+            status, note = "no_theme", "converted, but its search interest did not reach the trend threshold"
+        else:
+            status, note = "not_converted", skipped or "not converted"
+        trends.append({"topic": name, "language": e["language_code"], "region": e["region_code"], "score": float(e["trend_score"]), "status": status, "note": note, "titles": len(ch["title_ids"]) if ch else 0, "genre": t["archive_genre"], "years": [t["archive_year_from"], t["archive_year_to"]]})
+    theme_genres = {g for t in got.result.outputs["themes"].themes for g in t.genres}  # type: ignore[attr-defined]
+    true_genre = {r.title_id: r.true_genre for r in got.result.outputs["genres"].results}  # type: ignore[attr-defined]
+    by_genre: dict[str, int] = {}
+    for g in true_genre.values():
+        by_genre[g] = by_genre.get(g, 0) + 1
+    counts = {s: sum(1 for t in trends if t["status"] == s) for s in ("go", "no_go", "no_theme", "not_converted")}
+    return {
+        "files": files, "trends": trends, "counts": counts,
+        "unusedGenres": sorted(g for g in by_genre if g not in theme_genres), "archiveGenres": by_genre,
+        "signals": report.get("signals", ""),
+    }  # fmt: skip

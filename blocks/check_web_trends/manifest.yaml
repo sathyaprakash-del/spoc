@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: check_web_trends
+version: 2.0.0
+description: Independent rules check of the four trend tables from collect_web_trends. It trusts nothing the collector says about itself. It recomputes growth from the views, checks that the daily page views add up to the event, that a named state has the evidence the rule demands, that every source exists, and passes on only the trends that survive.
+use_when:
+  - Collected trend rows must be checked before anything stores or uses them.
+not_for:
+  - Collecting data (collect_web_trends does that) or judging whether a trend is worth a channel.
+inputs:
+  - name: as_of_date
+    type: date
+  - name: topics
+    type: list[dict]
+  - name: sources
+    type: list[dict]
+  - name: observations
+    type: list[dict]
+  - name: events
+    type: list[dict]
+outputs:
+  - name: topics_ok
+    type: list[dict]
+  - name: sources_ok
+    type: list[dict]
+  - name: observations_ok
+    type: list[dict]
+  - name: events_ok
+    type: list[dict]
+  - name: rejected
+    type: list[Rejection]
+    description: Every event that failed, with the reasons.
+  - name: warnings
+    type: list[str]
+    description: Odd but allowed, such as an unexplained trend or an unvetted web domain.
+  - name: summary
+    type: str
+data_needed:
+  - the tables from collect_web_trends
+writes:
+  - clean.trend_events_checked
+needs_approval: false
+settings:
+  days:
+    default: 10
+  min_state_confidence:
+    default: 0.7
+    description: A state may be the region of an event only at or above this confidence.
+  allowed_domains:
+    default: [thehindu.com, indianexpress.com, hindustantimes.com, feedburner.com, ndtv.com, indiatimes.com, bollywoodhungama.com, oneindia.com, dtnext.in, deccanchronicle.com, 123telugu.com, wikipedia.org, wikimedia.org, wikidata.org]
+    description: News-feed and Wikipedia sources must be https on one of these domains. Google Trends, Google News, trending-list and web-search links need only be https (they are reported as unvetted).
+use_case_types:
+  - decision_intelligence

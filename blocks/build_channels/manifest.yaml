@@ -23,6 +23,9 @@ data_needed:
 - raw.titles (title_id, year, genre)
 - clean.title_genre (when genre_source is inferred)
 - raw.viewing_monthly (title_id, territory, viewing_hours)
+- raw.topic_region (topic, language, region_code) (optional)
+- raw.titles_regional (title_id, language) (optional)
+- raw.title_rights_scope (title_id, states, fast_allowed) (optional)
 writes: []
 needs_approval: false
 settings:
@@ -32,5 +35,8 @@ settings:
   genre_source:
     default: inferred
     description: inferred (from synopsis) or catalogue.
+  regional_rule:
+    default: true
+    description: When the data has topic_region, keep only titles in the topic language whose contract covers the topic state.
 use_case_types:
 - decision_intelligence

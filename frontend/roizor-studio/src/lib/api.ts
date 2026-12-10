@@ -21,6 +21,53 @@ export type StepView = {
   error: string | null;
 };
 
+export type Walkthrough = {
+  channelId: string;
+  theme: string;
+  decision: "go" | "no_go";
+  trend: {
+    topic: string; territory: string; uplift: number; latest: number | null; mean12: number | null;
+    series: { week: string; interest: number }[];
+    events: { id: string; date: string; kind: string; description: string }[];
+    reason: string;
+    live: null | {
+      reason: string; category: string; eventKind: string; language: string; region: string; geoConfidence: number;
+      score: number; confidence: number; recentViews: number; previousViews: number; window: string[]; telecast: string[];
+      filmRelevance: string; evidence: { kind: string; title: string; url: string }[];
+    };
+  };
+  archive: {
+    genres: string[]; years: number[]; genreMatches: number; inYears: number; includedCount: number;
+    leftOutYears: number; leftOutRights: number;
+    included: TitleCard[]; leftOut: TitleCard[];
+  };
+  rights: {
+    counts: Record<string, number>; total: number;
+    examples: { titleId: string; rights: RightsLabel; refs: string[]; reason: string; quote: string | null }[];
+  };
+  schedule: { built: boolean; slots: number; feasible: boolean; slotHours: number; needHours: number; skipped: string[]; reason: string; start: string; end: string };
+  ads: { adMinutesPerHour: number; slots: number; example: null | { titleId: string; duration: number; hours: number; adMinutes: number; slot: number } };
+  money: {
+    revenue: number; cost: number; profit: number; decision: "go" | "no_go"; reason: string; streamCostPerDay: number;
+    impressionsPerHour: number; prepCold: number; prepWarm: number; adDemand: Record<string, number>;
+  };
+  approval: null | { question?: string; status?: string };
+};
+
+export type TitleCard = {
+  id: string; kind: string; year: number; series: string; episode: string; duration: number; tier: string;
+  catalogueGenre: string; trueGenre: string; labelWrong: boolean; synopsis: string; rights: string; why: string;
+};
+
+export type Compare = {
+  files: { file: string; rows: number; updated: string }[];
+  trends: { topic: string; language: string; region: string; score: number; status: "go" | "no_go" | "no_theme" | "not_converted"; note: string; titles: number; genre: string; years: string[] }[];
+  counts: Record<string, number>;
+  unusedGenres: string[];
+  archiveGenres: Record<string, number>;
+  signals: string;
+};
+
 export type RunSaved = Omit<RunView, "steps"> & { savedAt: string; label: string };
 
 export type RunView = {
@@ -116,6 +163,8 @@ const q = (params: Record<string, string | number | undefined>) => {
 
 export const api = {
   datasets: () => call<Dataset[]>("/datasets"),
+  walkthrough: (dataset: string, channelId: string) => call<Walkthrough>(`/walkthrough/${channelId}?${q({ dataset })}`),
+  compare: (dataset: string) => call<Compare>(`/compare?${q({ dataset })}`),
   history: () => call<RunSaved[]>("/runs"),
   lastRun: (dataset: string) => call<RunView | null>(`/run?${q({ dataset })}`),
   run: (dataset: string, useModel: boolean) => call<RunView>("/run", { method: "POST", body: JSON.stringify({ dataset, use_model: useModel }) }),

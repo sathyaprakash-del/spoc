@@ -162,6 +162,15 @@ const shownKinds: Kind[] = kinds
   .filter((k) => k.id === "decision")
   .map((k) => ({ ...k, title: "Archive to FAST channel", oneLiner: "Launch themed FAST channels from the archive; the programming head approves", sideEffect: "A local launch package, after approval" }));
 
+/** The second use case: opens the console, where the live Tamil and Telugu trends and the launchable channels are shown */
+const trendScoutKind: Kind = {
+  ...kinds.filter((k) => k.id === "analytics")[0],
+  title: "Trend scout (India)",
+  oneLiner: "An agent reads live Tamil and Telugu trends from the web and MCP tools, then shows which archive channels they point to",
+  sideEffect: "Nothing: it only writes trend files",
+  switchOn: "The programming team, any day",
+};
+
 function StepKind({ intake, onDraft }: { intake: Intake; onDraft: (text: string) => void }) {
   useEffect(() => {
     if (!intake.kind) setIntake((x) => (x ? { ...x, kind: "decision" } : x));
@@ -199,6 +208,7 @@ function StepKind({ intake, onDraft }: { intake: Intake; onDraft: (text: string)
             onPick={() => setIntake((x) => (x ? { ...x, kind: k.id } : x))}
           />
         ))}
+        <KindRow kind={trendScoutKind} selected={false} tabbable={false} onPick={() => navigate("/console")} />
       </div>
       <div className="onb-describe">
         <div className="onb-describe__head">

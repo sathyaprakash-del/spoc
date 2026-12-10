@@ -43,6 +43,7 @@ import argparse
 import csv
 import importlib
 import sys
+import tempfile
 import time
 import traceback
 from collections.abc import Callable
@@ -58,6 +59,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from contract.agent import Tool  # noqa: E402
 from contract.block import Block, BlockContext  # noqa: E402
 from contract.graph import Graph  # noqa: E402
 from contract.manifest import Manifest, load_manifest  # noqa: E402
@@ -71,6 +73,8 @@ from contract.record import (  # noqa: E402
 )
 from contract.scoring import ResultRecord, Results, write_results  # noqa: E402
 from contract.store import Outbox, Store  # noqa: E402
+from usecase.db_source import export_db, is_db  # noqa: E402
+from usecase.tools import build_toolbox  # noqa: E402
 
 ApproveMode = Literal["auto", "ask"]
 
@@ -107,6 +111,8 @@ class UseCase(BaseModel):
     runs_dir: str = "runs"
     steps: list[Step] = Field(default_factory=list)
     results: dict[str, str] = Field(default_factory=dict)
+    # Tools handed to blocks as ctx.tools (see usecase/tools.py): read_feed, fetch_page, ...
+    tools: list[str] = Field(default_factory=list)
 
 
 @dataclass
@@ -122,6 +128,10 @@ class RunResult:
     record_path: Path | None = None
     results: Results | None = None
     results_path: Path | None = None
+    # Keeps a database export's temporary folder alive while the result is in use
+    # (the store reads contract documents from it).
+    keepalive: object = field(default=None, repr=False)
+    close_tools: Callable[[], None] | None = field(default=None, repr=False)
 
 
 def load_usecase(path: Path) -> UseCase:
@@ -253,6 +263,7 @@ def run_usecase(
     runs_dir: Path | None = None,
     log: Callable[[str], None] = print,
     ask: Callable[[str], str] | None = None,
+    tools: dict[str, Tool] | None = None,
     unattended: bool = False,
     results_out: Path | None = None,
     on_event: Callable[[dict[str, Any]], None] | None = None,
@@ -260,6 +271,7 @@ def run_usecase(
     """Run every step in order. Used by the CLI and by research/eval.py.
 
     overrides: {step_id: {setting: value}} applied on top of usecase.yaml.
+    tools: ready-made tools for blocks (tests); otherwise built from `tools:` in the use case.
     unattended: dry run only, never waits for input (make eval).
     results_out: write results.json there (from `results:` in usecase.yaml).
     """
@@ -301,12 +313,19 @@ def run_usecase(
 
     store = Store(dry_run=dry_run)
     loaded: list[str] = []
-    if data_dir.is_dir():
+    if is_db(data_dir):
+        # A SQLite database as the source: export it to a temporary folder, load that.
+        tmp = tempfile.TemporaryDirectory(prefix="spoc_db_")
+        result.keepalive = tmp
+        export_db(data_dir, Path(tmp.name))
+        loaded = store.load_dir(Path(tmp.name))
+        log(f"Data: {data_dir} (DuckDB) -> {', '.join(loaded) or 'no data files'}")
+    elif data_dir.is_dir():
         loaded = store.load_dir(data_dir)
         log(f"Data: {data_dir} -> {', '.join(loaded) or 'no data files'}")
     if not loaded:
         # A typo in DATA_DIR must not produce an empty results.json and exit 0.
-        problem = "does not exist" if not data_dir.is_dir() else "has no data files"
+        problem = "does not exist" if not data_dir.exists() else "has no data files"
         log(f"Data: {data_dir} {problem}. Check DATA_DIR, or run `make data` first.")
         record.status = "failed"
         record.error = f"data dir {problem}: {data_dir}"
@@ -322,6 +341,10 @@ def run_usecase(
             # Another team's data may not include a graph file: run without one.
             log(f"Graph: {graph_path} not found; running without a graph")
     outbox = Outbox(ROOT / usecase.outbox, dry_run=dry_run)
+    if tools is None:
+        tools, result.close_tools = build_toolbox(
+            usecase.tools, cache_dir=ROOT / "runs" / "scout" / "raw"
+        )
 
     if not usecase.steps:
         log("No steps yet: add blocks to the steps list in your usecase.yaml.")
@@ -420,6 +443,7 @@ def run_usecase(
                 dry_run=dry_run,
                 log=_prefixed(log, f"    {step.block}: "),
                 outbox=outbox,
+                tools=tools,
                 block_name=manifest.name,
                 block_version=manifest.version,
             )
@@ -519,6 +543,8 @@ def _finish(
     total: int,
 ) -> RunResult:
     """Write the run record and the spend line, and log the last line."""
+    if result.close_tools is not None:
+        result.close_tools()
     record = result.record
     if record.finished_at is None:
         _totals(record)

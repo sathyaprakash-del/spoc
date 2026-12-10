@@ -28,6 +28,7 @@ from typing import Any, ClassVar, Generic, TypeVar
 
 from pydantic import BaseModel
 
+from contract.agent import Tool
 from contract.graph import Graph
 from contract.model import Model
 from contract.record import BlockRecord, Decision
@@ -59,6 +60,9 @@ class BlockContext:
     dry_run: bool = True
     log: Callable[[str], None] = print
     outbox: Outbox | None = None
+    # Web and other tools the runner built for this use case (usecase.yaml `tools:`). Empty by
+    # default, so existing blocks are unaffected. A block calls them; it never opens a connection.
+    tools: dict[str, Tool] = field(default_factory=dict)
     block_name: str = ""
     block_version: str = ""
     decisions: list[Decision] = field(default_factory=list)
@@ -132,6 +136,7 @@ def make_context(
     dry_run: bool = True,
     outbox_dir: Path | None = None,
     block_name: str = "test",
+    tools: dict[str, Tool] | None = None,
 ) -> BlockContext:
     """A context for tests: an in-memory store, no model, quiet log."""
     store = store if store is not None else Store(dry_run=dry_run)
@@ -145,5 +150,6 @@ def make_context(
         dry_run=dry_run,
         log=lambda _line: None,
         outbox=outbox,
+        tools=dict(tools or {}),
         block_name=block_name,
     )

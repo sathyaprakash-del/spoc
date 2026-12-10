@@ -54,20 +54,61 @@ The statement's pass test, computed by `make eval`: at least 95% of rights pairs
 - No model method has been measured yet (no working model access), so the rules versus model decision in `research/decision_note.md` is provisional.
 - A launch is a dry run: the system writes request files only.
 
-## Planned: live trend data from the web (not built yet)
+## Live trend data from the web (blocks built, pipeline next)
 
-Today `trends_weekly.csv` and `events.csv` come from the generator. In a later phase, separate
-agents will collect them from websites and other public sources, and write them in the same
-canonical format, so nothing downstream changes:
+Only trends and events are collected live. Titles, contracts, rights, viewing, ad demand and costs
+stay as generated static data.
 
-- Agents fetch search-interest series per topic and territory, and upcoming events (awards,
-  anniversaries, releases, sports), and write `trends_weekly.csv` and `events.csv` into a dataset
-  folder under `data/`, with `meta.json` carrying the as-of date.
-- The 52-week grid, integer interest 0-100 and the 15 territories stay as the statement defines
-  them, so the Media Studio validator accepts the folder without a change.
-- Scraped data is untrusted input. Agents run outside the blocks (blocks never call the web),
-  record the source URL and fetch time for each row in a side file, and respect each site's terms.
-- Archive tables (titles, contracts, rights queue, viewing) stay as they are.
+Built:
 
-Until then the use case runs on generated data (`make data SEED=n OUT=data/out`), which passes the
-Media Studio validator.
+- `data/spoc.duckdb` (`make db`): the dataset in one DuckDB file; the weekly tables keep the latest
+  23 weeks; the scout's tables (`trends_live`, `events_live`, `trend_sources`, `scout_runs`) survive
+  a rebuild. A use case can run from it: `--data-dir data/spoc.duckdb`.
+- `scout/web.py`: the safe web layer. https only, domains from `config/scout_sources.yaml`, a cap on
+  requests and page size, every response cached under `runs/scout/raw` so a run can be replayed.
+  Pages and feeds go through the `mcp-server-fetch` MCP server (it obeys robots.txt); Wikimedia's
+  documented APIs go direct with an identifying User-Agent, because Wikimedia's robots.txt shuts
+  generic crawlers out of /api/.
+- `ctx.tools` (a new, optional field on `BlockContext`) carries tools the runner builds from the
+  use case's `tools:` list: `read_feed`, `fetch_page`, `wikipedia_article`, `wikipedia_weekly_views`.
+- Block `collect_web_trends`: an agent reads Indian news feeds and finds trending topics and dated
+  events. It never writes a number: weekly interest is Wikipedia page views fetched by the block's
+  own code and scaled 0-100. An event is kept only if its source URL is one a tool returned.
+- Block `check_web_trends`: an independent rules check (23 consecutive complete weeks, interest
+  matches the views, sources on allowed domains, events dated inside the window and tied to a
+  topic that passed). Spikes are warnings.
+
+Known limits:
+
+- Page views are per language edition, not per country: a proxy for India, labelled in every row.
+- DuckDuckGo's search MCP server is blocked by bot detection from this machine and Google News RSS is
+  disallowed for autonomous fetching, so discovery uses publisher RSS feeds that allow bots.
+- Next: the "Trend scout (India)" use case file that chains collect, check and a publish step into
+  `trends_live` / `events_live`, then hands the live rows to the Archive to FAST use case.
+
+
+## Trends tables (CSV first): Tamil and Telugu, last 10 days
+
+`make trends` writes `data/db_data/`: `trend_topics`, `trend_observations`, `trend_sources`, `trend_events`
+and `trend_snapshots`. The logic is `scout/logic.py` (no network); `scout/trends.py` connects it to the web,
+Trendzeist, Apify and the model; the blocks `collect_web_trends` and `check_web_trends` use the same logic.
+
+- A trend is a Wikipedia article whose views rose at least 50% over the 10 days before. Its state comes from
+  independent signals (`scout/signals.py`): language, Google Trends interest by state, a state "trending
+  now" list, a state news section. A state is named only at confidence 0.70.
+- Evidence that explains a trend: news headlines, Google News, a web search, a Wikidata date, a Google
+  trending list. A Wikipedia intro is context only.
+- Google Trends and Google News are read through Trendzeist, an unofficial library. They are optional
+  (`--no-trendzeist`) and labelled unofficial in `trend_sources`. Google can refuse requests (HTTP 429); the
+  job waits once, then skips the state lookups for the rest of the run, and a rerun resumes from the cache.
+- Paid calls (Apify web search) are limited to 15 per run and $0.50, and stop at 90% of the monthly cap.
+- Not scheduled: run it on demand or from a use case.
+
+
+## data/in -> data/out
+
+`data/in` is the input (the frozen archive made by `data/generate.py --as-of last-sunday`, plus `data/in/live`
+from `make trends`). `make build-out` rebuilds `data/out` from it with `scout/build_out.py`: the base is copied
+unchanged; live topics are added to `topics.csv`, `trends_weekly.csv` (real interest for IN, a flat synthetic
+series for the other 14 territories) and `events.csv`; the result is validated before it replaces `data/out`.
+Do not edit `data/out` by hand.

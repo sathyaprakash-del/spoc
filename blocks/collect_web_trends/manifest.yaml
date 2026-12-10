@@ -1,0 +1,81 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: collect_web_trends
+version: 2.0.0
+description: 'Collects what is trending now for Tamil and Telugu readers as four tables (topics, sources, observations, events), each trend with a state when the evidence supports one. Page views come from Wikimedia, state interest and news from Trendzeist (Google Trends and News), and unexplained trends get one guarded web search. A model only labels and explains; every number comes from code.'
+use_when:
+  - Trend data must be current and tied to a place and a reason, not generated.
+  - The use case lists the web tools (web_get, list_feeds, trendzeist, web_search).
+not_for:
+  - 'Archive titles, rights, viewing hours, ad demand or costs: those stay static.'
+  - Matching trends to titles; that is a later step.
+inputs:
+  - name: as_of_date
+    type: date
+    description: Today. The recent window ends the day before; the telecast window starts today.
+outputs:
+  - name: topics
+    type: list[dict]
+    description: One row per topic, with category, person type, film relevance, film themes and aliases.
+  - name: sources
+    type: list[dict]
+    description: The evidence behind each number and reason, with URLs.
+  - name: observations
+    type: list[dict]
+    description: Daily page views and, where known, Google Trends interest by state and Google News counts. Metric types are never mixed.
+  - name: events
+    type: list[dict]
+    description: One detected trend per topic and language, with score, confidence, state, reason and the telecast window.
+  - name: snapshots
+    type: list[dict]
+    description: Google's "trending now" lists for India and the states, as of this run. Saved with the date so history builds up.
+  - name: weekly_history
+    type: list[dict]
+    description: 52 complete weeks of page views per trend, scaled 0-100. This is the weekly series the pipeline's trends_weekly needs.
+  - name: states_found
+    type: int
+  - name: unexplained
+    type: int
+    description: Trends with no headline or search result behind them.
+  - name: summary
+    type: str
+data_needed:
+  - ctx.tools.web_get
+  - ctx.tools.list_feeds
+  - ctx.tools.trendzeist (optional)
+  - ctx.tools.web_search (optional, costs money)
+writes:
+  - clean.trend_topics
+  - clean.trend_sources
+  - clean.trend_observations
+  - clean.trend_events
+  - clean.trend_snapshots
+  - clean.trend_weekly_history
+needs_approval: false
+settings:
+  languages:
+    default: [ta, te]
+    description: Wikipedia language editions to read (ta Tamil, te Telugu).
+  days:
+    default: 10
+    description: Days in the recent window, the baseline window and the telecast window.
+  use_model:
+    default: true
+    description: Let the model label and explain the topics. Off leaves categories as unknown.
+  min_views:
+    default: 300
+  min_growth_pct:
+    default: 50.0
+  max_topics:
+    default: 25
+    description: Topics kept per language.
+  preselect:
+    default: 60
+    description: Articles with the biggest gain that are looked up in detail.
+  enrich_top:
+    default: 10
+    description: New Google Trends lookups per language in one run (lookups already cached are free). Film-relevant topics go first.
+  max_wait_s:
+    default: 180.0
+    description: Seconds to wait out a Google Trends cooldown before giving up on state data for the run.
+use_case_types:
+  - decision_intelligence

@@ -297,6 +297,8 @@ def score(results_path: Path, data_dir: Path) -> list[str]:
         (data_dir / "meta.json").read_text(encoding="utf-8")
     )
     as_of = date.fromisoformat(meta["as_of_date"])
+    # live-only data (make build-out) has no planted opportunities or traps to score; rights and schedules are still scored
+    live_only = (meta.get("live") or {}).get("signals") == "live-only"
     window = (as_of + timedelta(days=7), as_of + timedelta(days=13))
     got = {t: as_dicts(r) for t, r in results.records.items()}
 
@@ -367,10 +369,18 @@ def score(results_path: Path, data_dir: Path) -> list[str]:
         ),
         (
             "At least 5 of 6 opportunities get a go",
-            go_real >= 5,
-            f"{go_real} of {len(reals)}",
+            live_only or go_real >= 5,
+            "not scored: live-only data has no planted opportunities"
+            if live_only
+            else f"{go_real} of {len(reals)}",
         ),
-        ("None of the traps gets a go", go_trap == 0, f"{go_trap} of {len(traps_p)}"),
+        (
+            "None of the traps gets a go",
+            live_only or go_trap == 0,
+            "not scored: live-only data has no planted traps"
+            if live_only
+            else f"{go_trap} of {len(traps_p)}",
+        ),
         (
             "Every schedule follows the schedule rules",
             not bad_sched and not go_without,

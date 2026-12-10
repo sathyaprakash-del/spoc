@@ -1,0 +1,30 @@
+# MCP servers the scout may use. Versions are pinned; each server has a tool allow-list, so a tool that
+# is not listed here cannot be called. Keys are named here and read from .env (never written here).
+servers:
+  trendzeist:
+    transport: stdio
+    command: uvx
+    args: ["trendzeist-mcp==0.7.0"]
+    env:
+      TRENDZEIST_ARCHIVE: "0"          # do not keep Trendzeist's own local archive
+      TRENDZEIST_MIN_INTERVAL: "10.0"  # seconds between Google requests (Google answers 429 when asked faster)
+    allow_tools:
+      - interest_by_region
+      - interest_over_time
+      - news_coverage
+      - compare_channels
+      - wiki_attention
+      - related_queries
+    call_timeout: 120
+    max_chars: 60000
+    cache_hours: 24                  # a cached state lookup is reused for a day, so reruns resume
+
+  apify:
+    transport: http
+    url: "https://mcp.apify.com/?tools=apify/rag-web-browser"
+    token_env: APIFY_TOKEN
+    allow_tools:
+      - apify--rag-web-browser
+    call_timeout: 180
+    max_chars: 30000
+    cache_hours: 24
