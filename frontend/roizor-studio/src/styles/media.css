@@ -793,3 +793,15 @@ button.rchart__row { cursor: pointer; }
 .mflow__card--out { opacity: 1; background: color-mix(in srgb, var(--page-muted) 8%, var(--page-surface)); }
 .mflow__card--out b, .mflow__card--out p, .mflow__card--out small:not(.mflow__why) { color: var(--page-muted); }
 .mflow__why { color: var(--page-ink); font-weight: 500; }
+.mrep__formula { margin: 0; padding: 10px 12px; border-radius: 8px; font-size: 14px; background: var(--brand-fill); }
+.mflow__ads { display: grid; gap: 12px; }
+.mflow__ad { display: grid; gap: 4px; }
+.mflow__ad-head { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.mflow__ad-head span { white-space: nowrap; }
+.mflow__ad-track { height: 22px; border-radius: 6px; background: color-mix(in srgb, var(--page-muted) 10%, transparent); overflow: hidden; }
+.mflow__ad-bar { display: flex; height: 100%; }
+.mflow__ad-film { background: var(--brand-select); }
+.mflow__ad-ads { background: var(--rc-warn, #c98500); }
+.mflow__legend { display: flex; gap: 16px; font-size: 13px; color: var(--page-muted); }
+.mflow__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.mflow__legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }

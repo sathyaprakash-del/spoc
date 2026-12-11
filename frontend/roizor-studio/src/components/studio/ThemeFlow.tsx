@@ -85,6 +85,9 @@ export function ThemeFlow({ runId, rank }: { runId: string; rank: string }) {
   const s = flow.schedule;
   const m = flow.money;
   const short = 1440 - s.loop_minutes;
+  // One bar per film or show: a show's episodes are added together
+  const adRows = [...s.slots.reduce((m, x) => m.set(x.title, { title: x.title, n: (m.get(x.title)?.n ?? 0) + 1, dur: (m.get(x.title)?.dur ?? 0) + x.dur, ads: (m.get(x.title)?.ads ?? 0) + x.ads }), new Map<string, { title: string; n: number; dur: number; ads: number }>()).values()];
+  const adMax = Math.max(1, ...adRows.map((x) => x.dur + x.ads));
   const stopped = !s.enough;
 
   return (
@@ -153,26 +156,33 @@ export function ThemeFlow({ runId, rank }: { runId: string; rank: string }) {
         )}
       </Step>
 
-      <Step n={5} title="Add ad breaks" lead={`The channel is free, so ads pay for it. Each hour of film, rounded up, gets ${s.ad_minutes_per_hour} minutes of ads.`}>
-        {s.slots.length === 0 ? (
-          <p className="muted small">No cleared title, so no ad breaks.</p>
+      <Step n={5} title="Add ad breaks" lead={`The channel is free, so ads pay for it. For every hour of film (rounded up) we add ${s.ad_minutes_per_hour} minutes of ads. So a 128-minute film counts as 3 hours, gets 3 × ${s.ad_minutes_per_hour} = ${3 * s.ad_minutes_per_hour} minutes of ads, and needs a ${128 + 3 * s.ad_minutes_per_hour}-minute slot.`}>
+        <p className="mrep__formula">{`Slot = duration + ${s.ad_minutes_per_hour} × (duration ÷ 60, rounded up)`}</p>
+        {adRows.length === 0 ? (
+          <p className="muted small">No cleared title, so there is nothing to put ads around.</p>
         ) : (
-          <div className="mrep__table-wrap">
-            <table className="mrep__table mrep__table--compact">
-              <thead><tr><th>Title</th><th className="num">Film</th><th className="num">Ads</th><th className="num">Slot</th></tr></thead>
-              <tbody>
-                {s.slots.map((x) => (
-                  <tr key={x.title_id}>
-                    <td>{x.title}</td>
-                    <td className="num">{hm(x.dur)}</td>
-                    <td className="num">{`${x.ads} min`}</td>
-                    <td className="num">{hm(x.dur + x.ads)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mflow__ads">
+            {adRows.map((x) => (
+              <div key={x.title} className="mflow__ad">
+                <div className="mflow__ad-head">
+                  <b>{x.title}</b>
+                  <span>{`${x.n > 1 ? `${x.n} episodes: ` : ""}${Math.round(x.dur)} + ${Math.round(x.ads)} = `}<b>{`${Math.round(x.dur + x.ads)} min`}</b></span>
+                </div>
+                <div className="mflow__ad-track" role="img" aria-label={`${x.title}: ${Math.round(x.dur)} minutes of film and ${Math.round(x.ads)} minutes of ads`}>
+                  <div className="mflow__ad-bar" style={{ width: `${((x.dur + x.ads) / adMax) * 100}%` }}>
+                    <i className="mflow__ad-film" style={{ flex: x.dur }} />
+                    <i className="mflow__ad-ads" style={{ flex: x.ads }} />
+                  </div>
+                </div>
+              </div>
+            ))}
+            <div className="mflow__legend">
+              <span><i className="mflow__ad-film" />Film</span>
+              <span><i className="mflow__ad-ads" />Ads</span>
+            </div>
           </div>
         )}
+        <p>{`Total for one loop of all cleared titles: ${hm(s.loop_minutes)} ${s.enough ? "(more than 24h, good)" : "(less than 24h, too short)"}`}</p>
       </Step>
 
       <Step n={6} title="Money check" lead="Forecast revenue from viewing hours, ad fill rate and CPM, against preparing the titles and a week of streaming.">
