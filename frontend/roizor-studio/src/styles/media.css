@@ -790,4 +790,6 @@ button.rchart__row { cursor: pointer; }
 .mflow__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
 .mflow__card { display: grid; gap: 6px; align-content: start; padding: 12px 14px; border: 1px solid var(--page-line); border-radius: 12px; }
 .mflow__card p { margin: 0; font-size: 14px; color: var(--page-muted); }
-.mflow__card--out { opacity: 0.6; }
+.mflow__card--out { opacity: 1; background: color-mix(in srgb, var(--page-muted) 8%, var(--page-surface)); }
+.mflow__card--out b, .mflow__card--out p, .mflow__card--out small:not(.mflow__why) { color: var(--page-muted); }
+.mflow__why { color: var(--page-ink); font-weight: 500; }

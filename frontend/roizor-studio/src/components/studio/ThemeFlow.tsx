@@ -4,7 +4,6 @@
  */
 import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { mediaApi } from "@/lib/mediaApi";
 import { ScheduleTimeline, type TimelineBlock } from "./ScheduleTimeline";
 
@@ -52,7 +51,6 @@ const Kpi = ({ label: l, value, note }: { label: string; value: ReactNode; note?
 export function ThemeFlow({ runId, rank }: { runId: string; rank: string }) {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [error, setError] = useState("");
-  const [showOut, setShowOut] = useState(false);
   useEffect(() => {
     setError("");
     mediaApi<Flow>(`/runs/${runId}/themes/${rank}/flow`).then(setFlow).catch((e: Error) => setError(e.message));
@@ -75,20 +73,14 @@ export function ThemeFlow({ runId, rank }: { runId: string; rank: string }) {
           <Kpi label="Fit the theme" value={`${fit.length} titles`} />
           <Kpi label="Left out" value={`${flow.archive.length - fit.length} titles`} />
         </div>
-        {flow.archive.length > fit.length && (
-          <div>
-            <Button variant="secondary" size="sm" onClick={() => setShowOut((v) => !v)}>
-              {showOut ? "Hide the titles left out" : `Show the ${flow.archive.length - fit.length} titles left out`}
-            </Button>
-          </div>
-        )}
         <div className="mflow__cards">
-          {flow.archive.filter((a) => a.fit || showOut).map((a) => (
-            <div key={a.key} className={`mflow__card${a.fit ? "" : " mflow__card--out"}`}>
+          {[...flow.archive].sort((x, y) => Number(y.fit) - Number(x.fit)).map((a) => (
+            <div key={a.key} className={`mflow__card${a.fit ? "" : " mflow__card--out"}`} aria-disabled={!a.fit || undefined}>
               <b>{a.title}</b> <span className="muted">({a.year})</span>
               <p>{a.why}</p>
               <small>{`${a.kind}${a.episodes > 1 ? `, ${a.episodes} episodes` : ""} · ${a.genre}`}</small>
-              <Badge tone={a.fit ? "success" : "neutral"}>{a.fit ? "Included" : `Left out${a.agent_note ? `: ${a.agent_note}` : ""}`}</Badge>
+              <Badge tone={a.fit ? "success" : "neutral"}>{a.fit ? "Included" : "Left out"}</Badge>
+              {!a.fit && <small className="mflow__why">{`Why: ${a.agent_note || "the checker did not accept it for this theme"}`}</small>}
             </div>
           ))}
         </div>
