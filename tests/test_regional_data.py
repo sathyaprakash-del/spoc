@@ -27,7 +27,7 @@ def rows(path: Path) -> list[dict[str, str]]:
 @pytest.fixture(scope="module")
 def out(tmp_path_factory: pytest.TempPathFactory) -> Path:
     folder = tmp_path_factory.mktemp("regional")
-    regional.generate(7, folder, AS_OF, films=300, dramas=30)
+    regional.generate(2, folder, AS_OF, films=300, dramas=30)
     return folder
 
 
@@ -166,3 +166,36 @@ def test_the_same_seed_gives_the_same_files(tmp_path: Path) -> None:
         assert (tmp_path / "a" / name).read_bytes() == (
             tmp_path / "b" / name
         ).read_bytes()
+
+
+def test_oddly_worded_contracts_have_the_answer_their_window_gives(out: Path) -> None:
+    odd = {
+        c["contract_id"]: c
+        for c in rows(out / "contract_scope.csv")
+        if c["case"] == "worded_oddly"
+    }
+    assert odd
+    key = {
+        (e["title_id"], e["contract_id"]): e
+        for e in rows(out / "_key" / "expected_rights.csv")
+    }
+    seen = 0
+    for (_title, cid), e in key.items():
+        if cid not in odd or e["case"] != "worded_oddly":
+            continue
+        c = odd[cid]
+        covers = date.fromisoformat(c["window_start"]) <= LAUNCH[0] and LAUNCH[
+            1
+        ] <= date.fromisoformat(c["window_end"])
+        assert e["expected_rights"] == ("cleared" if covers else "not_cleared")
+        seen += 1
+    assert seen
+
+
+def test_a_few_titles_have_a_synopsis_with_unusual_wording(out: Path) -> None:
+    rare = [
+        t
+        for t in rows(out / "titles_regional.csv")
+        if any(p in t["synopsis"] for g in regional.RARE.values() for p in g)
+    ]
+    assert 0 < len(rare) < 0.15 * len(rows(out / "titles_regional.csv"))

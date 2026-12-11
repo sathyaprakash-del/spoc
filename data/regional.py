@@ -1,13 +1,13 @@
 """Dummy regional catalogue: invented Indian films and dramas, with their rights data, as CSV lists.
 
-    make regional-data                     # data/out/regional/
-    uv run python data/regional.py --seed 42 --out data/out/regional --as-of 2026-12-06
+    make regional-data                     # data/out/constant/regional/
+    uv run python data/regional.py --seed 42 --out data/out/constant/regional --as-of 2026-12-06
 
 Everything here is invented: titles, cast, companies and contracts. One territory (India, IN). Language and
 state are attributes of each title and each right. The lists are meant to be read first; a later step turns
 them into the 11 canonical files (titles.csv, contracts.csv, ...) in the old format.
 
-Files (data/out/regional/):
+Files (data/out/constant/regional/):
     titles_regional.csv      films and dramas (a drama is a series with episodes)
     rights_holders.csv       the invented rights holders and where they are from
     contract_scope.csv       one row per contract: languages, states, media, window, FAST allowed, notes
@@ -52,6 +52,7 @@ GENRES = [
     "war",
     "western",
 ]
+YEAR_FROM, YEAR_TO = 1992, 2010  # the archive covers these release years only
 GENRE_WEIGHTS = [10, 1, 14, 8, 2, 28, 10, 5, 8, 3, 3, 1]
 
 # invented title words: (roman, native script) per language. The native text is illustrative.
@@ -123,7 +124,7 @@ ALL_STATES = [
 
 # how contracts are spread over the cases the pipeline has to get right
 CASES = [
-    ("clear", 0.40), ("ended", 0.10), ("later", 0.08), ("state_limited", 0.14), ("language_limited", 0.06),
+    ("clear", 0.37), ("worded_oddly", 0.03), ("ended", 0.10), ("later", 0.08), ("state_limited", 0.14), ("language_limited", 0.06),
     ("ott_exclusive", 0.08), ("missing_date", 0.05), ("amended", 0.05), ("conflict", 0.04),
 ]  # fmt: skip
 
@@ -140,7 +141,78 @@ def write(path: Path, columns: list[str], rows: list[dict[str, Any]]) -> None:
         w.writerows(rows)
 
 
+# Words a keyword classifier has not seen for each genre: a person (or a model) still knows the genre.
+RARE = {
+    "action": [
+        "a daredevil dash across rooftops",
+        "a fistfight on a moving train",
+        "a hostage standoff at dawn",
+    ],
+    "comedy": [
+        "a wedding where nothing goes to plan",
+        "mistaken identities at a sleepy lodge",
+        "a prank that outgrows the village",
+    ],
+    "crime": [
+        "a smuggling ring under a harbour",
+        "an inspector tailing a forger",
+        "a heist planned in a tea shop",
+    ],
+    "documentary": [
+        "archive footage and elders recalling the old days",
+        "a camera following a river from source to sea",
+        "interviews with weavers and their guild",
+    ],
+    "drama": [
+        "a family torn over an inheritance",
+        "a teacher facing a hard choice",
+        "two sisters and an unspoken grudge",
+    ],
+    "family": [
+        "children and a stray calf finding a home",
+        "a grandmother teaching festival recipes",
+        "cousins on a summer holiday",
+    ],
+    "horror": [
+        "a haunted well that whispers at night",
+        "a shadow in an empty school",
+        "a curse tied to an old mansion",
+    ],
+    "music": [
+        "a street singer chasing a studio break",
+        "a veena prodigy before the big concert",
+        "a band rehearsing in a tin shed",
+    ],
+    "animation": [
+        "a talking sparrow and a paper kite",
+        "a clay elephant who learns to fly",
+        "a cartoon monsoon and its puddle kingdom",
+    ],
+    "sci-fi": [
+        "a lone engineer repairing a failing orbital station",
+        "a time loop inside a lift",
+        "androids learning to dream",
+    ],
+    "war": [
+        "a platoon holding a mountain pass",
+        "letters from the frontline trenches",
+        "a medic crossing enemy lines",
+    ],
+    "western": [
+        "a lone rider entering a dusty frontier town",
+        "a showdown at the water tower",
+        "outlaws and a stagecoach",
+    ],
+}
+RARE_SHARE = 0.04
+
+
 def synopsis(rng: random.Random, genre: str) -> str:
+    if rng.random() < RARE_SHARE:
+        picks = rng.sample(RARE[genre], 2)
+        return f"{rng.choice(SYN['openers'])} {picks[0]} and {picks[1]}.".replace(
+            ",", ""
+        )
     kws = rng.sample(SYN["genres"][genre], 3)
     text = f"{rng.choice(SYN['openers'])} " + rng.choice(SYN["frames"]).format(
         k1=kws[0], k2=kws[1], k3=kws[2]
@@ -183,7 +255,7 @@ def make_titles(
         genre = rng.choices(GENRES, weights=GENRE_WEIGHTS)[0]
         rows.append({
             "kind": "film", "series_id": "", "episode_no": "", "title": roman, "title_native": native, "language": lang,
-            "production_state": pick(rng, LANGUAGES[lang][2]), "release_year": rng.randint(1955, 2024), "genre": genre,
+            "production_state": pick(rng, LANGUAGES[lang][2]), "release_year": rng.randint(YEAR_FROM, YEAR_TO), "genre": genre,
             "duration_min": rng.randint(82, 148), "cast": cast(lang), "synopsis": synopsis(rng, genre),
             "storage_tier": rng.choice(["cold", "cold", "warm"]),
         })  # fmt: skip
@@ -191,7 +263,7 @@ def make_titles(
         lang = rng.choices(langs, weights=shares)[0]
         roman, native = name(lang)
         genre = rng.choices(GENRES, weights=GENRE_WEIGHTS)[0]
-        state, year = pick(rng, LANGUAGES[lang][2]), rng.randint(1985, 2022)
+        state, year = pick(rng, LANGUAGES[lang][2]), rng.randint(YEAR_FROM, YEAR_TO - 2)
         members, minutes, tier = (
             cast(lang),
             rng.choice([22, 25, 30, 42, 45, 48, 55]),
@@ -200,7 +272,7 @@ def make_titles(
         for ep in range(1, rng.randint(8, 24) + 1):
             rows.append({
                 "kind": "episode", "series_id": f"S{s:03d}", "episode_no": ep, "title": f"{roman} Ep {ep}", "title_native": f"{native} {ep}",
-                "language": lang, "production_state": state, "release_year": min(2025, year + (ep - 1) // 12), "genre": genre,
+                "language": lang, "production_state": state, "release_year": min(YEAR_TO, year + (ep - 1) // 12), "genre": genre,
                 "duration_min": min(60, max(22, minutes + rng.choice([-2, 0, 0, 1, 3]))), "cast": members,
                 "synopsis": synopsis(rng, genre), "storage_tier": tier,
             })  # fmt: skip
@@ -311,6 +383,20 @@ def make_rights(
                 "exclusive to an OTT platform: FAST not allowed",
                 "not_cleared",
             )
+        elif case == "worded_oddly":
+            # the terms are ordinary, only the wording is not: the answer follows the window
+            variant = rng.choices(["valid", "ended", "later"], weights=[6, 2, 2])[0]
+            if variant == "ended":
+                end, answer = (
+                    as_of - timedelta(days=rng.randint(10, 200)),
+                    "not_cleared",
+                )
+            elif variant == "later":
+                start, answer = (
+                    launch[1] + timedelta(days=rng.randint(10, 120)),
+                    "not_cleared",
+                )
+            note = f"wording the rules cannot read ({variant} window): a model must read it"
         elif case == "missing_date":
             end, note, answer = (
                 None,
@@ -465,7 +551,7 @@ def main() -> None:
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--out", type=Path, default=Path("data/out/regional"))
+    ap.add_argument("--out", type=Path, default=Path("data/out/constant/regional"))
     ap.add_argument(
         "--as-of",
         default="2026-12-06",

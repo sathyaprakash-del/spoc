@@ -8,7 +8,11 @@
       "daring heist",
       "highway chase",
       "commando raid",
-      "street brawl"
+      "street brawl",
+      "motorcycle race",
+      "bike gang",
+      "police chase",
+      "daredevil rider"
     ],
     "comedy": [
       "mistaken identity",
@@ -28,7 +32,11 @@
       "restoration project",
       "wildlife survey",
       "craft traditions",
-      "census of rivers"
+      "census of rivers",
+      "television history",
+      "political history",
+      "motorcycle journey",
+      "police archives"
     ],
     "drama": [
       "family estate",
@@ -38,7 +46,12 @@
       "sacrifice",
       "reunion",
       "betrayal of a friend",
-      "struggling teacher"
+      "struggling teacher",
+      "caste discrimination",
+      "election campaign",
+      "television serial",
+      "political rivalry",
+      "village council"
     ],
     "family": [
       "school holidays",
@@ -78,7 +91,11 @@
       "stolen ledger",
       "midnight pursuit",
       "blackmail",
-      "hidden bunker"
+      "hidden bunker",
+      "police inspector",
+      "police encounter",
+      "custody death",
+      "political scandal"
     ],
     "music": [
       "bhajan evening",
