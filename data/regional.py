@@ -318,7 +318,13 @@ def make_rights(
     for t in titles:
         by_lang[t["language"]].append(t)
     for batch in by_lang.values():
-        rng.shuffle(batch)
+        # a film is one unit and a drama's episodes stay together, so a series is covered by one contract (or two at a chunk edge)
+        units: dict[str, list[dict[str, Any]]] = {}
+        for t in batch:
+            units.setdefault(t["series_id"] or t["title_id"], []).append(t)
+        groups = list(units.values())
+        rng.shuffle(groups)
+        batch[:] = [t for g in groups for t in g]
 
     contracts: list[dict[str, Any]] = []
     scope: list[dict[str, Any]] = []
