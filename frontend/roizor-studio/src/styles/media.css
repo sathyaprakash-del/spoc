@@ -787,3 +787,7 @@ button.rchart__row { cursor: pointer; }
 .mrep__tdetail h3 { margin: 0; font-size: 18px; }
 .mrep__recs { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
 .mrep__recs span { color: var(--page-muted); font-size: 13px; }
+.mflow__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 12px; }
+.mflow__card { display: grid; gap: 6px; align-content: start; padding: 12px 14px; border: 1px solid var(--page-line); border-radius: 12px; }
+.mflow__card p { margin: 0; font-size: 14px; color: var(--page-muted); }
+.mflow__card--out { opacity: 0.6; }

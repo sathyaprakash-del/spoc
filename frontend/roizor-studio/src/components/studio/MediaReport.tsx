@@ -27,6 +27,7 @@ import { Loading } from "./Loading";
 import { MediaDashboard } from "./MediaDashboard";
 import { ChartCard, ColumnChart, HBarChart, Legend, type Series } from "./ReportCharts";
 import { ThemesPanel } from "./ThemesPanel";
+import { ThemeFlow } from "./ThemeFlow";
 import type { ThemeMatch, ThemeRecord, ThemeRow } from "@/lib/trendsApi";
 import { ScheduleTimeline, type TimelineBlock } from "./ScheduleTimeline";
 import { mediaApi } from "@/lib/mediaApi";
@@ -628,6 +629,8 @@ export function MediaReport(p: MediaReportProps) {
         )}
         <p className="mrep__lead">{`Only themes with a description, strongest first (${topThemes.length} of ${themeData?.themes.length ?? 0}).${p.run.datasetAsOf ? ` Today (as of date) is ${new Date(`${p.run.datasetAsOf}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${week ? `, so the launch week is ${week}` : ""}.` : ""}`}</p>
       </Section>
+
+      {picked && <ThemeFlow runId={p.runId} rank={picked.rank} />}
 
       {/* 2 Executive summary */}
       <Section id="mrep-exec" icon={SparklesIcon} title="Executive summary" lead="The recommendation, what the run found, and the figures behind it." plain>

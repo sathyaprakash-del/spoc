@@ -28,6 +28,7 @@ from demo.media_api.datasets import (
     register,
 )
 from demo.media_api.repository import Repository
+from demo.media_api.theme_flow import build_flow
 from usecase.run import UseCase, load_block, run_usecase
 
 
@@ -631,6 +632,19 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
                 "rejected": sum(1 for m in matches if m.get("agent_check") == "does not fit"),
             },
         }
+
+    @app.get("/api/media/runs/{ident}/themes/{rank}/flow")
+    def theme_flow(ident: str, rank: int, actor=Depends(session)):
+        """One theme taken through archive, rights, schedule, ad breaks and money, from the dataset's CSV files."""
+        job = owned("job", ident, actor)
+        result = job_results(job)
+        dataset = repo.get("dataset", job["body"]["dataset_id"])
+        if not dataset:
+            raise HTTPException(404, "Dataset not found")
+        flow = build_flow(Path(dataset["body"]["path"]), dataset["body"]["meta"], result["records"], rank)
+        if flow is None:
+            raise HTTPException(404, "Theme not found in this run")
+        return flow
 
     @app.post("/api/media/datasets")
     def add_dataset(body: Dataset, actor=Depends(session)):
