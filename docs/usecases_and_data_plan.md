@@ -69,7 +69,7 @@ Both use cases are run on demand. Scheduling is not planned now.
 | `title_contracts.csv` | `title_rights_scope.csv` |
 | `rights_queue.csv` | every title for `IN` |
 | `viewing_monthly.csv` | generated, `IN` only; state shares in an extra file |
-| `ad_demand_weekly.csv` | generated; the validator needs all 12 genres x 15 territories x 52 weeks, so `IN` is the real-looking series and the other 14 are flat |
+| `ad_demand_weekly.csv` | generated for `IN`, the only territory: 12 genres x 52 weeks |
 | `costs.csv`, `territories.csv`, `meta.json` | as now |
 | `topics.csv`, `trends_weekly.csv`, `events.csv` | the live trends |
 | `_key/answer_key.json` | `data/out/regional/_key/expected_rights.csv` |

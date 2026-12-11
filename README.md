@@ -29,7 +29,7 @@ same shape as yours: data generator, graph, six blocks, use case, eval, decision
 |---|---|
 | `contract/` | the block contract, model adapters, store, graph, agent loop, scoring. Read it; do not change it. |
 | `blocks/` | your blocks, one folder each: `block.py`, `manifest.yaml`, `test_block.py` |
-| `data/` | `generate.py` (yours), `SCHEMA.md` (agreed with the other team), `templates/` (committed text pool) |
+| `data/` | `regional.py` and `regional_canon.py` (the invented Indian archive), `contracts_gen.py`, `templates/` (committed text pool); everything the pipeline reads is in `data/out` |
 | `graph/` | notes on `graph.json`; a hand-written graph lives here |
 | `usecase/` | `usecase.yaml` (your chain, and what goes into results.json); `run.py` is the runner |
 | `research/` | `eval.py`, `decision_note.md`, `testset/`; `make eval` writes `results.json` and `scorecard.md` here |
@@ -42,7 +42,7 @@ same shape as yours: data generator, graph, six blocks, use case, eval, decision
 | Command | What it does | Must work |
 |---|---|---|
 | `make check` | `ruff format --check`, `ruff check`, `mypy` (strict), `pytest` incl. contract tests | from the first commit, before every push |
-| `make data SEED=n OUT=dir` | runs `data/generate.py`: raw files to `OUT/` (default `data/out`), answer key to `OUT/_key/answer_key.json` | by the end of day 1 |
+| `make regional-data`, `make regional-build`, `make trends`, `make build-out` | the invented Indian archive, then the live Tamil and Telugu trends, all into `data/out` (answer key in `data/out/_key/`) | by the end of day 1 |
 | `make eval DATA_DIR=dir` | runs your use case **unattended** on `DATA_DIR`, writes `research/results.json`, scores it against `DATA_DIR/_key/answer_key.json`, writes `research/scorecard.md` | from day 3. The judges run it on data you have not seen, including data from the other team's generator, with `_key/` removed: it must still write `results.json` |
 | `make demo DATA_DIR=dir` | runs `usecase/usecase.yaml` as a dry run and prints the last step's `summary` | from day 3 |
 
@@ -163,3 +163,53 @@ uv run python -m usecase.run usecase/usecase.yaml --data-dir other/data
 uv run python -m usecase.run usecase/usecase.yaml --unattended --results-out research/results.json
 uv run python -m usecase.run usecase/usecase.yaml --no-dry-run --approve ask
 ```
+
+## The FAST channel report (Roizor Studio), for the next person or LLM
+
+One page, `frontend/roizor-studio/src/components/studio/MediaReport.tsx`, takes a trend **theme** from idea to launch in 7 steps
+(the design is `agent-dashboard-v1.html`). Only themes that have a description and pass the money check (Go) are offered.
+
+| Step | Where it is built | Data it reads |
+|---|---|---|
+| 1 Spot the trend: Go theme cards and the picked theme's last 10 days (records and views per day) | `MediaReport.tsx` | `output/trend_themes.csv`, `output/trends.csv` via `GET /api/media/runs/{id}/themes` |
+| 2 to 7 Archive, rights, schedule, ad breaks, money, approve | `ThemeFlow.tsx` | `GET /api/media/runs/{id}/themes/{rank}/flow` = `demo/media_api/theme_flow.py` |
+
+`theme_flow.py` uses the same fixed formulas as `blocks/forecast_economics` and `blocks/schedule_channel` (24-hour loop rule,
+ads = `ad_minutes_per_hour` per started hour, revenue = weekly hours x impressions x fill x CPM / 1000). It keeps the best
+`MAX_FIT` = 15 titles of a theme (by score, then the match list's order), and more only if 24 cleared hours need them. The old
+report sections (executive summary, launch decisions, schedule, rights table, demand) were removed on purpose.
+
+**Run it** (the Media API must see `.env`, or the pipeline silently runs offline with no checker agent):
+
+```bash
+make api
+set -a; . ./.env; set +a; MEDIA_ENABLE_MODEL=1 MEDIA_PORT=8010 make media-api   # or uvicorn demo.media_api.app:app --port 8010
+make ui                                                                          # http://localhost:5173, sign in with any email
+```
+
+**Rebuild the data, register it, run it**
+
+```bash
+.venv/bin/python data/regional.py --seed 42 --out data/out/constant/regional
+.venv/bin/python data/regional_canon.py --lists data/out/constant/regional --out data/out --seed 42
+.venv/bin/python data/dummy_themes.py     # adds the six invented themes; run it again after `make build-out`
+```
+
+Then in the UI: Data tab, register the dataset (the fingerprint changes), press Test run, open the new run from the report history.
+`runs/media-studio/` holds the saved runs; take a copy before deleting anything.
+
+**Things that are easy to get wrong**
+
+- The archive covers release years 1992 to 2010 only (`YEAR_FROM, YEAR_TO` in `data/regional.py`). A drama's episodes share a contract.
+- Themes marked `origin=dummy` are skipped by `match_theme_titles` unless `allow_invented_themes: true`. It is on in
+  `usecase/usecase.yaml` (the Media template protects its settings, so a spec cannot change it). Data without dummy rows is unaffected.
+- A theme's story words count only in a genre the theme names (`scout/theme_match.py`); the checker agent (`check_theme_matches`)
+  then rejects matches that only share a word. Its answers change between runs.
+- A theme's trend uplift is looked up from `trends_weekly.csv` by the theme's names; no match means 1.00x (the step says so).
+- `tests/test_regional_data.py` is sensitive to its seed (a small random sample must contain every contract case).
+- Git hosting rules are in `AGENTS.md`.
+
+**Ideas not built yet**
+
+- Five existing FAST channels as constant data (`channels.csv`: description, age group, last profit, most viewed), shown above step 1.
+- Theme-specific archive stories so Casteism, Politics and Family can reach 24 cleared hours.

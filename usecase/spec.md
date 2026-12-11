@@ -12,7 +12,7 @@ The decision: for each territory with a trending theme, launch a FAST channel ne
 
 ## Inputs
 
-Tables and documents in the data folder (layout in `data/SCHEMA.md`): titles, contracts (text), title and contract links, territories, rights queue, monthly viewing, topics, weekly trends, events, weekly ad demand, costs, and `meta.json` with `as_of_date`. The answer key is never read by the system.
+Tables and documents in the data folder (layout in `data/out/README.md`): titles, contracts (text), title and contract links, territories, rights queue, monthly viewing, topics, weekly trends, events, weekly ad demand, costs, and `meta.json` with `as_of_date`. The answer key is never read by the system.
 
 ## Steps and blocks
 
@@ -50,7 +50,7 @@ The statement's pass test, computed by `make eval`: at least 95% of rights pairs
 ## Risks and limits
 
 - Rules were written against our own contract wording and one folder from the other team; a new generator seed from them may use wording the rules do not read. The safe failure is `unclear`, not `cleared`, and the model fallback covers it once model access works.
-- `conflict` has two readings (see `data/SCHEMA.md`); both give `unclear`.
+- `conflict` has two readings (see `data/contracts_gen.py`); both give `unclear`.
 - No model method has been measured yet (no working model access), so the rules versus model decision in `research/decision_note.md` is provisional.
 - A launch is a dry run: the system writes request files only.
 
@@ -61,9 +61,6 @@ stay as generated static data.
 
 Built:
 
-- `data/out/live/spoc.duckdb` (`make db`): the dataset in one DuckDB file; the weekly tables keep the latest
-  23 weeks; the scout's tables (`trends_live`, `events_live`, `trend_sources`, `scout_runs`) survive
-  a rebuild. A use case can run from it: `--data-dir data/out/live/spoc.duckdb`.
 - `scout/web.py`: the safe web layer. https only, domains from `config/scout_sources.yaml`, a cap on
   requests and page size, every response cached under `runs/scout/raw` so a run can be replayed.
   Pages and feeds go through the `mcp-server-fetch` MCP server (it obeys robots.txt); Wikimedia's
@@ -108,8 +105,8 @@ Trendzeist, Apify and the model; the blocks `collect_web_trends` and `check_web_
 ## data/out is the one data folder
 
 Everything the pipeline reads is in `data/out`: the archive (`make regional-build`, from the lists in
-`data/out/regional`), the live trends and database (`data/out/live`, from `make trends` and `make db`) and the
+`data/out/regional`), the live trends (`data/out/live`, from `make trends`) and the
 trend files built from them. `make build-out` (`scout/build_out.py`) rewrites only `topics.csv`,
-`trends_weekly.csv` (real interest for IN, a flat synthetic series for the other 14 territories), `events.csv`,
+`trends_weekly.csv` (real interest for IN; the Indian archive has IN as its only territory), `events.csv`,
 `topic_region.csv`, `build_report.json` and the live part of `meta.json`, in place, after the validator passes
 on a copy. The archive and `live/` are never touched by it. See `data/out/README.md`.

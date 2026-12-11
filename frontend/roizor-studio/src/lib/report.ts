@@ -161,7 +161,7 @@ export function sourcesOf(graph: Graph): Sources {
     // The check that holds the AI step to the data: the first one after it
     check: on.slice(Math.max(0, on.findIndex((n) => defOf(n).kind === "ai"))).find((n) => defOf(n).kind === "check"),
     // What sends the results: a delivery first, the report render only when nothing sends it
-    output: find((n) => ["deliver", "flag", "dashboard"].includes(t(n))) ?? find((n) => t(n) === "render"),
+    output: find((n) => ["deliver", "flag", "dashboard"].includes(t(n)) || sub(n) === "deliver") ?? find((n) => t(n) === "render"),
     approval: find((n) => defOf(n).kind === "approval"),
     write: find((n) => t(n) === "outbox"),
   };

@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: wait_for_trends
+version: 1.0.0
+description: The first step of the channel pipeline. If the Trends finder is still running, waits for it to finish, then lets the run go on; stops the run if the Trends finder failed, did not finish in time, or finished a newer run than this run's data. It does not judge the trends; the next step does.
+use_when:
+  - A pipeline builds channels from trend files that another pipeline (the Trends finder) writes, and may be started while that pipeline is still running.
+not_for:
+  - Checking that the trends are good or fresh (check_trend_run does that).
+inputs: []
+outputs:
+  - name: state
+    type: str
+    description: done, idle or none (no Trends finder run on record).
+  - name: waited_s
+    type: float
+  - name: trend_run
+    type: str
+    description: The id of the trend run that finished.
+  - name: summary
+    type: str
+data_needed:
+  - ctx.tools.trend_status
+  - raw.trend_run (run_id, built_at) (optional)
+writes: []
+needs_approval: false
+settings:
+  timeout_s:
+    default: 900
+    description: Give up waiting for the Trends finder after this many seconds.
+  poll_s:
+    default: 2
+    description: Seconds between looks at the Trends finder's state.
+use_case_types:
+  - decision_intelligence

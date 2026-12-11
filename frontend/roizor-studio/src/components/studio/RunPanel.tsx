@@ -47,6 +47,7 @@ function StepIcon({ s }: { s: StepRun }) {
   if (s.status === "running") return <Spinner size={14} label="Running" />;
   if (s.status === "done") return <Icon icon={CircleCheckIcon} className="runs__ok" />;
   if (s.status === "skipped") return <Icon icon={SkipIcon} className="runs__skip" />;
+  if (s.status === "failed") return <Icon icon={AlertIcon} className="runs__err" />;
   return <span className="runs__queued" aria-hidden />;
 }
 
@@ -57,12 +58,14 @@ export function RunRow({ run, open, onToggle, onShowStep }: { run: TestRun; open
     <li className="runs__run">
       <button type="button" className="runs__head" aria-expanded={open} onClick={onToggle}>
         <Icon icon={open ? ChevronDownIcon : ChevronRightIcon} />
-        {run.status === "running" ? <Spinner size={14} label="Running" /> : <Icon icon={run.status === "passed" ? CircleCheckIcon : SkipIcon} className={run.status === "passed" ? "runs__ok" : "runs__skip"} />}
+        {run.status === "running" ? <Spinner size={14} label="Running" /> : <Icon icon={run.status === "passed" ? CircleCheckIcon : run.status === "failed" ? AlertIcon : SkipIcon} className={run.status === "passed" ? "runs__ok" : run.status === "failed" ? "runs__err" : "runs__skip"} />}
         <span className="runs__name">{`Test run #${run.n}`}</span>
         <span className="muted small mono">{clock(run.startedAt)}</span>
         <span className="runs__grow" />
         {run.status === "running" ? (
           <Badge tone="info" dot>{`Running · ${done}/${total}`}</Badge>
+        ) : run.status === "failed" ? (
+          <Badge tone="danger" dot>Failed</Badge>
         ) : run.status === "passed" ? (
           <Badge tone="success" dot>Passed</Badge>
         ) : (
@@ -83,7 +86,7 @@ export function RunRow({ run, open, onToggle, onShowStep }: { run: TestRun; open
               <span className="runs__grow" />
               <span className="muted small mono">{`${i + 1}/${total}`}</span>
               <span className="small mono runs__ms">
-                {s.status === "running" ? <span className="muted">Running…</span> : s.status === "done" ? fmtMs(s.ms ?? 0) : s.status === "skipped" ? <span className="muted">Skipped</span> : <span className="muted">Queued</span>}
+                {s.status === "running" ? <span className="muted">Running…</span> : s.status === "done" ? fmtMs(s.ms ?? 0) : s.status === "skipped" ? <span className="muted">Skipped</span> : s.status === "failed" ? <span className="muted">Failed</span> : <span className="muted">Queued</span>}
               </span>
             </li>
           ))}
@@ -131,7 +134,7 @@ function Timeline({ run }: { run: TestRun | undefined }) {
   );
 }
 
-export function RunPanel({ graph, title, spec, runs, running, onStart, onShowStep, onClose, tab, onTab, connected, startDisabled }: {
+export function RunPanel({ graph, title, spec, runs, running, onStart, onShowStep, onClose, tab, onTab, connected, startDisabled, payloadView, real }: {
   graph: Graph;
   title: string;
   spec: Spec | null;
@@ -142,6 +145,10 @@ export function RunPanel({ graph, title, spec, runs, running, onStart, onShowSte
   onClose: () => void;
   connected?: Partial<Record<RunTab, ReactNode>>;
   startDisabled?: boolean;
+  /** Replaces the sample payload: what a real run is given */
+  payloadView?: ReactNode;
+  /** The run is real, not a walk-through with sample data */
+  real?: boolean;
   tab: RunTab;
   onTab: (t: RunTab) => void;
 }) {
@@ -178,7 +185,8 @@ export function RunPanel({ graph, title, spec, runs, running, onStart, onShowSte
 
       <ScrollArea className="runpanel__body" fade>
         {connected ? connected[tab] : <>
-        {tab === "payload" && (
+        {tab === "payload" && payloadView}
+        {tab === "payload" && !payloadView && (
           <div className="runpanel__pad">
             <p className="muted small runpanel__label">Test payload</p>
             <CodeBlock code={samplePayload(graph, title, kpisOf(spec).map((k) => k.id))} language="json" copyable />
@@ -246,7 +254,7 @@ export function RunPanel({ graph, title, spec, runs, running, onStart, onShowSte
       <footer className="runpanel__foot">
         <span className="muted small">{connected ? (running ? "Actual worker running…" : "Actual dataset · persisted run history") : running ? "Running…" : runs[0] ? `Last run ${clock(runs[0].startedAt)}${runs[0].ms != null ? ` · ${fmtMs(runs[0].ms)}` : ""}` : "Sample data only"}</span>
         <Button variant="secondary" size="sm" icon={<Icon icon={PlayIcon} />} loading={running} disabled={startDisabled} onClick={onStart}>
-          {running ? "Running" : "Start test run"}
+          {running ? "Running" : real ? "Start real run" : "Start test run"}
         </Button>
       </footer>
     </div>

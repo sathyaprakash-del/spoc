@@ -168,7 +168,7 @@ export const kindOf = (id: KindId | null | undefined) => kinds.find((k) => k.id 
 /** read · aggregate · compare · check · ai · approval · deliver */
 export type SubjectBlockType = "read" | "aggregate" | "compare" | "check" | "ai" | "approval" | "deliver";
 
-export type SubjectBlock = { id: string; name: string; type: SubjectBlockType; description: string };
+export type SubjectBlock = { id: string; name: string; type: SubjectBlockType; description: string; /** Its own settings, when the type's default ones do not fit */ fields?: import("./studio-mock").FieldDef[] };
 
 export type SubjectArea = {
   id: string;
@@ -189,7 +189,7 @@ export type BusinessArea = {
   subjectAreas: SubjectArea[];
 };
 
-const sb = (id: string, name: string, type: SubjectBlockType, description: string): SubjectBlock => ({ id, name, type, description });
+const sb = (id: string, name: string, type: SubjectBlockType, description: string, fields?: SubjectBlock["fields"]): SubjectBlock => ({ id, name, type, description, ...(fields ? { fields } : {}) });
 
 export const industry = "Retail";
 
@@ -198,7 +198,18 @@ export const businessAreas: BusinessArea[] = [
     id: "media", name: "Media and Entertainment", icon: ChartColumnIcon,
     approverRole: "Programming head", breakdowns: ["territory", "genre", "launch week"],
     subjectAreas: [
-      { id:"media-archive", name:"Archive catalogue", icon:ChartColumnIcon, goldTables:["titles"], kpis:["Slot hours"], blocks:[sb("load_kpis","Load catalogue","read","Public archive inputs."),sb("infer_genre","Infer genre","aggregate","Correct noisy catalogue genres.")] },
+      { id:"media-archive", name:"Archive catalogue", icon:ChartColumnIcon, goldTables:["titles"], kpis:["Slot hours"], blocks:[sb("load_kpis","Load catalogue","read","Public archive inputs."),sb("infer_genre","Infer genre","aggregate","Correct noisy catalogue genres."),
+        sb("trend_risers","Find the risers","read","Wikipedia pages in Tamil and Telugu whose views jumped in the last days (Wikimedia page-view API).",[{ key:"languages", label:"Languages", type:"select", options:["Tamil and Telugu","Tamil","Telugu"], required:true },{ key:"days", label:"Days to look back", type:"number", unit:"days", min:3, max:30, step:1 }]),
+        sb("trend_reasons","Find the reason","aggregate","News feeds, Wikidata and Google trending lists that explain each riser; one guarded web search for the rest.",[{ key:"search", label:"Paid web search (Apify)", type:"select", options:["Off","Up to $0.50 a run"], hint:"Used only for trends nothing else explains." }]),
+        sb("trend_states","Place it in a state","aggregate","Names a state only when Google Trends, state news or a trending list backs it; otherwise it stays India.",[{ key:"lookups", label:"Google Trends state lookups", type:"select", options:["On","Off"], hint:"Off: no state is named." }]),
+        sb("trend_labels","Label it for films","ai","A model gives each topic a category, film relevance and the archive genre and years it points to. It labels only.",[{ key:"model", label:"Model labels", type:"select", options:["On","Off"], hint:"Off: topics stay unlabelled and none can become a channel." }]),
+        sb("trend_interest","Read the search interest","read","Asks Google Trends how much India searched for each topic, five at a time with a common anchor, so every topic has one number on the same scale (the most searched topic this week is 100).",[{ key:"topics", label:"Topics to ask about", type:"number", unit:"topics", min:5, max:40, step:1, hint:"Best trend score first." },{ key:"timeframe", label:"Look back", type:"select", options:["Last month","Last 3 months","Last 12 months"] }]),
+        sb("trend_search","Count the searches in the regions","read","Counts what each region searches and watches: Google interest (the 10 best topics that show 0 are asked again under their Tamil name), YouTube views (Apify, started first and run beside the Google look-ups), Google's trending-now searches, Wikipedia views and news articles. Each topic gets one search score that says which signals it used.",[{ key:"regions", label:"Regions", type:"tags", placeholder:"Add a region", required:true, hint:"Tamil Nadu, Telangana, Andhra Pradesh, Karnataka, Kerala, Maharashtra, Delhi or All India. The first one ranks the topics." },{ key:"apify", label:"Apify (YouTube views)", type:"select", options:["On","Off"], hint:"Paid, capped per run. Off: Google, trending lists, Wikipedia and news only." },{ key:"apify_runs", label:"Most Apify runs", type:"number", unit:"runs", min:1, max:10, step:1 }]),
+        sb("trend_themes","Find the themes","ai","Reads what the regions search and watch (YouTube videos, news, Google searches, trending-now lines) and gives each record one or two theme keywords such as police, tiger or escape. A theme adds up its views, searches and articles into one score; the top ones get a description and the story words the Archive pipeline looks for.",[{ key:"fill_to", label:"Fill with dummy themes up to", type:"number", unit:"themes", min:0, max:20, step:1, hint:"Invented themes, marked dummy, only when fewer real ones exist. 0 = none." }]),
+        sb("check_theme_labels","Check the themes (agent)","check","An agent tries to disprove each record's themes and names against its own text. A theme the text does not support, or a name that is not in it, is dropped.",[]),
+        sb("check_web_trends","Check the evidence","check","Re-checks growth, windows, state evidence and sources with rules. A trend that fails is dropped with its reasons.",[{ key:"limit", label:"Smallest state confidence", type:"number", min:0.5, max:1, step:0.05, hint:"A state is kept only at or above this." }]),
+        sb("start_archive_run","Start the Archive to FAST channel","deliver","When this run succeeds (the evidence check passed and the English trend files are built), starts the Archive to FAST channel pipeline on them. It is a dry run that waits for the programming head's approval.",[{ key:"when", label:"Start it", type:"select", options:["When this run succeeds","Never"], required:true }]),
+        sb("build_trend_files","Build the trend files","aggregate","Writes topics, weekly interest, events and each topic's language and state for the channel pipeline.",[{ key:"max", label:"Most topics kept", type:"number", unit:"topics", min:1, max:50, step:1 },{ key:"relevance", label:"Keep film relevance", type:"select", options:["High and medium","High only"] }])] },
       { id:"media-rights", name:"Rights and contracts", icon:ChartColumnIcon, goldTables:["contracts","title_contracts","rights_queue","territories"], kpis:["Rights clearance"], blocks:[sb("decide_rights","Decide FAST rights","check","Territory-specific source-cited rights decisions.")] },
       { id:"media-demand", name:"Audience demand", icon:ChartColumnIcon, goldTables:["viewing_monthly","topics","trends_weekly","events"], kpis:["Trend uplift"], blocks:[sb("spot_themes","Spot themes","aggregate","Demand and event-supported opportunities.")] },
       { id:"media-economics", name:"Ad economics", icon:ChartColumnIcon, goldTables:["ad_demand_weekly","costs","viewing_monthly"], kpis:["Revenue","Cost","Margin"], blocks:[sb("forecast_economics","Forecast economics","compare","USD revenue versus cost.")] },

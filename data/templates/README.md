@@ -16,9 +16,9 @@ data/templates/
 
 Rules:
 
-- **The seed picks and fills; nothing is generated during eval.** `data/generate.py`
+- **The seed picks and fills; nothing is generated during eval.** `data/regional.py`
   chooses templates with `random.Random(seed)` and fills the placeholders from the
-  generated rows. It never calls a model, so `make data` is fast, free and the same
+  generated rows. It never calls a model, so `make regional-data` is fast, free and the same
   every time.
 - **Write model documents once, here.** If you want model-written text, write a
   small script (keep it in `data/`, run it by hand), review what it wrote, and commit

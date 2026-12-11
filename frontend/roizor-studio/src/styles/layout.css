@@ -1224,3 +1224,29 @@ h1, h2, h3, h4 { margin: 0; }
 :root .ui-crd__title { font-size: 15px; line-height: 21px; }
 :root .ui-crd__desc { font-size: 13.5px; line-height: 20px; }
 .palette-group__reads { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; } .palette-group__reads .palette-group__tables { margin: 0; }
+
+/* The Trends finder's setup (Data tab) and run payload */
+.setup__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.setup__item { display: grid; gap: 3px; }
+.setup__name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 600; font-size: 14px; }
+.setup__row { display: grid; gap: 2px; }
+.setup__path { font-size: 12.5px; overflow-wrap: anywhere; }
+.setup__facts { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0 0 8px; font-size: 13.5px; }
+.setup__facts dt { color: var(--page-muted); }
+.setup__facts dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.setup__modes { display: grid; gap: 8px; margin-bottom: 14px; }
+.setup__mode { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--page-line); border-radius: 10px; cursor: pointer; font-size: 14px; }
+.setup__mode span { display: grid; gap: 2px; }
+
+/* The Trends finder's report */
+.tr__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; }
+.tr__big { margin: 2px 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.tr__table { display: grid; }
+.tr__row { display: grid; grid-template-columns: minmax(0, 2.2fr) 80px minmax(0, 1.6fr) 60px 80px minmax(0, 2.2fr); gap: 12px; padding: 9px 4px; font-size: 13.5px; line-height: 19px; border-top: 1px solid var(--page-line); align-items: center; }
+.tr__row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tr__row:first-child { border-top: 0; }
+.tr__row--head { font-size: 12px; font-weight: 600; color: var(--page-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.tr__topic { font-weight: 600; }
+.tr__ok { color: var(--aui-green, #178a5c); }
+.tr__row--top { grid-template-columns: 34px minmax(0, 1.6fr) 64px minmax(0, 1.3fr) 66px 60px 70px minmax(0, 3.2fr); }
+.tr__row--search { grid-template-columns: 70px 34px minmax(0, 1.6fr) 70px minmax(0, 3fr) minmax(0, 1.4fr); }

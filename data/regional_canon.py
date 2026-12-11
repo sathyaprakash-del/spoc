@@ -1,7 +1,7 @@
-"""Turn the regional lists (data/out/regional) into the 11 canonical files, in the old format.
+"""Turn the regional lists (data/out/constant/regional) into the 11 canonical files, in the old format.
 
-    make regional-build                    # writes into data/out (the archive files)
-    uv run python data/regional_canon.py --lists data/out/regional --out data/out --seed 42
+    make regional-build                    # writes the archive into data/out/constant/
+    uv run python data/regional_canon.py --lists data/out/constant/regional --out data/out --seed 42
 
 In:  titles_regional.csv, rights_holders.csv, contract_scope.csv, title_rights_scope.csv   (see data/regional.py)
 Out: titles.csv, contracts.csv, contracts/C####.md, title_contracts.csv, rights_queue.csv, viewing_monthly.csv,
@@ -60,7 +60,9 @@ GENRES = [
     "war",
     "western",
 ]
-REGIONS = {"Europe": ["FR", "DE", "ES", "IT", "NL", "SE"], "UK and Ireland": ["GB", "IE"], "North America": ["US", "CA"], "Latin America": ["MX", "BR"], "Asia Pacific": ["AU", "JP"], "South Asia": ["IN"]}  # fmt: skip
+REGIONS = {
+    "South Asia": ["IN"]
+}  # India only: language and state are attributes of titles and contracts, not territories
 TERRITORIES = [c for codes in REGIONS.values() for c in codes]
 LANGUAGE_POPULARITY = {"ta": 1.2, "te": 1.2, "ml": 0.8, "kn": 0.8, "hi": 1.5}
 BASE_VIEWING = 9000.0
@@ -140,6 +142,8 @@ def build_contracts(
         spec = {"codes": ["IN"]}
         if case == "ott_exclusive":
             c.add(1, cg.grant(["SVOD"], spec, start, end, exclusive=True))
+        elif case == "worded_oddly":
+            c.add(1, cg.grant(["FAST"], spec, start, end, odd=True))
         elif case == "conflict":
             c.add(
                 1,
@@ -225,11 +229,60 @@ def build_contracts(
     return [out[r["contract_id"]] for r in scope_rows]
 
 
+AS_OF = date(
+    2026, 12, 6
+)  # the dataset's clock when none is given: a Sunday; the launch week is the one after
+COSTS = {
+    "impressions_per_viewing_hour": 12,
+    "ad_minutes_per_hour": 6,
+    "prep_cost_per_hour_cold": 1800,
+    "prep_cost_per_hour_warm": 900,
+    "stream_cost_per_channel_day": 12000,
+}
+
+
+def ensure_base(out: Path, seed: int, as_of: date) -> None:
+    """meta.json and costs.csv: the dataset's clock and cost assumptions. Written only when missing, so a rebuild
+    keeps the clock (and the live part of meta.json) the data already has."""
+    out.mkdir(parents=True, exist_ok=True)
+    if not (out / "meta.json").is_file():
+        meta = {
+            "statement": 7,
+            "seed": seed,
+            "as_of_date": as_of.isoformat(),
+            "params": {
+                "launch_offset_days": 7,
+                "launch_days": 7,
+                "currency": "INR",
+                "genres": GENRES,
+                "schema_version": 1,
+            },
+        }
+        (out / "meta.json").write_text(
+            json.dumps(meta, indent=2) + "\n", encoding="utf-8"
+        )
+    if not (out / "constant" / "costs.csv").is_file():
+        write(
+            out / "constant" / "costs.csv",
+            ["key", "value"],
+            [{"key": k, "value": v} for k, v in COSTS.items()],
+        )
+
+
 def build(
-    lists: Path, out: Path, seed: int, base_files: Path | None = None
+    lists: Path,
+    out: Path,
+    seed: int,
+    base_files: Path | None = None,
+    as_of: date = AS_OF,
 ) -> dict[str, int]:
     rng = random.Random(seed)
     base = base_files or out
+    ensure_base(base, seed, as_of)
+    const = (
+        out / "constant"
+    )  # the archive does not change between runs: it lives apart from the trend files
+    const.mkdir(parents=True, exist_ok=True)
     meta = json.loads((base / "meta.json").read_text(encoding="utf-8"))
     as_of = date.fromisoformat(meta["as_of_date"])
     ls, le = (
@@ -260,26 +313,26 @@ def build(
     }
 
     contracts = build_contracts(rng, scope_rows, links, titles, holders, as_of)
-    (out / "contracts").mkdir(parents=True, exist_ok=True)
-    for old in (out / "contracts").glob("*.md"):
+    (const / "contracts").mkdir(parents=True, exist_ok=True)
+    for old in (const / "contracts").glob("*.md"):
         old.unlink()
     for c in contracts:
-        (out / "contracts" / f"{c.cid}.md").write_text(
+        (const / "contracts" / f"{c.cid}.md").write_text(
             cg.render_contract(rng, c), encoding="utf-8"
         )
 
-    write(out / "titles.csv", ["title_id", "series_id", "episode_no", "kind", "year", "genre", "cast", "duration_min", "synopsis", "storage_tier"],
+    write(const / "titles.csv", ["title_id", "series_id", "episode_no", "kind", "year", "genre", "cast", "duration_min", "synopsis", "storage_tier"],
           [{"title_id": t["title_id"], "series_id": t["series_id"], "episode_no": t["episode_no"], "kind": t["kind"], "year": t["release_year"], "genre": catalogue[t["title_id"]], "cast": t["cast"], "duration_min": t["duration_min"], "synopsis": t["synopsis"], "storage_tier": t["storage_tier"]} for t in sorted(titles_r, key=lambda r: r["title_id"])])  # fmt: skip
-    write(out / "contracts.csv", ["contract_id", "rights_holder", "file", "amends"],
+    write(const / "contracts.csv", ["contract_id", "rights_holder", "file", "amends"],
           [{"contract_id": c.cid, "rights_holder": c.holder, "file": f"contracts/{c.cid}.md", "amends": c.amends.cid if c.amends else ""} for c in contracts])  # fmt: skip
     title_contracts = sorted({(t, c.cid) for c in contracts for t in c.titles})
     write(
-        out / "title_contracts.csv",
+        const / "title_contracts.csv",
         ["title_id", "contract_id"],
         [{"title_id": t, "contract_id": c} for t, c in title_contracts],
     )
     write(
-        out / "rights_queue.csv",
+        const / "rights_queue.csv",
         ["title_id", "territory"],
         [{"title_id": t, "territory": "IN"} for t in sorted(titles)],
     )
@@ -307,12 +360,12 @@ def build(
                 }
             )
     write(
-        out / "viewing_monthly.csv",
+        const / "viewing_monthly.csv",
         ["title_id", "genre", "territory", "month", "viewing_hours"],
         viewing,
     )
 
-    # ad demand: every genre x territory x week (the validator needs the whole grid); India moves, the rest is flat
+    # ad demand: every genre x territory x week (the validator needs the whole grid); India is the only territory
     weeks = weeks_before(as_of)
     ads = []
     for g in GENRES:
@@ -336,13 +389,24 @@ def build(
                     }
                 )
     write(
-        out / "ad_demand_weekly.csv",
+        const / "ad_demand_weekly.csv",
         ["genre", "territory", "week", "fill_rate", "cpm"],
         ads,
     )
 
+    # one territory: India. A language or a state is an attribute of a title or a contract, not a territory.
+    write(
+        const / "territories.csv",
+        ["territory_code", "region"],
+        [
+            {"territory_code": c, "region": r}
+            for r, codes in REGIONS.items()
+            for c in codes
+        ],
+    )
+
     # the answer key, from the same oracle the old generator used
-    tags_by_case = {"later": "window_later", "ended": "window_ended", "amended_base": "amendment", "amendment": "amendment", "missing_date": "missing_date", "conflict": "conflict", "conflict_other": "conflict", "ott_exclusive": "ott_exclusive", "state_limited": "state_limited", "language_limited": "language_limited"}  # fmt: skip
+    tags_by_case = {"later": "window_later", "ended": "window_ended", "amended_base": "amendment", "amendment": "amendment", "missing_date": "missing_date", "conflict": "conflict", "conflict_other": "conflict", "ott_exclusive": "ott_exclusive", "worded_oddly": "worded_oddly", "state_limited": "state_limited", "language_limited": "language_limited"}  # fmt: skip
     case_of = {r["contract_id"]: r["case"] for r in scope_rows}
     by_title: dict[str, list[cg.Contract]] = {}
     for c in contracts:
@@ -391,8 +455,8 @@ def build(
             ],
         },
     }
-    (out / "_key").mkdir(exist_ok=True)
-    (out / "_key" / "answer_key.json").write_text(
+    (const / "_key").mkdir(exist_ok=True)
+    (const / "_key" / "answer_key.json").write_text(
         json.dumps(key, ensure_ascii=False, indent=1), encoding="utf-8"
     )
 
@@ -403,7 +467,7 @@ def build(
         "contract_scope.csv",
         "title_rights_scope.csv",
     ):
-        shutil.copyfile(lists / name, out / name)
+        shutil.copyfile(lists / name, const / name)
     labels = {x["expected_rights"] for x in key_rights}
     return {
         "titles": len(titles),
@@ -419,11 +483,17 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    ap.add_argument("--lists", type=Path, default=Path("data/out/regional"))
+    ap.add_argument("--lists", type=Path, default=Path("data/out/constant/regional"))
     ap.add_argument("--out", type=Path, default=Path("data/out"))
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument(
+        "--as-of",
+        type=date.fromisoformat,
+        default=AS_OF,
+        help="the dataset's clock, used only if data has no meta.json yet",
+    )
     args = ap.parse_args()
-    for k, v in build(args.lists, args.out, args.seed).items():
+    for k, v in build(args.lists, args.out, args.seed, as_of=args.as_of).items():
         print(f"  {k:16} {v:>8,}")
     print(f"wrote the canonical archive into {args.out}")
 

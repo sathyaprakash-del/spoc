@@ -1,0 +1,9 @@
+{
+  "note": "Words the Trends finder keeps out of its themes. Edit this file and run the Trends finder again: no model call is needed. Matching is whole word, upper or lower case.",
+  "avoid_themes": [
+    "news", "trend", "trends", "trending", "teaser", "trailer", "video", "search", "searches", "film", "movie", "cinema",
+    "release", "review", "song", "update", "latest", "tamil", "telugu", "india", "actor", "actress", "director", "producer",
+    "cast", "star", "hero", "heroine", "ott", "life", "interview", "images", "podcast"
+  ],
+  "avoid_records": []
+}

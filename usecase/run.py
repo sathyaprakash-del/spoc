@@ -43,7 +43,6 @@ import argparse
 import csv
 import importlib
 import sys
-import tempfile
 import time
 import traceback
 from collections.abc import Callable
@@ -73,7 +72,6 @@ from contract.record import (  # noqa: E402
 )
 from contract.scoring import ResultRecord, Results, write_results  # noqa: E402
 from contract.store import Outbox, Store  # noqa: E402
-from usecase.db_source import export_db, is_db  # noqa: E402
 from usecase.tools import build_toolbox  # noqa: E402
 
 ApproveMode = Literal["auto", "ask"]
@@ -313,20 +311,15 @@ def run_usecase(
 
     store = Store(dry_run=dry_run)
     loaded: list[str] = []
-    if is_db(data_dir):
-        # A SQLite database as the source: export it to a temporary folder, load that.
-        tmp = tempfile.TemporaryDirectory(prefix="spoc_db_")
-        result.keepalive = tmp
-        export_db(data_dir, Path(tmp.name))
-        loaded = store.load_dir(Path(tmp.name))
-        log(f"Data: {data_dir} (DuckDB) -> {', '.join(loaded) or 'no data files'}")
-    elif data_dir.is_dir():
+    if data_dir.is_dir():
         loaded = store.load_dir(data_dir)
         log(f"Data: {data_dir} -> {', '.join(loaded) or 'no data files'}")
     if not loaded:
         # A typo in DATA_DIR must not produce an empty results.json and exit 0.
         problem = "does not exist" if not data_dir.exists() else "has no data files"
-        log(f"Data: {data_dir} {problem}. Check DATA_DIR, or run `make data` first.")
+        log(
+            f"Data: {data_dir} {problem}. Check DATA_DIR, or run `make regional-data` and `make regional-build` first."
+        )
         record.status = "failed"
         record.error = f"data dir {problem}: {data_dir}"
         return _finish(result, usecase, runs_dir, write_record, log, total=0)

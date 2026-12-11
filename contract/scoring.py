@@ -79,7 +79,10 @@ def is_key_path(path: Path) -> bool:
 
 
 def key_path(data_dir: Path) -> Path:
-    return data_dir / KEY_DIR / KEY_FILE
+    inner = (
+        data_dir / "constant" / KEY_DIR / KEY_FILE
+    )  # data/out keeps its constant files in constant/
+    return inner if inner.is_file() else data_dir / KEY_DIR / KEY_FILE
 
 
 def write_key(key: AnswerKey, data_dir: Path) -> Path:

@@ -5,7 +5,6 @@ import LoginPage from "@/pages/Login";
 import OnboardingPage from "@/pages/Onboarding";
 import StudioPage from "@/pages/Studio";
 import { mediaStarter } from "@/components/studio/MediaStudio";
-import ConsolePage from "@/pages/Console";
 import { startUseCase, useUseCase } from "@/lib/spec";
 
 /** The reference page loads only when it's opened */
@@ -44,6 +43,5 @@ export default function App() {
     );
   if (!session) return <LoginPage />;
   if (path === "/login" || to) return null;
-  if (path === "/console") return <ConsolePage />;
   return path === "/new" ? <OnboardingPage /> : <StudioPage />;
 }

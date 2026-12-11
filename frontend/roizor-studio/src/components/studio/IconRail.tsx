@@ -6,7 +6,6 @@
 import { useState } from "react";
 import {
   BriefcaseIcon,
-  DashboardIcon,
   MoonIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
@@ -26,14 +25,13 @@ import { signOut, useSession } from "@/lib/session";
 import { useTheme } from "@/lib/theme";
 import { Icon } from "./Icon";
 
-export type RailId = "optimization" | "console";
+export type RailId = "optimization";
 
 type RailItem = { id: RailId; icon: IconData; label: string; group: string; inStudio?: boolean };
 
 /** ROIzor's navigation, grouped as the app groups it. `inStudio`: it opens something in this prototype */
 export const railItems: RailItem[] = [
   { id: "optimization", icon: BriefcaseIcon, label: "Optimization studio", group: "Build", inStudio: true },
-  { id: "console", icon: DashboardIcon, label: "Decision console", group: "Run & prove", inStudio: true },
 ];
 
 /** One rail item: a ghost IconButton with a Tooltip, pressed while it's open */

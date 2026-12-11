@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: check_theme_matches
+version: 1.0.0
+description: An agent that tries to disprove each theme match. It reads each theme with its matched old movies and shows and their synopses, keeps the ones whose story really fits, and marks the rest as not fitting so they never take a channel slot. Without a model every match is marked not checked.
+use_when:
+  - Titles were matched to a theme by words and genre, and a wrong match would be shown or scheduled.
+not_for:
+  - Rights decisions (verify_rights_evidence does that).
+inputs:
+  - name: matches
+    type: list[dict]
+outputs:
+  - name: results
+    type: list[dict]
+    description: The same matches with agent_check (fits, does not fit, not checked) and agent_note.
+  - name: checked
+    type: int
+  - name: rejected
+    type: int
+  - name: summary
+    type: str
+data_needed:
+  - raw.titles_regional (title_id, synopsis)
+writes: []
+needs_approval: false
+settings:
+  use_model:
+    default: true
+    description: Let the agent read the matches.
+  max_model_calls:
+    default: 200
+    description: The most model calls one run may use for this check.
+  max_steps:
+    default: 5
+    description: The most steps the agent takes for one theme.
+use_case_types:
+  - decision_intelligence

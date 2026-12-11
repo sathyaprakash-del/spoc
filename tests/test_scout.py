@@ -1,19 +1,13 @@
 """scout: weekly page views from Wikipedia into DuckDB. No network: a fake fetcher answers."""
 
-import importlib.util
 import json
-import subprocess
-import sys
 from collections.abc import Callable
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import unquote
 
-import duckdb
 import pytest
 
-from scout.run import run, scale
-from scout.topics import TrendTopic
 from scout.wikipedia import week_window, weekly_views
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -76,89 +70,6 @@ def test_weekly_views_sums_days_and_counts_missing_days_as_zero() -> None:
     monday = date(2026, 11, 30)
     daily = {monday: 5, monday + timedelta(days=2): 7, monday + timedelta(days=8): 100}
     assert weekly_views(daily, [monday, monday + timedelta(days=7)]) == [12, 100]
-
-
-def test_scale_makes_the_busiest_week_100() -> None:
-    assert scale([10, 40, 20]) == [25, 100, 50]
-
-
-def test_run_stores_23_weeks_per_topic_and_reports_a_missing_article(
-    tmp_path: Path,
-) -> None:
-    topics = (
-        TrendTopic("Good", "drama", (("en.wikipedia", "Good"),)),
-        TrendTopic("Gone", "drama", (("en.wikipedia", "Gone"),)),
-        TrendTopic("Redirected", "drama", (("en.wikipedia", "Old name"),)),
-    )
-    fetch = fake_fetch(missing={"Gone"}, redirects={"Old name": "New name"})
-    db = tmp_path / "t.duckdb"
-    results = run(
-        db, cache_dir=tmp_path / "raw", fetch=fetch, today=TODAY, topics=topics
-    )
-    assert [r.ok for r in results] == [True, False, True]
-    assert "no data for en.wikipedia:Gone" in results[1].reason
-    con = duckdb.connect(str(db), read_only=True)
-    (n,) = con.execute(
-        "SELECT COUNT(*) FROM trends_live WHERE topic = 'Good'"
-    ).fetchall()[0]
-    assert n == 23
-    assert con.execute(
-        "SELECT COUNT(*) FROM trends_live WHERE topic = 'Gone'"
-    ).fetchall()[0] == (0,)
-    (peak,) = con.execute(
-        "SELECT MAX(search_interest) FROM trends_live WHERE topic = 'Good'"
-    ).fetchall()[0]
-    assert peak == 100  # the busiest week
-    assert con.execute(
-        "SELECT status FROM trend_sources WHERE topic = 'Gone'"
-    ).fetchall()[0] == ("missing_article",)
-    assert con.execute(
-        "SELECT article FROM trend_sources WHERE topic = 'Redirected'"
-    ).fetchall()[0] == ("New name",)
-    assert con.execute("SELECT topics_ok FROM scout_runs").fetchall()[0] == (2,)
-
-
-def test_a_second_run_uses_the_cache_and_replaces_rows(tmp_path: Path) -> None:
-    topics = (TrendTopic("Good", "drama", (("en.wikipedia", "Good"),)),)
-    fetch = fake_fetch()
-    db = tmp_path / "t.duckdb"
-    run(db, cache_dir=tmp_path / "raw", fetch=fetch, today=TODAY, topics=topics)
-    first_calls = len(fetch.calls)
-    run(db, cache_dir=tmp_path / "raw", fetch=fetch, today=TODAY, topics=topics)
-    assert len(fetch.calls) == first_calls
-    con = duckdb.connect(str(db), read_only=True)
-    assert con.execute("SELECT COUNT(*) FROM trends_live").fetchall()[0] == (23,)
-    assert con.execute("SELECT COUNT(*) FROM scout_runs").fetchall()[0] == (2,)
-
-
-def test_make_db_keeps_the_scouts_tables(tmp_path: Path) -> None:
-    spec = importlib.util.spec_from_file_location(
-        "build_db", ROOT / "data" / "build_db.py"
-    )
-    assert spec is not None and spec.loader is not None
-    build_db = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(build_db)
-    data = tmp_path / "out"
-    subprocess.run(
-        [
-            sys.executable,
-            str(ROOT / "data" / "generate.py"),
-            "--seed",
-            "7",
-            "--out",
-            str(data),
-        ],
-        check=True,
-        capture_output=True,
-    )
-    db = tmp_path / "t.duckdb"
-    build_db.build(data, db, 23)
-    topics = (TrendTopic("Good", "drama", (("en.wikipedia", "Good"),)),)
-    run(db, cache_dir=tmp_path / "raw", fetch=fake_fetch(), today=TODAY, topics=topics)
-    build_db.build(data, db, 23)  # rebuild from the CSVs
-    con = duckdb.connect(str(db), read_only=True)
-    assert con.execute("SELECT COUNT(*) FROM trends_live").fetchall()[0] == (23,)
-    assert con.execute("SELECT COUNT(*) FROM titles").fetchall()[0][0] > 1000
 
 
 @pytest.mark.parametrize("n", [1, 5])

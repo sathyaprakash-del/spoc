@@ -39,6 +39,16 @@ MONTHS = [
 ]  # fmt: skip
 
 
+# Grants worded so the rules cannot read them (no "grants", "licenses", "may exhibit" or a similar verb), but a
+# person or a model can: each names FAST, the territory and both dates.
+ODD_GRANT = [
+    "Carriage of the Titles on FAST channels in {terr} is permitted for the Licensee from {start} through {end}.",
+    "It is agreed that the Licensee may place the Titles on FAST services in {terr}, the permission running from {start} to {end}.",
+    "FAST distribution of the Titles in {terr} falls within the Licensee's remit between {start} and {end}.",
+    "The Licensee will be entitled to programme the Titles on FAST in {terr}, starting {start} and finishing {end}.",
+]
+
+
 def fmt_date(d: date, style: int) -> str:
     if style == 0:
         return d.isoformat()
@@ -93,8 +103,10 @@ def grant(
     *,
     exclusive: bool = False,
     ambiguous: bool = False,
+    odd: bool = False,
 ) -> dict[str, Any]:
     return {
+        "odd": odd,
         "kind": "grant",
         "rights": rights,
         "spec": spec,
@@ -156,6 +168,9 @@ def render_clause_text(rng: Any, cl: dict[str, Any], holder: str, style: int) ->
         terr = _terr_text(spec)
         start = fmt_date(cl["start"], style) if cl["start"] else ""
         end = fmt_date(cl["end"], style) if cl["end"] else ""
+        if cl.get("odd"):
+            # the same terms in wording none of the parser's patterns knows; a model has to read it
+            return str(rng.choice(ODD_GRANT).format(terr=terr, start=start, end=end))
         if cl["ambiguous"]:
             key = "grant_ambiguous"
         elif cl["start"] is None:

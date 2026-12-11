@@ -136,7 +136,7 @@ function ConnectionRow({ edge, other, direction, onGo, onRemove }: { edge: FlowE
   );
 }
 
-export function PropertiesPanel({ flow, node, onClose, runtime }: { flow: Flow; node: FlowNode; onClose: () => void; runtime?: { settings: unknown; inputSchema: unknown; outputSchema: unknown; output: unknown } }) {
+export function PropertiesPanel({ flow, node, onClose, runtime }: { flow: Flow; node: FlowNode; onClose: () => void; runtime?: { settings: { name: string; value: unknown; description: string; set: boolean }[]; outputSchema: unknown; output: unknown } }) {
   const { graph } = flow;
   const [output, setOutput] = useState<"schema" | "example">("schema");
   const def = defOf(node);
@@ -186,7 +186,18 @@ export function PropertiesPanel({ flow, node, onClose, runtime }: { flow: Flow; 
           </div>
         )}
 
-        {runtime && <PanelSection title="Settings"><p className="muted small">Canonical Media settings and dependencies are protected by server validation.</p><CodeBlock code={JSON.stringify(runtime.settings, null, 2)} language="json" wrap maxHeight={240} /><details><summary>Input schema</summary><CodeBlock code={JSON.stringify(runtime.inputSchema, null, 2)} language="json" wrap maxHeight={240} /></details></PanelSection>}
+        {runtime && runtime.settings.length > 0 && (
+          <PanelSection title="Settings" aside={<span className="small muted">Fixed by the template</span>}>
+            <dl className="setup__facts">
+              {runtime.settings.map((x) => (
+                <div key={x.name} style={{ display: "contents" }} title={x.description}>
+                  <dt>{x.name.replaceAll("_", " ")}</dt>
+                  <dd>{x.value === null || x.value === undefined ? "none" : typeof x.value === "boolean" ? (x.value ? "on" : "off") : String(x.value)}{x.set ? "" : " (default)"}</dd>
+                </div>
+              ))}
+            </dl>
+          </PanelSection>
+        )}
         {def.fields.length > 0 && (
           <PanelSection title="Settings" aside={unset.length > 0 && <Badge tone="warning">{`${unset.length} needed`}</Badge>}>
             {def.fields.map((f) => (

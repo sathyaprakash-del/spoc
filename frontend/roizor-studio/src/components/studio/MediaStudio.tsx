@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas } from "./Canvas";
 import { MediaOperations } from "./MediaOperations";
+import { ArchiveSetup } from "./ArchiveSetup";
+import { ReportHistory } from "./ReportHistory";
+import type { HistoryRow, RunTrends } from "@/lib/archiveApi";
 import { MediaReport, place, type Insights } from "./MediaReport";
 import { Icon } from "./Icon";
 import { displayTitle } from "@/lib/blockInfo";
@@ -23,7 +26,7 @@ import type { Template } from "@/data/taxonomy";
 import { Button } from "@/components/ui/button";
 import { ArrowRightIcon, CircleCheckIcon, CircleXIcon, ClockIcon, CodeIcon, DatabaseIcon, PackageCheckIcon, RefreshCwIcon, ShieldCheckIcon, UserCheckIcon } from "@/lib/icons";
 import { blockTypes } from "@/data/studio-mock";
-import { ScopeContext, scopeOf } from "@/lib/intake";
+import { ScopeContext, scopeOf, trendsGraph } from "@/lib/intake";
 import { useFlow } from "@/lib/useFlow";
 import { setSpec, type Spec } from "@/lib/spec";
 import { useSession } from "@/lib/session";
@@ -63,6 +66,37 @@ export const mediaStarter = (): Spec => ({
   touched: ["goal", "decision", "kpis"],
   graph: null,
 });
+/** The Trends finder: Media and Entertainment, Archive catalogue, built from blocks on the Studio canvas */
+export const trendsStarter = (): Spec => ({
+  pipeline: "trends",
+  kind: "analytics",
+  area: "media",
+  title: "Trends finder",
+  owner: "",
+  subjects: ["media-archive"],
+  subjectsPicked: true,
+  values: {
+    goal: "Find what is trending now in Tamil and Telugu, with the reason and the state, and hand the topics to the Archive to FAST channel pipeline.",
+    kpis: ["Trend uplift"],
+    recipients: ["Programming team"],
+    channel: "Dashboard only",
+    frequency: "On demand",
+  },
+  touched: ["goal", "kpis"],
+  graph: trendsGraph(),
+});
+/** A step's settings, for the properties panel: the block's own, with the value this template gives each (else its default) */
+function settingsOf(descriptor: any): { name: string; value: unknown; description: string; set: boolean }[] {
+  const given: Record<string, unknown> = descriptor?.settings ?? {};
+  const own: Record<string, { default: unknown; description?: string }> = descriptor?.manifest?.settings ?? {};
+  if (descriptor?.approval) return [{ name: "approver", value: "Programming head", description: "Who approves the launch", set: true }];
+  return Object.entries(own).map(([name, spec]) => ({
+    name,
+    value: name in given ? given[name] : spec.default,
+    description: spec.description ?? "",
+    set: name in given,
+  }));
+}
 function definitionOf(spec: Spec) {
   const v = spec.values;
   return {
@@ -91,6 +125,8 @@ function graphOf(
         : id === "launch"
           ? 4
           : [
+                "wait_trends",
+                "trend_gate",
                 "kpis",
                 "genres",
                 "corrected_kpis",
@@ -107,7 +143,15 @@ function graphOf(
     const title =
       id === "programming_head_approval"
         ? "Programming-head approval"
-        : (s.block as string).replaceAll("_", " ");
+        : id === "wait_trends"
+          ? "Wait for the Trends finder"
+          : id === "trend_gate"
+            ? "Check the Trends finder run"
+            : id === "theme_titles"
+              ? "Match old titles to the themes"
+              : id === "theme_titles_checked"
+                ? "Check the matches (agent)"
+                : (s.block as string).replaceAll("_", " ");
     const description =
       descriptor?.manifest?.description ??
       descriptor?.description ??
@@ -120,7 +164,7 @@ function graphOf(
           ? "approval"
           : id.includes("review")
             ? "ai"
-            : id.includes("valid") || id.includes("verif")
+            : id.includes("valid") || id.includes("verif") || id === "theme_titles_checked"
               ? "check"
               : "automated",
       title,
@@ -143,18 +187,11 @@ function graphOf(
     if (!edges.some((e) => e.from === from && e.to === to))
       edges.push({ id: `${from}-${to}`, from, to, port: "out" });
   };
+  // One simple chain, in the order the steps run. What each step reads from the ones before it (the $step.field
+  // references in the workflow) is protected by the server and is not drawn: those lines only crossed each other.
   steps.forEach((s, i) => {
-    const refs = Object.values(s.inputs ?? {}).filter(
-      (v): v is string => typeof v === "string" && v.startsWith("$"),
-    );
-    refs.forEach((ref) => connect(ref.slice(1).split(".")[0], s.id));
-    if (!refs.length && i > 0) connect(steps[i - 1].id, s.id);
+    if (i > 0) connect(steps[i - 1].id, s.id);
   });
-  connect("genres", "corrected_kpis");
-  connect("corrected_kpis", "themes");
-  connect("genres", "channels");
-  connect("final_outputs", "programming_head_approval");
-  connect("programming_head_approval", "launch");
   return { nodes, edges };
 }
 export default function MediaStudio({ spec }: { spec: Spec }) {
@@ -170,6 +207,8 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
   }, [spec.mediaSubjectVersion]);
   const [summary, setSummary] = useState<any>(null);
   const [insights, setInsights] = useState<Insights | null>(null);
+  const [lineage, setLineage] = useState<RunTrends | null>(null);
+  const [history, setHistory] = useState<HistoryRow[]>([]);
   const [loadedReportId, setLoadedReportId] = useState("");
   const [actor, setActor] = useState<any>(null);
   const [catalog, setCatalog] = useState<MediaCatalog | null>(null);
@@ -241,7 +280,7 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
           .filter((b) =>
             (
               ({
-                "media-archive": ["kpis", "genres", "corrected_kpis"],
+                "media-archive": ["wait_trends", "trend_gate", "kpis", "genres", "corrected_kpis"],
                 "media-rights": [
                   "contracts",
                   "media_graph",
@@ -256,6 +295,8 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
                   "schedule",
                   "validated_plan",
                   "final_outputs",
+                  "theme_titles",
+                  "theme_titles_checked",
                   "programming_head_approval",
                   "launch",
                 ],
@@ -317,23 +358,32 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
     const who = await mediaApi("/session", "POST", {
       email: studioSession?.email ?? spec.owner,
     });
-    const [cat, saved, data, runs, pending] = await Promise.all([
+    let [cat, saved, data, runs, pending] = await Promise.all([
       mediaApi<MediaCatalog>("/catalog"),
       mediaApi<MediaObject[]>("/specs"),
       mediaApi<MediaObject[]>("/datasets"),
       mediaApi<MediaObject[]>("/runs"),
       mediaApi<MediaObject[]>("/proposals"),
     ]);
+    // The Trends finder starts its Archive runs on the person's newest Archive draft (the list is newest first), so the
+    // Studio opens that same draft: its runs and reports are then the ones the Trends finder started. A shared link
+    // (another person's draft) keeps its own id.
+    const newestArchive = saved.find((s) => s.owner === who.email && s.body.title === "Archive to FAST channel");
+    const shared = !!spec.mediaSpecId && !saved.some((s) => s.id === spec.mediaSpecId);
     const current =
-      (spec.mediaSpecId
+      (spec.mediaSpecId && (shared || !newestArchive)
         ? (saved.find((s) => s.id === spec.mediaSpecId) ??
+          // A draft saved in this browser by someone else (or since deleted) is "not found": fall back to this person's own
           (await mediaApi<MediaObject>(
             `/specs/${encodeURIComponent(spec.mediaSpecId)}`,
-          )))
-        : undefined) ??
+          ).catch((e) => {
+            if (e instanceof MediaApiError && e.status === 404) return newestArchive;
+            throw e;
+          })))
+        : newestArchive) ??
       (await mediaApi<MediaObject>("/specs", "POST", {
         title: spec.title,
-        client_key: String(spec.createdAt ?? "media-default"),
+        client_key: "archive-to-fast-channel", // one Archive spec per person, shared with the Trends finder's automatic start,
         setup: definitionOf(spec),
       }));
     setActor(who);
@@ -347,14 +397,26 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
         : { nodes: [], edges: [] },
     );
     const relevantRuns = runs.filter((r) => r.body.spec_id === current.id);
+    // The pipeline's data is data/out: register it now (it is the same snapshot if nothing changed), so a run needs no manual step.
+    // A failure here is not fatal: the Data tab still lets you register by hand and says why.
+    let why = "";
+    const auto = await mediaApi<MediaObject>("/datasets", "POST", { path: "data/out" }).catch((e: Error) => {
+      why = e.message; // in development the screen loads twice at once: the second registration can lose the race, which is harmless
+      return null;
+    });
+    if (!auto && why && !data.length) setNotice(`data/out was not registered: ${why}`);
+    if (auto) {
+      data = [auto, ...data.filter((d) => d.id !== auto.id)];
+      localStorage.setItem(`media-dataset-${current.id}`, auto.id);
+    }
     setDatasets(data);
     const rememberedDataset = localStorage.getItem(`media-dataset-${current.id}`);
     const previousDataset = runs.find((r) => r.id === activeId && r.body.spec_id === current.id)?.body.dataset_id;
     setDatasetId(data.find((d) => d.id === rememberedDataset)?.id ?? data.find((d) => d.id === previousDataset)?.id ?? data[0]?.id ?? "");
     setJobs(relevantRuns);
     setProposals(pending);
-    if (!relevantRuns.some((r) => r.id === activeId))
-      setActiveId(relevantRuns[0]?.id ?? "");
+    // Opening the Studio shows the newest run, the one the Trends finder just started; older ones stay in the report history
+    setActiveId(relevantRuns[0]?.id ?? "");
     setSpec((s) =>
       s.createdAt === spec.createdAt && s.area === "media"
         ? {
@@ -410,7 +472,11 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
         }
         setJobs((list) => [job, ...list.filter((r) => r.id !== job.id)]);
       } catch (e) {
-        if (!closed) setError((e as Error).message);
+        // A run saved in this browser by someone else (or since removed) is not found: forget it instead of retrying
+        if (!closed && e instanceof MediaApiError && e.status === 404) {
+          localStorage.removeItem("media-active-run");
+          setActiveId("");
+        } else if (!closed) setError((e as Error).message);
       } finally {
         polling = false;
       }
@@ -422,6 +488,11 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
       window.clearInterval(timer);
     };
   }, [actor?.email, activeId]);
+  // the report history: every run of the Archive pipeline, including the ones the Trends finder started
+  useEffect(() => {
+    if (!actor) return;
+    mediaApi<HistoryRow[]>("/history").then(setHistory).catch(() => undefined);
+  }, [actor?.email, jobs.length, active?.state, mode]);
   useEffect(() => {
     if (!activeId || active?.id !== activeId || active?.state !== "complete")
       return;
@@ -431,9 +502,11 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
       mediaApi(`/runs/${activeId}/records/channels?limit=200`),
       // The report's findings and rights charts need these; without them it still opens
       mediaApi<Insights>(`/runs/${activeId}/insights`).catch(() => null),
-    ]).then(([summary, r, ins]) => {
+      mediaApi<RunTrends>(`/runs/${activeId}/trends`).catch(() => null),
+    ]).then(([summary, r, ins, trends]) => {
         if (!closed) {
           setSummary(summary);
+          setLineage(trends);
           setInsights(ins);
           setChannels(r.items);
           setLoadedReportId(activeId);
@@ -697,6 +770,12 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
       </div>
     </PanelSection>
   );
+  const dataPanel = (
+    <>
+      {dataControls}
+      <ArchiveSetup datasetId={datasetId} />
+    </>
+  );
   /** Why Test run is off, in words (the first thing to fix); empty while it can be pressed or is only busy */
   const runWhy = !actor
     ? "the Media service isn't connected. Start it with make media-api."
@@ -726,6 +805,15 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
             : "";
   const reportView = (
     <main className="media-report surface">
+      <ReportHistory
+        rows={history}
+        activeId={activeId}
+        onOpen={(id) => {
+          setLoadedReportId("");
+          setActiveId(id);
+          localStorage.setItem("media-active-run", id);
+        }}
+      />
       {active?.state !== "complete" ? (
         <div className="mrep-empty">
           <h2>No report yet</h2>
@@ -743,6 +831,7 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
       ) : (
         <MediaReport
           runId={activeId}
+          lineage={lineage}
           run={{
             revision: active.body.revision,
             datasetAsOf: active.body.dataset_as_of,
@@ -1257,7 +1346,7 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
                   spec={spec}
                   onSpec={setSpec}
                   readOnly={!canEdit}
-                  dataContent={dataControls}
+                  dataContent={dataPanel}
                   dataAdapter={{ onSelectTable: showTableSource, kpis: dataKpis }}
                   outlineOrder={catalog.workflow.steps.map((step: any) => step.id)}
                   ownerReadOnly
@@ -1315,10 +1404,7 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
                     node={selected}
                     onClose={() => flow.select(null)}
                     runtime={{
-                      settings: descriptor?.settings ?? {
-                        approval: "Programming head",
-                      },
-                      inputSchema: descriptor?.input_schema ?? {},
+                      settings: settingsOf(descriptor),
                       outputSchema: descriptor?.output_schema ?? {},
                       output: stepOutput,
                     }}

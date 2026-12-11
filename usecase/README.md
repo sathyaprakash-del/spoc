@@ -8,6 +8,7 @@ programming head's approval; the outbox gets files only.
 
 | Step | Block | Stage | What it does | Method |
 |---|---|---|---|---|
+| trend_gate | `check_trend_run` | 1 | stops the run unless the Trends finder run (trend_run.csv) was checked and built, in order, and is not too old | rules |
 | kpis | `load_kpis` | 1 | KPI tables: viewing by genre and month, latest ad fill and CPM, trend uplift; works out the launch week | SQL |
 | genres | `infer_genre` | 4 | real genre from the synopsis (the catalogue genre is sometimes wrong) | naive Bayes learned from the catalogue; optional model for unsure titles |
 | themes | `spot_themes` | 2 | trending topics (uplift >= 1.5) with genres, years, events, ad demand | rules |
@@ -24,10 +25,9 @@ programming head's approval; the outbox gets files only.
 ## Commands
 
 ```bash
-make data SEED=42 OUT=data/out        # data + answer key; the generator's self-checks run
+make regional-data && make regional-build && make build-out   # the data and the trend files (make trends first for live trends)
 make eval DATA_DIR=data/out           # results.json + scorecard.md (pass test from the statement)
 make demo DATA_DIR=data/out           # dry run, prints the launch request summary
-make labelsheet DATA_DIR=data/out     # 100 pairs for the blind hand-labelled set
 make labelcheck DATA_DIR=data/out     # disagreement rate of the hand labels vs the key
 make check                            # format, lint, types, tests
 ```
@@ -46,11 +46,11 @@ Without `MODEL_PROVIDER` the run is offline and uses rules only.
 
 ## Studio front end
 
-The Studio and the Decision console run on this use case: see `demo/README.md` (`make api`, `make ui`).
+The Studio runs this use case through the Media API (`make media-api`, `make ui`).
 
 ## Status
 
-Done: data, generator, key, blocks, chain, eval, demo, ablations, fresh-seed sweep, spec draft
+Done: data, generator, key, blocks, chain, eval, demo, spec draft
 (`spec.md`). Passes the pass test on 8 seeds of our generator and on the other team's folder.
 Hand-labelled set: 100 pairs labelled blind from the contract text by an AI reader (not a human): 0 disagreements with the generator (`research/testset/disagreements.md`). Open: a human check of that set, the model methods of the rights comparison (no
 working model access yet), and a fresh seed from the other team's generator.

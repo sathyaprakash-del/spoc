@@ -618,7 +618,7 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
               </div>
             )}
             {tab === "data" &&
-              (<>{picking ? (
+              (spec.pipeline === "trends" ? <>{dataContent}</> : <>{picking ? (
                 <div className="panel__pad">
                   <EmptyState
                     title="Pick a subject area first"

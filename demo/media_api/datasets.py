@@ -1,6 +1,7 @@
 """Register immutable public-input snapshots; no evaluator key access."""
 
 import csv
+import errno
 import hashlib
 import json
 import re
@@ -9,6 +10,7 @@ import shutil
 from datetime import date
 from pathlib import Path
 
+from contract.layout import constant_dir, find
 from demo.media_api.validation import PublicValidation
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,13 +27,25 @@ COLUMNS = {
     "ad_demand_weekly": "genre territory week fill_rate cpm",
     "costs": "key value",
 }
+# Files beside the 11 that the Trends finder and the regional archive leave in data/out. They are copied into the
+# snapshot when present, so a Studio run sees the same language, state and trend record as the command line does.
+EXTENSIONS = (
+    "trend_run.csv",
+    "topic_region.csv",
+    "trend_themes.csv",
+    "trends.csv",
+    "titles_regional.csv",
+    "rights_holders.csv",
+    "contract_scope.csv",
+    "title_rights_scope.csv",
+)
 # Extra columns a team's generator may add; the pipeline ignores them
 OPTIONAL = {"titles": {"language"}}
 
 
 def public_files(folder: Path):
     folder = folder.resolve()
-    files = [folder / "meta.json", *[folder / (name + ".csv") for name in COLUMNS]]
+    files = [folder / "meta.json", *[find(folder, name + ".csv") for name in COLUMNS]]
     for file in files:
         if (
             not file.is_file()
@@ -39,13 +53,15 @@ def public_files(folder: Path):
             or "_key" in file.resolve().parts
         ):
             raise ValueError("Missing or escaped canonical public input")
-    with (folder / "contracts.csv").open(encoding="utf-8", newline="") as stream:
+    files += [find(folder, name) for name in EXTENSIONS if find(folder, name).is_file()]
+    constant = constant_dir(folder)
+    with find(folder, "contracts.csv").open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream):
             if not re.fullmatch(r"contracts/C\d{4}\.md", row["file"]):
                 raise ValueError("Invalid contract path")
-            file = folder / row["file"]
+            file = constant / row["file"]
             if not file.is_file() or not file.resolve().is_relative_to(
-                folder / "contracts"
+                constant / "contracts"
             ):
                 raise ValueError("Missing or escaped contract document")
             files.append(file)
@@ -66,7 +82,7 @@ def fingerprint(folder: Path):
 def code_fingerprint():
     digest = hashlib.sha256()
     files = [
-        ROOT / "data/SCHEMA.md",
+        ROOT / "usecase/tools.py",
         ROOT / "usecase/usecase.yaml",
         ROOT / "usecase/run.py",
     ]
@@ -98,7 +114,7 @@ def register(relative: str, state_dir: Path):
     inventory = {}
     validation = PublicValidation(meta)
     for name, expected in COLUMNS.items():
-        with (folder / (name + ".csv")).open(encoding="utf-8", newline="") as stream:
+        with find(folder, name + ".csv").open(encoding="utf-8", newline="") as stream:
             reader = csv.DictReader(stream)
             # The canonical columns, plus any optional extras a team's generator adds (ignored downstream)
             if (
@@ -120,7 +136,15 @@ def register(relative: str, state_dir: Path):
             inventory[name] = count
         if not inventory[name]:
             raise ValueError(f"{name} must not be empty")
-    validation.finish(folder)
+    validation.finish(constant_dir(folder))
+    for name in EXTENSIONS:
+        extra = find(folder, name)
+        if extra.is_file():
+            with extra.open(encoding="utf-8", newline="") as stream:
+                reader = csv.DictReader(stream)
+                if not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames)):
+                    raise ValueError(f"{name}: expected a header row with unique columns")
+                inventory[name.removesuffix(".csv")] = sum(1 for _ in reader)
     if fingerprint(folder) != digest:
         raise ValueError("Source dataset changed during validation")
     snapshot = state_dir / "datasets" / digest
@@ -134,11 +158,16 @@ def register(relative: str, state_dir: Path):
             raise ValueError("Dataset changed during snapshot registration")
         try:
             staging.rename(snapshot)
-        except FileExistsError:
+        except OSError as exc:
+            # Another request registered the same data first: the folder is there already (EEXIST on some systems,
+            # ENOTEMPTY on macOS and Linux, which Python does not raise as FileExistsError). Use theirs if it is the same.
+            if exc.errno not in (errno.EEXIST, errno.ENOTEMPTY) or not snapshot.exists():
+                raise
             if fingerprint(snapshot) != digest:
                 raise ValueError(
                     "Concurrent registration produced a conflicting snapshot"
                 ) from None
+            shutil.rmtree(staging, ignore_errors=True)
     if fingerprint(snapshot) != digest:
         raise ValueError("Registered dataset snapshot changed")
     return {

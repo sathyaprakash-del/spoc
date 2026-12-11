@@ -100,13 +100,7 @@ export function MediaStudioFrame({
   const rail = (
     <IconRail
       active="optimization"
-      onChange={(id) =>
-        id === "optimization"
-          ? onMode("design")
-          : id === "console"
-            ? navigate("/console")
-            : undefined
-      }
+      onChange={() => onMode("design")}
       expanded={railOpen}
       onToggle={toggleRail}
     />

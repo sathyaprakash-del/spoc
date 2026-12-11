@@ -24,6 +24,8 @@ export type Intake = {
 export type Stage = "draft" | "sandbox" | "live";
 
 export type Spec = {
+  /** A Media pipeline built on the Studio canvas rather than the fixed Archive to FAST channel flow */
+  pipeline?: "trends";
   mediaSpecId?: string;
   mediaFlowConfirmed?: boolean;
   mediaSubjectVersion?: number;

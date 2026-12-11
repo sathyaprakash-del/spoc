@@ -268,6 +268,7 @@ const subjectIcon: Record<SubjectBlockType, IconData> = {
 };
 
 function subjectFields(b: SubjectBlock, area: SubjectArea): FieldDef[] {
+  if (b.fields) return b.fields;
   switch (b.type) {
     case "read":
       return [{ key: "table", label: "Table", type: "select", options: area.goldTables, required: true, placeholder: "Choose a table" }];

@@ -358,3 +358,26 @@ def test_a_grant_spread_over_three_clauses_is_read_as_parts() -> None:
         "S9",
         [2, 5],
     )
+
+
+def test_oddly_worded_grants_are_unknown_to_the_rules_and_clear_once_a_model_reads_them() -> (
+    None
+):
+    """The regional data words some grants so no pattern fits; the model path is what reads them."""
+    import importlib.util
+    import sys
+    from datetime import date as d
+    from pathlib import Path as P
+
+    spec = importlib.util.spec_from_file_location(
+        "cg_odd_test", P(__file__).resolve().parents[2] / "data" / "contracts_gen.py"
+    )
+    assert spec is not None and spec.loader is not None
+    cg = importlib.util.module_from_spec(spec)
+    sys.modules["cg_odd_test"] = cg  # its dataclasses need the module registered
+    spec.loader.exec_module(cg)
+    for template in cg.ODD_GRANT:
+        text = template.format(terr="IN", start="2026-03-01", end="2027-03-01")
+        clause = parse_body("C1", "§1.1", text, REGIONS)
+        assert clause.kind == "unknown", text
+    assert d(2026, 3, 1)  # the dates in the sentences are ordinary ISO dates

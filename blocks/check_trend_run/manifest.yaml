@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: check_trend_run
+version: 1.0.0
+description: The gate in front of the channel pipeline. Reads the Trends finder's record (trend_run.csv) and checks it again by itself; the run stops with every reason unless the trends were checked and built successfully, in that order, are consistent with the data and are not too old.
+use_when:
+  - A pipeline builds channels from trend files that another pipeline (the Trends finder) writes.
+not_for:
+  - Collecting or checking trends (collect_web_trends and check_web_trends do that).
+inputs: []
+outputs:
+  - name: verdict
+    type: str
+    description: passed, or skipped when the dataset has no live trends.
+  - name: run_id
+    type: str
+  - name: collected_at
+    type: str
+  - name: checked_at
+    type: str
+  - name: built_at
+    type: str
+  - name: topics
+    type: int
+  - name: events
+    type: int
+  - name: reasons
+    type: list[str]
+  - name: summary
+    type: str
+data_needed:
+  - raw.trend_run (run_id, status, collected_at, checked_at, built_at, events_passed, topics_built, events_built)
+  - raw.topics (topic)
+  - raw.events (event_id)
+  - raw.topic_region (topic, language, region_code)
+  - meta.json as_of_date, params, live
+writes: []
+needs_approval: false
+settings:
+  max_age_days:
+    default: 30
+    description: The trends may have been collected at most this many days before the launch week starts, and not after it ends.
+  require:
+    default: true
+    description: A dataset that says it has live trends must have a trend_run record.
+use_case_types:
+  - decision_intelligence

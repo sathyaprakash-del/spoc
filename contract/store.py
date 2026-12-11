@@ -31,6 +31,7 @@ from typing import Any, Literal
 import duckdb
 from pydantic import BaseModel
 
+from contract.layout import CONSTANT, OUTPUT, PARTS
 from contract.record import StoreEvent
 from contract.scoring import KEY_DIR, is_key_path
 
@@ -89,9 +90,17 @@ class Store:
                 f"refusing to load {data_dir}: {KEY_DIR}/ is for scoring only"
             )
         loaded = []
-        for path in sorted(data_dir.iterdir()):
+        folders = [
+            data_dir,
+            *[data_dir / part for part in PARTS if (data_dir / part).is_dir()],
+        ]
+        for path in sorted(p for folder in folders for p in folder.iterdir()):
             if path.is_dir():
-                if path.name != KEY_DIR and not path.name.startswith((".", "_")):
+                if path.name not in (
+                    KEY_DIR,
+                    CONSTANT,
+                    OUTPUT,
+                ) and not path.name.startswith((".", "_")):
                     docs = sorted(path.glob("*.md"))
                     if docs:
                         self._documents[path.name] = path

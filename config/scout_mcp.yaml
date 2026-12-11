@@ -21,10 +21,15 @@ servers:
 
   apify:
     transport: http
-    url: "https://mcp.apify.com/?tools=apify/rag-web-browser"
+    url: "https://mcp.apify.com/?tools=apify/rag-web-browser,apify/google-trends-scraper,streamers/youtube-scraper"
     token_env: APIFY_TOKEN
     allow_tools:
       - apify--rag-web-browser
+      - apify--google-trends-scraper
+      - streamers--youtube-scraper
+      - get-actor-run
+      - get-dataset-items
     call_timeout: 180
-    max_chars: 30000
+    max_chars: 120000
     cache_hours: 24
+    no_cache_tools: [get-actor-run]  # a run's status changes while we wait for it

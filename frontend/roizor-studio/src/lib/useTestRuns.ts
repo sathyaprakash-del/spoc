@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { defOf, needsOf, runOrder, type FlowNode, type Graph, type StepKind } from "@/lib/flow";
 
-export type StepRunStatus = "queued" | "running" | "done" | "skipped";
+export type StepRunStatus = "queued" | "running" | "done" | "skipped" | "failed";
 
 export type StepRun = {
   id: string;
@@ -24,7 +24,7 @@ export type StepRun = {
 export type TestRun = {
   n: number;
   startedAt: number;
-  status: "running" | "passed" | "skipped";
+  status: "running" | "passed" | "skipped" | "failed";
   steps: StepRun[];
   /** Total time, once done */
   ms?: number;

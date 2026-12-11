@@ -50,6 +50,9 @@ class ServerSpec:
     call_timeout: float = 120.0
     max_chars: int = 60000
     cache_hours: float = 6.0
+    no_cache_tools: tuple[
+        str, ...
+    ] = ()  # tools whose answer changes by the minute (a run's status): never cached
 
 
 @dataclass(frozen=True)
@@ -80,8 +83,31 @@ class McpConfig:
                 call_timeout=float(s.get("call_timeout", 120)),
                 max_chars=int(s.get("max_chars", 60000)),
                 cache_hours=float(s.get("cache_hours", 6)),
+                no_cache_tools=tuple(str(t) for t in s.get("no_cache_tools", [])),
             )
         return cls(servers)
+
+
+def _log_call(server: str, tool: str, *, cached: bool) -> None:
+    """Append one line to the file named by SPOC_MCP_LOG, when it is set: which MCP server and tool a pipeline step used.
+    SPOC_MCP_STEP names the step (the Trends finder's job sets both). A failing write never stops a call."""
+    path = os.environ.get("SPOC_MCP_LOG")
+    if not path:
+        return
+    line = json.dumps(
+        {
+            "step": os.environ.get("SPOC_MCP_STEP", ""),
+            "server": server,
+            "tool": tool,
+            "cached": cached,
+            "at": time.time(),
+        }
+    )
+    try:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
 
 
 class McpClient:
@@ -119,12 +145,19 @@ class McpClient:
             json.dumps([server, tool, args], sort_keys=True).encode()
         ).hexdigest()[:32]
         cache = self.cache_dir / f"{key}.json"
+        if tool in spec.no_cache_tools:
+            text = self._call_live(spec, tool, args)
+            self.calls += 1
+            _log_call(server, tool, cached=False)
+            return text
         if cache.is_file() and not self.refresh:
             saved = json.loads(cache.read_text(encoding="utf-8"))
             if time.time() - float(saved["saved_at"]) < spec.cache_hours * 3600:
+                _log_call(server, tool, cached=True)
                 return str(saved["text"])
         text = self._call_live(spec, tool, args)
         self.calls += 1
+        _log_call(server, tool, cached=False)
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(
             json.dumps(

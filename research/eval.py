@@ -30,6 +30,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from contract.layout import find
 from contract.scoring import (
     accuracy,
     as_dicts,
@@ -291,8 +292,8 @@ def score(results_path: Path, data_dir: Path) -> list[str]:
     results = load_results(results_path)
     key_model = load_key(data_dir)  # only after the run, and only here
     key = key_model.records
-    titles = {r["title_id"]: r for r in read_csv(data_dir / "titles.csv")}
-    costs = {r["key"]: float(r["value"]) for r in read_csv(data_dir / "costs.csv")}
+    titles = {r["title_id"]: r for r in read_csv(find(data_dir, "titles.csv"))}
+    costs = {r["key"]: float(r["value"]) for r in read_csv(find(data_dir, "costs.csv"))}
     meta = __import__("json").loads(
         (data_dir / "meta.json").read_text(encoding="utf-8")
     )

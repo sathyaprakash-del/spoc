@@ -173,6 +173,43 @@ export function starterGraph(spec: Pick<Spec, "kind" | "values">): Graph {
   return { nodes: [trigger, approve, rejected, write], edges: [edge(trigger, approve), edge(approve, write), edge(approve, rejected, "fail")] };
 }
 
+/** The Trends finder: the six trend blocks of the Archive catalogue subject area, wired left to right */
+export function trendsGraph(): Graph {
+  const trigger = node("trigger", 0, 40, { when: "On demand" });
+  const risers = node("trend_risers", 1, 40, { languages: "Tamil", days: 10 });
+  const reasons = node("trend_reasons", 1, 280, { search: "Off" });
+  const states = node("trend_states", 2, 40, { lookups: "On" });
+  const labels = node("trend_labels", 2, 280, { model: "On" });
+  const interest = node("trend_interest", 3, 40, { topics: 25, timeframe: "Last 3 months" });
+  const search = node("trend_search", 3, 280, { regions: ["Tamil Nadu"], apify: "On", apify_runs: 6 });
+  const themes = node("trend_themes", 4, 40, { fill_to: 10 });
+  const themeCheck = node("check_theme_labels", 4, 280, {});
+  const check = node("check_web_trends", 5, 40, { limit: 0.7 });
+  const build = node("build_trend_files", 5, 280, { max: 25, relevance: "High and medium" });
+  const start = node("start_archive_run", 6, 40, { when: "When this run succeeds" });
+  const chain = [trigger, risers, reasons, states, labels, interest, search, themes, themeCheck, check, build, start];
+  return { nodes: chain, edges: chain.slice(1).map((n, i) => edge(chain[i], n)) };
+}
+
+/** A saved Trends finder canvas from before the Interest and Start blocks: adds them, keeps every other block and its settings */
+export function upgradeTrendsGraph(graph: Graph | null): Graph | null {
+  if (!graph) return graph;
+  const has = (type: string) => graph.nodes.some((n) => n.type === type);
+  // Tamil only for now: a saved canvas that still says both languages is switched once, when it opens
+  graph = { ...graph, nodes: graph.nodes.map((n) => (n.type === "trend_risers" && n.config.languages === "Tamil and Telugu" ? { ...n, config: { ...n.config, languages: "Tamil" } } : n)) };
+  const oldSearch = graph.nodes.find((n) => n.type === "trend_search" && !("regions" in n.config));
+  if (!oldSearch && ["trend_interest", "trend_themes", "check_theme_labels", "trend_search", "start_archive_run"].every(has)) return graph;
+  // the search step now comes before the themes step and takes a list of regions: the chain is rebuilt in the new order
+  const fresh = trendsGraph();
+  const byType = new Map(graph.nodes.map((n) => [n.type, n]));
+  const chain = fresh.nodes.map((n) => {
+    const had = byType.get(n.type);
+    if (!had) return n;
+    return n.type === "trend_search" && oldSearch ? { ...had, config: { ...had.config, regions: ["Tamil Nadu"] } } : had;
+  });
+  return { nodes: chain, edges: chain.slice(1).map((n, i) => edge(chain[i], n)) };
+}
+
 /** A template's flow, with fresh ids so it can be loaded more than once */
 export function templateGraph(t: Template): Graph {
   const byId = new Map<string, FlowNode>();
