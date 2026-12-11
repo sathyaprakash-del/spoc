@@ -25,6 +25,27 @@ const hm = (m: number) => `${Math.floor(m / 60)}h ${String(Math.round(m % 60)).p
 const tone = (d: string) => (d === "cleared" ? "success" : d === "not_cleared" ? "danger" : "warning");
 const label = (d: string) => d.replaceAll("_", " ");
 
+type Title = { title: string; ids: string[]; territory: string; decision: string; cleared: number; refs: string[]; reason: string };
+const ORDER = ["cleared", "partly cleared", "unclear", "not_cleared"];
+
+/** One row per title: a show's episodes are folded into it. Cleared titles first, unclear and not cleared last. */
+function byTitle(rows: RightsRow[]): Title[] {
+  const by = new Map<string, Title>();
+  for (const r of rows) {
+    const t = by.get(r.title) ?? { title: r.title, ids: [], territory: r.territory, decision: "", cleared: 0, refs: [], reason: r.reason };
+    t.ids.push(r.title_id);
+    if (r.decision === "cleared") t.cleared++;
+    t.refs.push(...r.refs.filter((x) => !t.refs.includes(x)));
+    if (r.decision !== "cleared" && !t.decision.includes(r.decision)) t.decision += `${t.decision ? "|" : ""}${r.decision}`;
+    by.set(r.title, t);
+  }
+  for (const t of by.values()) {
+    const rest = t.decision.split("|").filter(Boolean);
+    t.decision = t.cleared === t.ids.length ? "cleared" : t.cleared > 0 ? "partly cleared" : rest.includes("not_cleared") ? "not_cleared" : rest[0] ?? "unclear";
+  }
+  return [...by.values()].sort((a, b) => ORDER.indexOf(a.decision) - ORDER.indexOf(b.decision) || a.title.localeCompare(b.title));
+}
+
 function Step({ n, title, lead, children }: { n: number; title: string; lead: string; children: ReactNode }) {
   return (
     <section className="mrep__section" aria-labelledby={`mflow-${n}`}>
@@ -59,7 +80,8 @@ export function ThemeFlow({ runId, rank }: { runId: string; rank: string }) {
   if (!flow) return <p className="muted small">Loading the steps for this theme…</p>;
 
   const fit = flow.archive.filter((m) => m.fit);
-  const count = (d: string) => flow.rights.filter((r) => r.decision === d).length;
+  const titles = byTitle(flow.rights);
+  const count = (d: string) => titles.filter((t) => t.decision === d).length;
   const s = flow.schedule;
   const m = flow.money;
   const short = 1440 - s.loop_minutes;
@@ -90,20 +112,21 @@ export function ThemeFlow({ runId, rank }: { runId: string; rank: string }) {
         <div className="mrep__kpis">
           <Kpi label="Cleared" value={count("cleared")} />
           <Kpi label="Not cleared" value={count("not_cleared")} />
+          <Kpi label="Partly cleared" value={count("partly cleared")} />
           <Kpi label="Unclear" value={count("unclear")} />
         </div>
-        {flow.rights.length === 0 ? (
+        {titles.length === 0 ? (
           <p className="muted small">No title fits this theme, so there is nothing to check.</p>
         ) : (
           <div className="mrep__table-wrap">
             <table className="mrep__table mrep__table--compact">
               <thead><tr><th>Title</th><th>Decision</th><th>Clauses the agent cites</th></tr></thead>
               <tbody>
-                {flow.rights.map((r) => (
-                  <tr key={`${r.title_id}-${r.territory}`}>
-                    <td>{r.title}<br /><small className="muted">{`${r.title_id} · ${r.territory}`}</small></td>
-                    <td><Badge tone={tone(r.decision)}>{label(r.decision)}</Badge></td>
-                    <td>{r.refs.join(", ") || r.reason || "–"}</td>
+                {titles.map((t) => (
+                  <tr key={t.title}>
+                    <td>{t.title}<br /><small className="muted">{t.ids.length > 1 ? `${t.ids.length} episodes · ${t.territory}` : `${t.ids[0]} · ${t.territory}`}</small></td>
+                    <td><Badge tone={tone(t.decision)}>{label(t.decision)}</Badge>{t.ids.length > 1 && <small className="muted">{` ${t.cleared} of ${t.ids.length} episodes`}</small>}</td>
+                    <td>{t.refs.length ? `${t.refs.slice(0, 3).join(", ")}${t.refs.length > 3 ? ` and ${t.refs.length - 3} more` : ""}` : t.reason || "–"}</td>
                   </tr>
                 ))}
               </tbody>
