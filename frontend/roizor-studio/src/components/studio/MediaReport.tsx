@@ -401,7 +401,7 @@ export function MediaReport(p: MediaReportProps) {
     mediaApi<RunThemes>(`/runs/${p.runId}/themes`).then(setThemeData).catch(() => setThemeData(null));
   }, [p.runId]);
   const [pickedTheme, setPickedTheme] = useState("");
-  const topThemes = useMemo(() => (themeData?.themes ?? []).filter((t) => t.description).sort((x, y) => Number(y.score) - Number(x.score)).slice(0, 10), [themeData]);
+  const topThemes = useMemo(() => (themeData?.themes ?? []).filter((t) => t.description && t.go).sort((x, y) => Number(y.score) - Number(x.score)).slice(0, 10), [themeData]);
   // The picked theme's records from the run's data, counted per day over the 10 days up to the newest record
   const picked = topThemes.find((t) => t.rank === pickedTheme) ?? topThemes[0];
   const pickedView = useMemo(() => {
@@ -597,7 +597,7 @@ export function MediaReport(p: MediaReportProps) {
               <span className="mrep__trend-why">{t.description}</span>
             </button>
           ))}
-          {topThemes.length === 0 && <p className="mrep__lead">No trend theme in this run has a description.</p>}
+          {topThemes.length === 0 && <p className="mrep__lead">No trend theme in this run has a description and a Go.</p>}
         </div>
         {picked && pickedView && (
           <div className="mrep__tdetail">
@@ -627,7 +627,7 @@ export function MediaReport(p: MediaReportProps) {
             <Button variant="secondary" size="sm" onClick={() => document.getElementById("mrep-themes")?.scrollIntoView({ behavior: "smooth", block: "start" })}>See the old titles matched to this theme</Button>
           </div>
         )}
-        <p className="mrep__lead">{`Only themes with a description, strongest first (${topThemes.length} of ${themeData?.themes.length ?? 0}).${p.run.datasetAsOf ? ` Today (as of date) is ${new Date(`${p.run.datasetAsOf}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${week ? `, so the launch week is ${week}` : ""}.` : ""}`}</p>
+        <p className="mrep__lead">{`Only themes with a description that pass the money check (Go), strongest first (${topThemes.length} of ${themeData?.themes.length ?? 0}).${p.run.datasetAsOf ? ` Today (as of date) is ${new Date(`${p.run.datasetAsOf}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${week ? `, so the launch week is ${week}` : ""}.` : ""}`}</p>
       </Section>
 
       {picked && <ThemeFlow runId={p.runId} rank={picked.rank} />}

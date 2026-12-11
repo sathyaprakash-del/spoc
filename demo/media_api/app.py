@@ -621,6 +621,13 @@ def create_app(state_dir: Path | None = None, launch_workers=True):
             {**t, "matches": [m for m in matches if str(m.get("theme_rank")) == t["rank"]]}
             for t in table("trend_themes.csv")
         ]
+        for t in themes:  # the money check's verdict, so the report offers only themes that can launch
+            flow = (
+                build_flow(folder, dataset["body"]["meta"], result["records"], int(t["rank"]))
+                if folder and t["description"]
+                else None
+            )
+            t["go"] = bool(flow and flow["money"]["go"])
         return {
             "themes": themes,
             "records": table("trends.csv"),
