@@ -6,7 +6,19 @@ blocks_dir: blocks
 data_dir: data/out
 graph: null
 outbox: outbox
+tools:
+- trend_status
 steps:
+- id: wait_trends
+  block: wait_for_trends
+  settings:
+    timeout_s: 900
+    poll_s: 2
+- id: trend_gate
+  block: check_trend_run
+  settings:
+    max_age_days: 30
+    require: true
 - id: kpis
   block: load_kpis
 - id: genres
@@ -14,7 +26,7 @@ steps:
   settings:
     method: classifier
     use_model: true
-    max_model_calls: 3
+    max_model_calls: 20
 - id: corrected_kpis
   block: refresh_media_kpis
   inputs:
@@ -85,6 +97,23 @@ steps:
   inputs:
     channels: $forecast.results
     schedule: $validated_plan.schedule
+- id: theme_titles
+  block: match_theme_titles
+  inputs:
+    rights: $verified_rights.results
+    schedule: $final_outputs.schedule
+  settings:
+    territory: IN
+    max_themes: 10
+    allow_invented_themes: true  # demo: the dummy themes of data/dummy_themes.py are matched too; data without origin=dummy rows is unaffected
+- id: theme_titles_checked
+  block: check_theme_matches
+  inputs:
+    matches: $theme_titles.matches
+  settings:
+    use_model: true
+    max_model_calls: 200
+    max_steps: 8
 - id: programming_head_approval
   type: approval
   message: Programming head, approve the launch of the go channels (plans, schedules
@@ -99,3 +128,4 @@ results:
   channels: $final_outputs.channels
   schedule: $final_outputs.schedule
   titles: $genres.results
+  theme_matches: $theme_titles_checked.results

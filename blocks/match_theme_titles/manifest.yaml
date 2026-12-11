@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: match_theme_titles
+version: 1.0.0
+description: Matches each top trend theme to old archive movies and shows by the actor in the cast, the story words in the synopsis and the genre, then adds each match's verified rights and the channel slot it already holds. New films are never titles here; nothing is scheduled by this block.
+use_when:
+  - A pipeline has trend themes (trend_themes.csv) and wants to know which old titles fit them and can take a slot.
+not_for:
+  - Building channels or checking rights (build_channels and decide_rights do that).
+inputs:
+  - name: rights
+    type: list[RightsResult]
+  - name: schedule
+    type: list[ScheduleRow]
+outputs:
+  - name: matches
+    type: list[dict]
+    description: One record per matched movie or show - theme, title, why it matched, rights, slot.
+  - name: themes
+    type: int
+  - name: summary
+    type: str
+data_needed:
+  - raw.trend_themes (rank, theme, actors, archive_genres, story_words)
+  - raw.titles_regional (title_id, kind, series_id, title, release_year, genre, cast, synopsis)
+  - clean.title_genre (title_id, genre)
+writes: []
+needs_approval: false
+settings:
+  territory:
+    default: IN
+    description: The territory whose rights decision is shown.
+  max_themes:
+    default: 10
+    description: How many of the top themes are matched.
+  allow_invented_themes:
+    default: false
+    description: Match themes marked origin=dummy (invented demo themes) too. Off by default; a real run never matches an invented theme.
+use_case_types:
+  - decision_intelligence
