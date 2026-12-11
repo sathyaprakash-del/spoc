@@ -110,5 +110,68 @@ def test_theme_with_enough_cleared_titles_builds_a_week(tmp_path: Path) -> None:
     for d in days:  # every day is filled from 00:00 to 24:00, no gaps
         blocks = d["blocks"]
         assert blocks[0]["from_h"] == 0 and blocks[-1]["to_h"] == 24
-        assert all(a["to_h"] == b["from_h"] for a, b in zip(blocks, blocks[1:], strict=False))
+        assert all(
+            a["to_h"] == b["from_h"] for a, b in zip(blocks, blocks[1:], strict=False)
+        )
     assert flow["money"]["go"] and flow["money"]["revenue"] > flow["money"]["cost"]
+
+
+def test_only_the_best_fifteen_are_kept_and_ties_keep_serial_order(
+    tmp_path: Path,
+) -> None:
+    ids = [f"T{i}" for i in range(20)]
+    _write(
+        tmp_path, "trend_themes.csv", [{"rank": "1", "theme": "police", "names": ""}]
+    )
+    _write(
+        tmp_path,
+        "costs.csv",
+        [
+            {"key": k, "value": 1}
+            for k in (
+                "impressions_per_viewing_hour",
+                "ad_minutes_per_hour",
+                "prep_cost_per_hour_cold",
+                "prep_cost_per_hour_warm",
+                "stream_cost_per_channel_day",
+            )
+        ],
+    )
+    _write(
+        tmp_path,
+        "titles.csv",
+        [
+            {
+                "title_id": t,
+                "kind": "movie",
+                "year": 2000,
+                "genre": "crime",
+                "duration_min": 120,
+                "storage_tier": "warm",
+            }
+            for t in ids
+        ],
+    )
+    records = {
+        "theme_matches": [
+            {
+                "theme_rank": 1,
+                "kind": "movie",
+                "key": t,
+                "title": t,
+                "title_ids": [t],
+                "territory": "IN",
+                "score": 5,
+                "agent_check": "fits",
+            }
+            for t in ids
+        ],
+        "rights": [
+            {"title_id": t, "territory": "IN", "rights": "cleared"} for t in ids
+        ],
+    }
+    flow = build_flow(tmp_path, {"as_of_date": "2026-12-06"}, records, 1)
+    assert flow is not None
+    kept = [a["key"] for a in flow["archive"] if a["fit"]]
+    assert kept == ids[:15]  # all scores tie, so the first 15 in list order stay
+    assert all("best 15" in a["agent_note"] for a in flow["archive"] if not a["fit"])

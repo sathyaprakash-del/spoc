@@ -18,6 +18,8 @@ from typing import Any
 
 from contract.layout import find
 
+MAX_FIT = 15  # titles kept for a theme, unless more are needed to fill 24 hours
+
 
 def _rows(folder: Path, name: str) -> list[dict[str, str]]:
     path = find(folder, name)
@@ -45,7 +47,33 @@ def build_flow(
     titles = {r["title_id"]: r for r in _rows(folder, "titles.csv")}
     rights = {(r["title_id"], r["territory"]): r for r in records.get("rights", [])}
 
-    fits = [m for m in matches if m.get("agent_check") != "does not fit"]
+    # The best MAX_FIT titles that fit, by score and then by their serial number in the match list. If their cleared
+    # hours fall short of 24, the next titles are added until the week can be filled.
+    ranked = sorted(
+        (m for m in matches if m.get("agent_check") != "does not fit"),
+        key=lambda m: (
+            -m.get("score", 0)
+        ),  # sorted() is stable: ties keep the match list's serial order
+    )
+
+    def cleared_minutes(m: dict[str, Any]) -> float:
+        terr = m.get("territory", "IN")
+        return sum(
+            float(titles[t]["duration_min"])
+            + ad_per_hour * math.ceil(float(titles[t]["duration_min"]) / 60)
+            for t in m.get("title_ids", [])
+            if t in titles and rights.get((t, terr), {}).get("rights") == "cleared"
+        )
+
+    ad_per_hour = costs.get("ad_minutes_per_hour", 6)
+    fits: list[dict[str, Any]] = []
+    loop_minutes = 0.0
+    for m in ranked:
+        if len(fits) >= MAX_FIT and loop_minutes >= 1440:
+            break
+        fits.append(m)
+        loop_minutes += cleared_minutes(m)
+    kept = {m["key"] for m in fits}
     archive = [
         {
             k: m.get(k)
@@ -62,7 +90,12 @@ def build_flow(
                 "agent_note",
             )
         }
-        | {"fit": m.get("agent_check") != "does not fit"}
+        | {"fit": m["key"] in kept}
+        | (
+            {"agent_note": f"only the best {MAX_FIT} titles are kept"}
+            if m.get("agent_check") != "does not fit" and m["key"] not in kept
+            else {}
+        )
         for m in matches
     ]
 
