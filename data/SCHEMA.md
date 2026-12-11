@@ -89,7 +89,8 @@ No extra columns in any file.
   set, it is an invented name from some title's `cast`.
 
 **trends_weekly.csv**
-- 52 weeks, the last being the last Monday on or before `as_of_date`. Every topic has a row for
+- At least 52 weeks (our generator writes 156, three years), the last being the last Monday on
+  or before `as_of_date`, with no gaps. Every topic has a row for
   every territory and week. `search_interest` is a whole number from 0 to 100. Every topic x
   territory has a 12-week mean above 0, so the uplift is always defined.
 
@@ -98,7 +99,7 @@ No extra columns in any file.
 - `description` is invented: no real awards, people, companies or titles.
 
 **ad_demand_weekly.csv**
-- Same 52 weeks. Every genre x territory x week has a row. `fill_rate` 0 to 1, two decimals;
+- The latest 52 of those weeks. Every genre x territory x week has a row. `fill_rate` 0 to 1, two decimals;
   `cpm` in dollars, two decimals.
 
 **costs.csv**
@@ -172,7 +173,8 @@ The pass test compares refs only for cleared pairs; the rest are for evidence.
 ## 9. Planted cases: what the generator guarantees
 
 Sizes are the statement's, as minimums (handbook 5.2): 5,000 titles, about 600 contracts, 15
-territories, about 1,500 rights-queue pairs, about 100 topics, 52 weeks, about 50 events.
+territories, about 1,500 rights-queue pairs, about 100 topics, 52 weeks (trends: 156, three
+years, with yearly festival bumps before the latest 12 weeks), about 50 events.
 
 - **Answer key** (`_key/answer_key.json`): `themes` holds exactly the 9 planted themes; `titles`
   covers every title in the rights queue; `clause_refs`, `tags` and `genres` are JSON lists, and
@@ -275,3 +277,14 @@ The statement can be read more than one way on the points below, so this file pi
 **Fixed by the organisers** (how the judges score; not open to change):
 
 - Schedule rows are written only for go channels, and every schedule row written is checked against the schedule rules.
+
+## Festival themes (weekly outlook)
+
+For each invented festival in `SEASONS` (data/generate.py) the generator picks one decade
+topic and territory, gives it a stronger yearly bump in the trend history, and adds about 30
+hours of its titles to the rights queue with a contract that licenses them only for the
+days around the festival's next date. At the launch week those pairs are `not_cleared`
+(window later), so the answer key and judged checks treat them like any other pair; at the
+festival week they are cleared, which is what the weekly outlook recommends. A festival is
+skipped when its genre and territory belong to a planted theme. Its own random generator
+keeps the rest of the data the same.

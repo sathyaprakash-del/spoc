@@ -110,6 +110,37 @@ rules (accuracy under 95% on their data) and the model methods measure at least 
 wrongly cleared pair at a cost the run budget ($2.00) allows. This must be confirmed on the
 other team's data.
 
+## Extra: weekly channel outlook
+
+`recommend_outlook` picks the best one-week slot in next month and in next quarter (calendar
+windows after the launch week: March and April-June for this data's February launch) for each
+theme forecast to trend, using only titles cleared for that exact week and the launch-week
+money formulas. It is advice only and not in `results:`; the judged results are
+identical with and without it.
+
+Backtest (`make outlook-backtest`, seed 42, six pretend-today weeks, 1,500 series): mean
+absolute error of search interest, next quarter: moving average 3.83, fade 3.93, naive 4.96,
+damped trend 5.04. No model predicts the random hot weeks in the history (0-5 of 93 found).
+We keep `fade` for the outlook because it is within 0.1 of the best error and, unlike the
+moving average, keeps a fading spike above normal for its first weeks. We tried the moving
+average in the outlook: it forecasts every week at the 12-week mean, so its uplift is 1.0 by
+definition, and it recommended no channel at all (only calendar days of lift 1.5 or more could
+ever trend). Measured event lift from 43
+past events: 1.08, so upcoming events add little on this data. One year of history cannot
+show yearly seasons; festivals need the optional calendar setting, whose lifts are assumptions.
+
+A festival calendar of 8 invented recurring days is now set in usecase.yaml. Backtested with
+and without it, it raises every model's error (fade: 3.93 to 4.04) and adds false hot weeks
+(1 to 319), because the generator plants no festival bumps: the lifts are planning
+assumptions the data cannot confirm. In the outlook it lifts 13 more themes into a trending
+week, but all are blocked: the rights queue holds about 100 titles per territory, so
+unplanted themes have 0-6 matching titles and never reach 24 cleared hours.
+
+With the calendar windows (March, April-June), the outlook recommends no channel on seed 42:
+with fade at phi 0.8 today's planted spikes are gone by March, and the 14 themes the calendar
+or events lift into a trending week are all blocked by too few cleared titles. That is the
+honest result for this data; the rights queue only covers enough titles for the planted themes.
+
 ## What failed
 
 - Rules written against our own templates score 100% on our data. That proves little; the
@@ -123,3 +154,15 @@ other team's data.
 - Rules on the other team's contracts, and how many clauses end up `unknown`.
 - How many model calls the fallback needs on unfamiliar wording (the cap is 40 calls of 20 clauses).
 - Cost per pair of C at full queue size.
+
+### Three-year history and festival themes
+
+The generator now writes 156 weeks of trends with yearly festival bumps before the latest 12
+weeks, and a festival theme per festival with titles licensed only around the festival date.
+`forecast_trends` defaults to `auto`: with 3+ years it uses `seasonal_fade` (fade times a
+season index learned from past years; indexes below 1.15 are ignored as noise), otherwise
+fade. Backtest error over the next quarter: moving_avg 3.92, fade 4.01, seasonal_fade 4.06,
+but only seasonal_fade finds festival weeks (36 vs 0). On seed 42 the outlook recommends 5
+week picks (10s family IN week of 15 Mar, 10s comedy FR, 80s war FR, Priya Sharma war hits FR,
+00s comedy SE). The judged scorecard still passes. The seasons are ones we planted, so this
+shows the method works, not how real audiences behave.

@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: scan_moments
+version: 1.0.0
+description: Lists what is happening in each territory in each outlook week (festivals, holidays, school holidays, big sports, award shows, cultural and remembrance days, seasons, elections), with the genres each moment lifts or makes inappropriate, whether it pulls viewers away, and a plain reason. A model answers one call per territory under a cap; otherwise the calendar setting is used, so it runs offline.
+use_when:
+  - Explaining or adjusting a weekly forecast with the moments that change what people watch.
+not_for:
+  - Measuring how big a moment's effect is; forecast_trends learns that from the trend history.
+inputs:
+  - name: weeks
+    type: list[WeekIn]
+    description: The outlook weeks (week, start, end) from outlook_weeks.
+outputs:
+  - name: moments
+    type: list[Moment]
+    description: One per territory, week and moment, with boost_genres, avoid_genres, busy_elsewhere, reason, source (model or calendar) and the calendar lift when from the calendar.
+  - name: territories_by_model
+    type: int
+  - name: territories_by_calendar
+    type: int
+  - name: model_calls
+    type: int
+  - name: summary
+    type: str
+data_needed:
+  - raw.territories (territory_code)
+  - raw.topics (genre)
+writes: []
+needs_approval: false
+settings:
+  use_model:
+    default: false
+    description: Ask the model (one call per territory) instead of using only the calendar.
+  max_model_calls:
+    default: 15
+    description: Cap on model calls per run; territories past the cap use the calendar.
+  calendar:
+    default: []
+    description: Fallback recurring days {name, month_day MM-DD, territories, genres, avoid_genres, kind, lift}; lifts are planning assumptions.
+use_case_types:
+  - decision_intelligence

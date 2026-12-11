@@ -86,6 +86,33 @@ DECADES = [1980, 1990, 2000, 2010]
 
 SYN = json.loads((TEMPLATES / "synopsis.json").read_text(encoding="utf-8"))
 
+# Yearly festival days planted in trend history older than the latest 12 weeks when there is
+# more than 52 weeks of history (default 156). The latest 12 weeks, which the launch-week
+# uplift uses, never carry them, so planted themes and the uplift rules are unchanged. Names
+# are invented; they match the outlook calendar in usecase/usecase.yaml. Empty territories =
+# all. (name, MM-DD, territories, genres, lift)
+SEASONS: list[tuple[str, str, list[str], list[str], float]] = [
+    ("Heartline Day", "02-14", [], ["drama", "comedy"], 1.3),
+    ("Spring Lantern Festival", "03-20", ["IN"], ["family", "music"], 1.5),
+    ("Laugh Out Week", "04-01", [], ["comedy"], 1.3),
+    ("Remembrance Screenings", "05-08", ["FR", "DE", "GB", "IE", "NL"], ["war", "documentary"], 1.4),
+    ("Summer Blockbuster Kickoff", "06-01", ["US", "CA", "GB", "AU"], ["action", "sci-fi"], 1.4),
+    ("Midsummer Movie Night", "06-21", ["SE", "DE", "NL"], ["comedy", "family"], 1.4),
+    ("Fright Night", "10-31", ["US", "CA", "GB", "IE", "MX"], ["horror"], 1.5),
+    ("Winter Family Festival", "12-24", [], ["family", "animation"], 1.5),
+]  # fmt: skip
+
+
+def season_lift(week: date, territory: str, genres: set[str]) -> float:
+    """Product of the planted festival lifts whose day falls in the week from `week`."""
+    days = {(week + timedelta(days=i)).strftime("%m-%d") for i in range(7)}
+    lift = 1.0
+    for _name, md, terrs, gens, factor in SEASONS:
+        if md in days and (not terrs or territory in terrs) and genres & set(gens):
+            lift *= factor
+    return lift
+
+
 COSTS = {
     "impressions_per_viewing_hour": 12,
     "ad_minutes_per_hour": 6,
@@ -128,8 +155,12 @@ class Plan:
 
 
 class Generator:
-    def __init__(self, seed: int) -> None:
+    def __init__(self, seed: int, history_weeks: int = 52) -> None:
         self.seed = seed
+        self.history_weeks = history_weeks
+        self.topic_genres: dict[str, set[str]] = {}
+        # festival themes: (topic, territory) -> extra yearly lift in their festival week
+        self.featured: dict[tuple[str, str], float] = {}
         self.rng = random.Random(seed)
         rng = self.rng
         self.as_of = date(2026, 1, 12) + timedelta(days=rng.randrange(0, 28))
@@ -1115,6 +1146,78 @@ class Generator:
             for pair in cands[label][: max(0, need)]:
                 self.queue[pair] = "filler"
 
+    def add_festival_titles(self, rng: random.Random) -> None:
+        """For each SEASONS festival, pick one decade topic and territory (a festival theme),
+        plant a stronger yearly bump for it and add titles licensed only for a few days
+        around the festival's next date after the launch week. At the launch week they are
+        not cleared (window later), so judged answers stay consistent; at the festival week
+        they are cleared, so the weekly outlook has something real to find. Uses its own rng
+        so the rest of the data is unchanged."""
+        self.build_indexes()
+        in_queue = set(self.queue)
+        taken: set[str] = {t for th in self.themes for t in th.titles + th.decoys}
+        for name, md, terrs, gens, _lift in SEASONS:
+            terr = terrs[0] if terrs else rng.choice(TERRITORIES)
+            genre = gens[0]
+            if any(th.territory == terr and genre in th.genres for th in self.themes):
+                continue  # never touch a planted theme's genre in its territory
+            m, d = (int(x) for x in md.split("-"))
+            fest = date(self.le.year, m, d)
+            if fest <= self.le + timedelta(days=7):
+                fest = date(self.le.year + 1, m, d)
+            ws, we = fest - timedelta(days=10), fest + timedelta(days=10)
+            best: list[str] = []
+            best_decade = DECADES[0]
+            for dec in DECADES:
+                yt = min(dec + 9, 2024)
+                pool = [
+                    t["title_id"]
+                    for t in self.titles.values()
+                    if t["true_genre"] == genre
+                    and dec <= t["year"] <= yt
+                    and not t["series_id"]
+                    and t["title_id"] not in taken
+                    and (t["title_id"], terr) not in in_queue
+                    and self.label(t["title_id"], terr)[0] != "cleared"
+                ]
+                if len(pool) > len(best):
+                    best, best_decade = pool, dec
+            rng.shuffle(best)
+            topic = f"{str(best_decade)[2:]}s {genre}"
+            chosen: list[str] = []
+            hours = 0.0
+            for i in range(0, len(best), 4):
+                if hours >= 30:
+                    break
+                grp = sorted(best[i : i + 4])
+                c = cg.Contract(
+                    key=len(self.contracts),
+                    holder=rng.choice(HOLDERS),
+                    titles=grp,
+                    date_style=rng.choice([0, 0, 1]),
+                    signed=date(2025, 1, 1) + timedelta(days=rng.randint(0, 300)),
+                )
+                c.add(1, cg.grant(["FAST"], {"codes": [terr]}, ws, we))
+                self.contracts.append(c)
+                self.build_indexes()
+                for t in grp:
+                    at_fest = cg.evaluate(
+                        self.titles[t], terr, self.by_title[t], REGIONS, ws + timedelta(days=3), we - timedelta(days=3)
+                    )[0]  # fmt: skip
+                    if at_fest == "cleared" and self.label(t, terr)[0] != "cleared":
+                        chosen.append(t)
+                        hours += self.hours(t)
+            if hours < 24:
+                continue
+            for t in chosen:
+                self.queue[(t, terr)] = f"festival:{name}"
+                taken.add(t)
+            self.featured[(topic, terr)] = 1.5
+        n = len([c for c in self.contracts if not c.cid])
+        start = len(self.contracts) - n
+        for i, c in enumerate(c for c in self.contracts if not c.cid):
+            c.cid = f"C{start + i + 1:04d}"
+
     def tags_for(self, tid: str, terr: str) -> list[str]:
         tags = []
         for tag, titles, terrs in self.flags:
@@ -1215,9 +1318,17 @@ class Generator:
             )
         return rows
 
+    def trend_weeks(self) -> list[date]:
+        """Trend history: the 52-week grid by default, longer with --history-weeks."""
+        as_of_week = self.as_of - timedelta(days=self.as_of.weekday())
+        return [
+            as_of_week + timedelta(days=7 * k)
+            for k in range(-(self.history_weeks - 1), 1)
+        ]
+
     def make_trends(self, topics: list[str]) -> list[dict[str, Any]]:
         rng = self.rng
-        weeks = self.week_starts()
+        weeks = self.trend_weeks()
         latest_idx = max(i for i, w in enumerate(weeks) if w <= self.as_of)
         planted = {(th.topic, th.territory): th.uplift_target for th in self.themes}
         near_miss = set()
@@ -1253,6 +1364,25 @@ class Generator:
                         window = series[latest_idx - 11 : latest_idx + 1]
                         if series[latest_idx] / (sum(window) / 12) < 1.25:
                             break
+                if self.history_weeks > 52:
+                    # yearly festival bumps, only before the latest 12 weeks. A real
+                    # season builds up and fades: the week before and after get half
+                    # the lift, so a festival is a 3-week hump, not a single spike.
+                    genres = self.topic_genres.get(topic, set())
+                    stop = latest_idx - 11
+                    lifts = [1.0] * stop
+                    for i in range(stop):
+                        lift = season_lift(weeks[i], terr, genres)
+                        if lift == 1.0:
+                            continue
+                        lift *= self.featured.get((topic, terr), 1.0)
+                        lifts[i] *= lift
+                        for j in (i - 1, i + 1):
+                            if 0 <= j < stop:
+                                lifts[j] *= 1 + (lift - 1) / 2
+                    for i, lift in enumerate(lifts):
+                        if lift != 1.0:
+                            series[i] = min(100, max(1, round(series[i] * lift)))
                 for w, v in zip(weeks, series, strict=True):
                     rows.append(
                         {
@@ -1401,8 +1531,8 @@ def write_csv(path: Path, rows: list[dict[str, Any]], columns: list[str]) -> Non
             w.writerow({c: _cell(c, r.get(c)) for c in columns})
 
 
-def generate(seed: int, out: Path) -> None:
-    g = Generator(seed)
+def generate(seed: int, out: Path, history_weeks: int = 156) -> None:
+    g = Generator(seed, history_weeks)
     g.make_theme_specs()
     g.make_titles()
     g.build_contracts()
@@ -1413,11 +1543,14 @@ def generate(seed: int, out: Path) -> None:
     for new_id, idx in enumerate(order, start=1):
         g.contracts[idx].cid = f"C{new_id:04d}"
     g.build_queue()
+    g.add_festival_titles(random.Random(seed * 104729 + 7))
 
     # --- tables
     viewing = g.make_viewing()
     topics_rows = g.make_topics()
     topic_names = sorted({r["topic"] for r in topics_rows})
+    for r in topics_rows:
+        g.topic_genres.setdefault(r["topic"], set()).add(r["genre"])
     trends_rows = g.make_trends(topic_names)
     events = g.make_events(topic_names)
     ads_rows = g.make_ads()
@@ -1535,7 +1668,7 @@ def generate(seed: int, out: Path) -> None:
         "params": {
             "launch_offset_days": 7,
             "launch_days": 7,
-            "currency": "INR",
+            "currency": "USD",
             "genres": GENRES,
             "schema_version": 1,
         },  # fmt: skip
@@ -1663,8 +1796,17 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out", type=Path, default=Path(__file__).parent / "out")
+    parser.add_argument(
+        "--history-weeks",
+        type=int,
+        default=156,
+        help="weeks of trend history (default 156 = 3 years; 52 = the original grid). Weeks "
+        "before the latest 12 carry yearly festival bumps (SEASONS)",
+    )
     args = parser.parse_args()
-    generate(args.seed, args.out)
+    if args.history_weeks < 52:
+        parser.error("--history-weeks must be at least 52")
+    generate(args.seed, args.out, args.history_weeks)
     digest = hashlib.sha256()
     for p in sorted(args.out.rglob("*")):
         if p.is_file():

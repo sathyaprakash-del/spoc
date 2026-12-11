@@ -80,6 +80,291 @@ steps:
     channels: $channels.channels
     plans: $validated_plan.plans
     as_of_date: $kpis.as_of_date
+# Extra feature (not judged, not in results): after the launch week, which week of next
+# month and of next quarter (calendar windows) is best for each trending theme, and which
+# titles to run. Advice only.
+- id: outlook_weeks
+  block: outlook_weeks
+  inputs:
+    as_of_date: $kpis.as_of_date
+- id: scan_moments
+  block: scan_moments
+  inputs:
+    weeks: $outlook_weeks.weeks
+  settings:
+    # The model names what is happening each week (festivals, holidays, sports, ...).
+    # Without a model, or if a call fails, the calendar below is used instead.
+    use_model: true
+    max_model_calls: 15
+    # Recurring festival days (invented names; lifts are planning assumptions, not learned
+    # from data). month_day repeats every year; empty territories or genres = all.
+    calendar:
+    - name: Heartline Day
+      month_day: "02-14"
+      territories: []
+      genres: [drama, comedy]
+      lift: 1.3
+    - name: Spring Lantern Festival
+      month_day: "03-20"
+      territories: [IN]
+      genres: [family, music]
+      lift: 1.5
+    - name: Laugh Out Week
+      month_day: "04-01"
+      territories: []
+      genres: [comedy]
+      lift: 1.3
+    - name: Remembrance Screenings
+      month_day: "05-08"
+      territories: [FR, DE, GB, IE, NL]
+      genres: [war, documentary]
+      avoid_genres: [comedy]
+      kind: remembrance
+      lift: 1.4
+    - name: Summer Blockbuster Kickoff
+      month_day: "06-01"
+      territories: [US, CA, GB, AU]
+      genres: [action, sci-fi]
+      lift: 1.4
+    - name: Midsummer Movie Night
+      month_day: "06-21"
+      territories: [SE, DE, NL]
+      genres: [comedy, family]
+      lift: 1.4
+    - name: Fright Night
+      month_day: "10-31"
+      territories: [US, CA, GB, IE, MX]
+      genres: [horror]
+      lift: 1.5
+    - name: Winter Family Festival
+      month_day: "12-24"
+      territories: []
+      genres: [family, animation]
+      lift: 1.5
+- id: outlook_trends
+  block: forecast_trends
+  inputs:
+    as_of_date: $kpis.as_of_date
+    moments: $scan_moments.moments
+  settings:
+    method: auto
+- id: outlook_rights_w01
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w01_start
+    launch_end: $outlook_weeks.w01_end
+- id: outlook_rights_w02
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w02_start
+    launch_end: $outlook_weeks.w02_end
+- id: outlook_rights_w03
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w03_start
+    launch_end: $outlook_weeks.w03_end
+- id: outlook_rights_w04
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w04_start
+    launch_end: $outlook_weeks.w04_end
+- id: outlook_rights_w05
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w05_start
+    launch_end: $outlook_weeks.w05_end
+- id: outlook_rights_w06
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w06_start
+    launch_end: $outlook_weeks.w06_end
+- id: outlook_rights_w07
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w07_start
+    launch_end: $outlook_weeks.w07_end
+- id: outlook_rights_w08
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w08_start
+    launch_end: $outlook_weeks.w08_end
+- id: outlook_rights_w09
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w09_start
+    launch_end: $outlook_weeks.w09_end
+- id: outlook_rights_w10
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w10_start
+    launch_end: $outlook_weeks.w10_end
+- id: outlook_rights_w11
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w11_start
+    launch_end: $outlook_weeks.w11_end
+- id: outlook_rights_w12
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w12_start
+    launch_end: $outlook_weeks.w12_end
+- id: outlook_rights_w13
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w13_start
+    launch_end: $outlook_weeks.w13_end
+- id: outlook_rights_w14
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w14_start
+    launch_end: $outlook_weeks.w14_end
+- id: outlook_rights_w15
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w15_start
+    launch_end: $outlook_weeks.w15_end
+- id: outlook_rights_w16
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w16_start
+    launch_end: $outlook_weeks.w16_end
+- id: outlook_rights_w17
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w17_start
+    launch_end: $outlook_weeks.w17_end
+- id: outlook_rights_w18
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w18_start
+    launch_end: $outlook_weeks.w18_end
+- id: outlook_rights_w19
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w19_start
+    launch_end: $outlook_weeks.w19_end
+- id: outlook_rights_w20
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w20_start
+    launch_end: $outlook_weeks.w20_end
+- id: outlook_rights_w21
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w21_start
+    launch_end: $outlook_weeks.w21_end
+- id: outlook_rights_w22
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w22_start
+    launch_end: $outlook_weeks.w22_end
+- id: outlook_rights_w23
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w23_start
+    launch_end: $outlook_weeks.w23_end
+- id: outlook_rights_w24
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w24_start
+    launch_end: $outlook_weeks.w24_end
+- id: outlook_rights_w25
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w25_start
+    launch_end: $outlook_weeks.w25_end
+- id: outlook_rights_w26
+  block: decide_rights
+  inputs:
+    clauses: $reviewed.clauses
+    contracts: $contracts.contracts
+    launch_start: $outlook_weeks.w26_start
+    launch_end: $outlook_weeks.w26_end
+- id: outlook
+  block: recommend_outlook
+  inputs:
+    as_of_date: $kpis.as_of_date
+    forecasts: $outlook_trends.forecasts
+    month_start: $outlook_weeks.month_start
+    month_end: $outlook_weeks.month_end
+    quarter_start: $outlook_weeks.quarter_start
+    quarter_end: $outlook_weeks.quarter_end
+    rights_w01: $outlook_rights_w01.results
+    rights_w02: $outlook_rights_w02.results
+    rights_w03: $outlook_rights_w03.results
+    rights_w04: $outlook_rights_w04.results
+    rights_w05: $outlook_rights_w05.results
+    rights_w06: $outlook_rights_w06.results
+    rights_w07: $outlook_rights_w07.results
+    rights_w08: $outlook_rights_w08.results
+    rights_w09: $outlook_rights_w09.results
+    rights_w10: $outlook_rights_w10.results
+    rights_w11: $outlook_rights_w11.results
+    rights_w12: $outlook_rights_w12.results
+    rights_w13: $outlook_rights_w13.results
+    rights_w14: $outlook_rights_w14.results
+    rights_w15: $outlook_rights_w15.results
+    rights_w16: $outlook_rights_w16.results
+    rights_w17: $outlook_rights_w17.results
+    rights_w18: $outlook_rights_w18.results
+    rights_w19: $outlook_rights_w19.results
+    rights_w20: $outlook_rights_w20.results
+    rights_w21: $outlook_rights_w21.results
+    rights_w22: $outlook_rights_w22.results
+    rights_w23: $outlook_rights_w23.results
+    rights_w24: $outlook_rights_w24.results
+    rights_w25: $outlook_rights_w25.results
+    rights_w26: $outlook_rights_w26.results
 - id: final_outputs
   block: finalize_media_outputs
   inputs:

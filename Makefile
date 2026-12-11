@@ -9,7 +9,7 @@ DATA_DIR ?= data/out
 SAMPLE := examples/sample_reviews
 SAMPLE_DATA_DIR ?= $(SAMPLE)/data/out
 
-.PHONY: help setup check format data eval demo compare-rights ablations sweep api media-api ui labelsheet labelcheck sample-data sample-eval sample-demo clean
+.PHONY: help setup check format data eval demo compare-rights ablations outlook-backtest outlook-report sweep api media-api ui labelsheet labelcheck sample-data sample-eval sample-demo clean
 
 help:
 	@echo "make setup         create .venv and install everything (uv)"
@@ -20,6 +20,8 @@ help:
 	@echo "make demo DATA_DIR=data/out      run usecase/usecase.yaml as a dry run"
 	@echo "make compare-rights DATA_DIR=data/out N=150   rules vs search vs whole-contract rights check"
 	@echo "make ablations DATA_DIR=data/out    each technique with and without it"
+	@echo "make outlook-backtest DATA_DIR=data/out   outlook trend models tested on past weeks"
+	@echo "make outlook-report DATA_DIR=data/out     which week next month/quarter, and which titles"
 	@echo "make sweep SEEDS=\"101 102\" EXTRA=dir   fresh-seed run with the pass test (judges' rehearsal)"
 	@echo "make api                           backend for the Studio front end (http://127.0.0.1:8765/docs)"
 	@echo "make media-api                     the Media Studio's backend (port MEDIA_PORT, default 8010); run it with make ui"
@@ -58,6 +60,12 @@ compare-rights:
 
 ablations:
 	uv run python -m research.ablations --data-dir $(DATA_DIR)
+
+outlook-backtest:
+	uv run python -m research.outlook_backtest --data-dir $(DATA_DIR)
+
+outlook-report:
+	uv run python -m research.outlook_report --data-dir $(DATA_DIR)
 
 SEEDS ?= 101 102 103 104 105
 sweep:

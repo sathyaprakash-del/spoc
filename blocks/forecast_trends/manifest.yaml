@@ -1,0 +1,88 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: forecast_trends
+version: 2.0.0
+description: Forecasts weekly search interest for every topic and territory over the 26 one-week slots after the launch week (naive, moving average, damped trend, fading hype, or seasonal models that learn yearly patterns from multi-year history), lifted by known upcoming events and an optional recurring calendar, and reports the predicted uplift against the current 12-week mean.
+use_when:
+  - Planning which week in the next month or quarter a themed channel should run.
+not_for:
+  - The judged launch-week decision, which uses the measured uplift, not a forecast.
+  - Learning yearly seasons; one year of history cannot show them.
+inputs:
+  - name: as_of_date
+    type: date
+  - name: moments
+    type: list[MomentIn]
+    description: Optional moments from scan_moments. A moment that lifts the topic's genre confirms a learned season, or, with no learned season, adds its calendar lift or at most ai_only_lift; busy_elsewhere lowers the week by busy_factor; avoid_genres marks the week to avoid.
+outputs:
+  - name: forecasts
+    type: list[TrendForecast]
+    description: One per topic, territory and future week, with the drivers (events, calendar days) that lifted it.
+  - name: event_lift
+    type: float
+    description: Lift measured from past events (1.0 when there is none or too few events).
+  - name: past_events_used
+    type: int
+  - name: method
+    type: str
+  - name: summary
+    type: str
+data_needed:
+  - raw.trends_weekly (weeks up to as_of_date only)
+  - raw.topics (topic, genre)
+  - raw.events (event_id, date, territory, related_topic)
+writes: []
+needs_approval: false
+settings:
+  horizon_weeks:
+    default: 26
+    description: Weeks to forecast (1 to 26; 26 always reach the end of next quarter).
+  first_offset_days:
+    default: 14
+    description: Days from as_of_date to the first forecast week (the week after the launch week).
+  method:
+    default: auto
+    description: naive, moving_avg, damped (Holt's damped trend), fade (the gap to the long-run mean shrinks by phi a week), seasonal_naive (same week last year), seasonal_fade (fade x a yearly season index learned from past years) or auto (seasonal_fade with enough years of history, else fade).
+  window_weeks:
+    default: 12
+    description: Weeks in the moving average and in the current mean for uplift.
+  alpha:
+    default: 0.5
+    description: Damped trend level smoothing.
+  beta:
+    default: 0.3
+    description: Damped trend slope smoothing.
+  phi:
+    default: 0.8
+    description: Weekly damping of the trend (damped) or of the gap to normal (fade); 1 = never.
+  use_events:
+    default: true
+    description: Lift weeks with a known upcoming event by the lift measured from past events.
+  min_events_for_lift:
+    default: 3
+    description: Past events needed before an event lift is used.
+  max_event_lift:
+    default: 3.0
+    description: Cap on the measured event lift.
+  calendar:
+    default: []
+    description: Recurring days {name, month_day MM-DD, territories, genres, lift}; lifts are planning assumptions. Not applied with a seasonal model (seasons are learned then), nor when moments are given.
+  min_season_years:
+    default: 2
+    description: Past years a season index needs; auto uses seasonal_fade from this many years plus the current one.
+  min_season_lift:
+    default: 1.15
+    description: Every past year (and its 3-week hump) must reach this lift, or it counts as noise.
+  min_season_consistency:
+    default: 0.6
+    description: The smallest yearly lift must be at least this share of the biggest (similar size each year).
+  alone_season_factor:
+    default: 0.5
+    description: Share of the boost kept when no similar theme (shared genre, same territory) has a season that week.
+  ai_only_lift:
+    default: 1.2
+    description: Cap on the lift from a model-named moment the history does not show.
+  busy_factor:
+    default: 0.9
+    description: Multiplier for a week a moment pulls viewers away (a big final, an election).
+use_case_types:
+  - decision_intelligence

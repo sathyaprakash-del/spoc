@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: outlook_weeks
+version: 2.0.0
+description: Lists the 26 one-week channel slots after the launch week and marks which make up next month (the calendar month after the launch week's month) and next quarter (the calendar quarter after it), with each week's start and end as separate outputs so rights can be checked week by week.
+use_when:
+  - A plan looks past the launch week to next month and next quarter.
+not_for:
+  - Deciding anything; it only works out dates.
+inputs:
+  - name: as_of_date
+    type: date
+outputs:
+  - name: weeks
+    type: list[OutlookWeek]
+    description: Week number, first and last day (both included), and whether it starts in next month or next quarter.
+  - name: launch_start
+    type: date
+  - name: month_start
+    type: date
+  - name: month_end
+    type: date
+  - name: month_label
+    type: str
+  - name: quarter_start
+    type: date
+  - name: quarter_end
+    type: date
+  - name: quarter_label
+    type: str
+  - name: w01_start
+    type: date
+  - name: w01_end
+    type: date
+  - name: w02_start
+    type: date
+  - name: w02_end
+    type: date
+  - name: w03_start
+    type: date
+  - name: w03_end
+    type: date
+  - name: w04_start
+    type: date
+  - name: w04_end
+    type: date
+  - name: w05_start
+    type: date
+  - name: w05_end
+    type: date
+  - name: w06_start
+    type: date
+  - name: w06_end
+    type: date
+  - name: w07_start
+    type: date
+  - name: w07_end
+    type: date
+  - name: w08_start
+    type: date
+  - name: w08_end
+    type: date
+  - name: w09_start
+    type: date
+  - name: w09_end
+    type: date
+  - name: w10_start
+    type: date
+  - name: w10_end
+    type: date
+  - name: w11_start
+    type: date
+  - name: w11_end
+    type: date
+  - name: w12_start
+    type: date
+  - name: w12_end
+    type: date
+  - name: w13_start
+    type: date
+  - name: w13_end
+    type: date
+  - name: w14_start
+    type: date
+  - name: w14_end
+    type: date
+  - name: w15_start
+    type: date
+  - name: w15_end
+    type: date
+  - name: w16_start
+    type: date
+  - name: w16_end
+    type: date
+  - name: w17_start
+    type: date
+  - name: w17_end
+    type: date
+  - name: w18_start
+    type: date
+  - name: w18_end
+    type: date
+  - name: w19_start
+    type: date
+  - name: w19_end
+    type: date
+  - name: w20_start
+    type: date
+  - name: w20_end
+    type: date
+  - name: w21_start
+    type: date
+  - name: w21_end
+    type: date
+  - name: w22_start
+    type: date
+  - name: w22_end
+    type: date
+  - name: w23_start
+    type: date
+  - name: w23_end
+    type: date
+  - name: w24_start
+    type: date
+  - name: w24_end
+    type: date
+  - name: w25_start
+    type: date
+  - name: w25_end
+    type: date
+  - name: w26_start
+    type: date
+  - name: w26_end
+    type: date
+  - name: summary
+    type: str
+data_needed: []
+writes: []
+needs_approval: false
+settings:
+  first_offset_days:
+    default: 7
+    description: Days from as_of_date to the first day of the launch week.
+  week_days:
+    default: 7
+    description: Days in each channel week.
+use_case_types:
+  - decision_intelligence

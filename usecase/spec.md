@@ -71,3 +71,21 @@ canonical format, so nothing downstream changes:
 
 Until then the use case runs on generated data (`make data SEED=n OUT=data/out`), which passes the
 Media Studio validator.
+
+## Extra: weekly channel outlook (next month and next quarter)
+
+After the judged chain, `outlook_weeks`, `forecast_trends`, 26 `decide_rights` steps (one per
+week after the launch week) and `recommend_outlook` answer: which one-week slot in next month
+(the calendar month after the launch week's month, e.g. March for a February launch) and in
+next quarter (the calendar quarter after it, e.g. April-June) is best for each theme forecast
+to trend, and which titles to run. A week belongs to the window it starts in.
+
+- Trend: a forecast from weekly search interest up to `as_of_date` only (`fade` by default: the
+  gap to the long-run level shrinks each week), lifted by upcoming events in `events.csv` (by the
+  lift measured from past events) and an optional `calendar` setting of recurring days whose
+  lifts are planning assumptions.
+- Contract: a title counts only if it is `cleared` for that exact week, by the same rules as the
+  launch week. `unclear` is never treated as allowed.
+- Money: the launch-week formulas with the forecast uplift and the latest known fill rate and CPM.
+- Advice only: nothing is written or sent, and the steps are not in `results:`, so the judged
+  results are unchanged. `make outlook-backtest` tests the trend models on past weeks.

@@ -1,0 +1,145 @@
+# yaml-language-server: $schema=../../contract/manifest.schema.json
+name: recommend_outlook
+version: 2.0.0
+description: For each topic and territory forecast to trend after the launch week, picks the most profitable one-week slot in next month and in next quarter (calendar windows after the launch week's month and quarter) where enough matching titles are cleared that exact week, and lists the titles to run with their expected revenue and clauses.
+use_when:
+  - The programming head wants to plan pop-up channels a month or a quarter ahead.
+not_for:
+  - The judged launch-week go / no-go, which forecast_economics decides.
+  - Anything sent or written; it only advises.
+inputs:
+  - name: as_of_date
+    type: date
+  - name: forecasts
+    type: list[TrendForecast]
+    description: From forecast_trends.
+  - name: month_start
+    type: date
+    description: First day of next month (from outlook_weeks).
+  - name: month_end
+    type: date
+  - name: quarter_start
+    type: date
+    description: First day of next quarter (from outlook_weeks).
+  - name: quarter_end
+    type: date
+  - name: rights_w01
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 1.
+  - name: rights_w02
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 2.
+  - name: rights_w03
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 3.
+  - name: rights_w04
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 4.
+  - name: rights_w05
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 5.
+  - name: rights_w06
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 6.
+  - name: rights_w07
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 7.
+  - name: rights_w08
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 8.
+  - name: rights_w09
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 9.
+  - name: rights_w10
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 10.
+  - name: rights_w11
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 11.
+  - name: rights_w12
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 12.
+  - name: rights_w13
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 13.
+  - name: rights_w14
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 14.
+  - name: rights_w15
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 15.
+  - name: rights_w16
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 16.
+  - name: rights_w17
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 17.
+  - name: rights_w18
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 18.
+  - name: rights_w19
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 19.
+  - name: rights_w20
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 20.
+  - name: rights_w21
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 21.
+  - name: rights_w22
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 22.
+  - name: rights_w23
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 23.
+  - name: rights_w24
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 24.
+  - name: rights_w25
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 25.
+  - name: rights_w26
+    type: list[RightsResult]
+    description: decide_rights results for outlook week 26.
+outputs:
+  - name: recommendations
+    type: list[Recommendation]
+    description: One per trending topic, territory and horizon (month, quarter); recommend with week, titles and money, or skip with the reason.
+  - name: week_status
+    type: list[WeekStatus]
+    description: Every week of next month and next quarter for each theme forecast to trend in one of them - available, not_trending or blocked (with the reason, cleared titles, hours and money).
+  - name: recommended
+    type: int
+  - name: summary
+    type: str
+data_needed:
+  - raw.costs
+  - raw.viewing_monthly
+  - raw.titles (title_id, year, duration_min, storage_tier)
+  - raw.rights_queue
+  - raw.topics
+  - clean.title_genre
+  - kpi.ad_latest
+writes: []
+needs_approval: false
+settings:
+  min_uplift:
+    default: 1.5
+    description: Forecast uplift a week needs before it is considered.
+  min_slot_minutes:
+    default: 1440
+    description: Cleared slot minutes a week needs (24 hours for the no-repeat rule).
+  max_titles_listed:
+    default: 20
+    description: Titles shown per recommendation (all cleared titles count in the money).
+  months:
+    default: 12
+    description: Months of viewing in the genre mean.
+  weeks_per_month:
+    default: 4.3
+    description: Monthly to weekly hours.
+  channel_days:
+    default: 7
+    description: Days a channel streams.
+use_case_types:
+  - decision_intelligence

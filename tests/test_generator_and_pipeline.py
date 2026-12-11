@@ -96,7 +96,8 @@ def test_sizes_and_planted_counts(data: Path) -> None:
     assert len(rows("rights_queue.csv")) >= 1500
     assert len({r["topic"] for r in rows("topics.csv")}) >= 100
     assert len(rows("events.csv")) >= 50
-    assert len({r["week"] for r in rows("trends_weekly.csv")}) == 52
+    assert len({r["week"] for r in rows("trends_weekly.csv")}) == 156  # 3 years
+    assert len({r["week"] for r in rows("ad_demand_weekly.csv")}) == 52
     labels = Counter(r["expected_rights"] for r in key["rights"])
     n = sum(labels.values())
     assert labels["unclear"] >= 0.25 * n and labels["not_cleared"] >= 0.25 * n

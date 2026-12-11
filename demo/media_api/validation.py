@@ -54,6 +54,8 @@ class PublicValidation:
         self.asof = date.fromisoformat(meta["as_of_date"])
         latest = self.asof - timedelta(days=self.asof.weekday())
         self.weeks = {(latest - timedelta(weeks=n)).isoformat() for n in range(52)}
+        self.latest_week = latest
+        self.trend_weeks: set[str] = set()
         index = self.asof.year * 12 + self.asof.month - 1
         self.months = {
             f"{(index - n) // 12:04d}-{(index - n) % 12 + 1:02d}" for n in range(1, 13)
@@ -146,7 +148,13 @@ class PublicValidation:
                 raise ValueError("Invalid topic name/year range")
             self.topics.add(row["topic"])
         elif name in ("trends_weekly", "ad_demand_weekly"):
-            if row["week"] not in self.weeks:
+            if name == "trends_weekly":
+                # trends may carry more than 52 weeks of history (whole weeks up to as_of)
+                wk = date.fromisoformat(row["week"])
+                if wk.weekday() != 0 or wk > self.latest_week:
+                    raise ValueError("Trend week must be a Monday on or before as_of_date")
+                self.trend_weeks.add(row["week"])
+            elif row["week"] not in self.weeks:
                 raise ValueError("Weekly row outside canonical 52-week window")
             if name == "trends_weekly":
                 if (
@@ -183,7 +191,9 @@ class PublicValidation:
             ):
                 raise ValueError("Amendment must target an original contract")
         if (
-            len(self.keys.get("trends_weekly", ())) != len(self.topics) * 15 * 52
+            not self.weeks <= self.trend_weeks
+            or len(self.keys.get("trends_weekly", ()))
+            != len(self.topics) * 15 * len(self.trend_weeks)
             or len(self.keys.get("ad_demand_weekly", ())) != len(GENRES) * 15 * 52
         ):
             raise ValueError(
