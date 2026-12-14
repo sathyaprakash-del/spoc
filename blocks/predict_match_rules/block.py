@@ -92,14 +92,15 @@ class PredictMatchRules(Block[MatchRulesInput, MatchRulesOutput]):
         self, inputs: MatchRulesInput, ctx: BlockContext
     ) -> BlockResult[MatchRulesOutput]:
         s = MatchRulesSettings.model_validate(ctx.settings)
+        settings = s.model_dump()
+        min_word_length = int(settings["predict_min_word_length"])
+        max_themes = int(settings["predict_max_themes"])
         held = {c.channel_id: c.themes for c in inputs.themes}
         result, matched, total = [], 0, 0
         for ch in inputs.events:
             picks = []
             for e in ch.events:
-                ev = words(
-                    f"{e.name} {e.kind} {e.suggested_note}", s.predict_min_word_length
-                )
+                ev = words(f"{e.name} {e.kind} {e.suggested_note}", min_word_length)
                 scored = sorted(
                     (
                         (
@@ -107,7 +108,7 @@ class PredictMatchRules(Block[MatchRulesInput, MatchRulesOutput]):
                                 ev
                                 & words(
                                     f"{h.theme} {h.description} {h.story_words}",
-                                    s.predict_min_word_length,
+                                    min_word_length,
                                 )
                             ),
                             h.theme,
@@ -116,7 +117,7 @@ class PredictMatchRules(Block[MatchRulesInput, MatchRulesOutput]):
                     ),
                     key=lambda x: (-x[0], x[1]),
                 )
-                chosen = [t for n, t in scored[: s.predict_max_themes] if n > 0]
+                chosen = [t for n, t in scored[:max_themes] if n > 0]
                 total += 1
                 matched += bool(chosen)
                 picks.append(

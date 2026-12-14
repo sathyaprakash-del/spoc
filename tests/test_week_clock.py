@@ -19,7 +19,7 @@ RULES = {
 
 def _t(
     tid: str, kind: str, minutes: int, theme: str = "a", series: str = "", ep: str = ""
-) -> dict:
+) -> dict[str, str]:
     return {
         "title_id": tid,
         "title": f"Title {tid}",
@@ -136,7 +136,7 @@ def test_the_weekend_peak_needs_a_fresh_film_in_the_first_minutes_of_prime_time(
     w = _week()
     prime = 19 * 60
 
-    def film(tid: str, start: float) -> dict:
+    def film(tid: str, start: float) -> dict[str, str | float]:
         return {
             **POOL[tid],
             "kind": "film",

@@ -4,10 +4,10 @@ import pytest
 
 from contract.block import make_context
 
-from .block import EVERY, PROMPTS, LoadPrompts, LoadPromptsInput
+from .block import EVERY, PROMPTS, LoadPrompts, LoadPromptsInput, LoadPromptsOutput
 
 
-def run(settings: dict | None = None):
+def run(settings: dict[str, object] | None = None) -> LoadPromptsOutput:
     return (
         LoadPrompts()
         .run(LoadPromptsInput(), make_context(settings=settings or {}))

@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import shutil
+from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from demo.media_api import worker
-from demo.media_api.app import ROOT, create_app
+from demo.media_api.app import create_app
+from usecase.run import ROOT
+
+StudioState = tuple[TestClient, Path, list[str]]
 
 ORIGIN = {"origin": "http://127.0.0.1:5173"}
 BLOCK_AT = {
@@ -17,7 +22,7 @@ BLOCK_AT = {
 
 
 @pytest.fixture
-def studio():
+def studio() -> Iterator[StudioState]:
     # the state folder is under runs/ like the real one: a registered input must be inside the repository
     tmp_path = ROOT / "runs" / "_test_studio"
     shutil.rmtree(tmp_path, ignore_errors=True)
@@ -41,7 +46,7 @@ def studio():
 
 
 def test_the_catalog_is_the_fast_pipeline_and_a_setting_can_change_in_a_draft(
-    studio,
+    studio: StudioState,
 ) -> None:
     client, _, _ = studio
     catalog = client.get("/api/media/catalog", headers=ORIGIN).json()
@@ -77,7 +82,7 @@ def test_the_catalog_is_the_fast_pipeline_and_a_setting_can_change_in_a_draft(
 
 
 def test_a_run_makes_its_own_folder_with_its_own_settings_and_the_report_reads_it(
-    studio,
+    studio: StudioState,
 ) -> None:
     client, state, jobs = studio
     dataset = client.post(
@@ -129,7 +134,7 @@ def test_a_run_makes_its_own_folder_with_its_own_settings_and_the_report_reads_i
 
 
 def test_the_predict_pipeline_is_a_pipeline_of_its_own_with_its_own_run_folder(
-    studio,
+    studio: StudioState,
 ) -> None:
     client, state, jobs = studio
     flow = client.get("/api/media/catalog?pipeline=predict", headers=ORIGIN).json()[
@@ -201,7 +206,7 @@ def test_the_predict_pipeline_is_a_pipeline_of_its_own_with_its_own_run_folder(
 
 
 def test_the_trends_pipeline_runs_from_the_saved_collection_and_writes_only_trends_csv(
-    studio,
+    studio: StudioState,
 ) -> None:
     client, state, jobs = studio
     out = ROOT / "data/out/_test_trends"

@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import shutil
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
 
 import pytest
+from pydantic import BaseModel
 
 from contract.block import make_context
 from usecase.run import ROOT, load_block, load_usecase
@@ -13,15 +17,16 @@ RUN = "runs/fast/_test_pipeline"
 
 
 @pytest.fixture
-def run_dir():
+def run_dir() -> Iterator[str]:
     yield RUN
     shutil.rmtree(ROOT / RUN, ignore_errors=True)
 
 
-def chain(usecase: str, settings: dict[str, dict]) -> dict:
+def chain(usecase: str, settings: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Runs the blocks of a use case in order, each fed from the outputs before it, as the runner does. Returns the outputs by step id."""
-    outputs: dict = {}
+    outputs: dict[str, BaseModel] = {}
     for step in load_usecase(ROOT / usecase).steps:
+        assert step.block is not None, f"{step.id} must be a block step"
         block = load_block(ROOT / "blocks", step.block).block
         wanted = {
             key: outputs[value[1:].partition(".")[0]].model_dump()[
@@ -56,7 +61,7 @@ def test_the_blocks_run_in_order_without_a_model_and_the_run_is_its_own_folder(
     )
     last = out["ads"]
     folder = ROOT / last.workspace / "out"
-    assert last.workspace == run_dir
+    assert Path(last.workspace) == Path(run_dir)
     assert last.channels == ["FC01", "FC02", "FC03", "FC04", "FC05"]
     assert (folder / "FC01_schedule_stage6.csv").exists() and (
         folder / "FC01_ad_plan_stage7.csv"

@@ -3,10 +3,10 @@ from __future__ import annotations
 import json
 
 from contract.block import make_context
-from contract.model import FakeModel
+from contract.model import FakeModel, Model
 from scout.themes import Record
 
-from .block import TagRecordsInput, TrendsTagRecords
+from .block import TagRecordsInput, TagRecordsOutput, TrendsTagRecords
 
 
 def record(i: str, text: str) -> Record:
@@ -15,7 +15,11 @@ def record(i: str, text: str) -> Record:
     )
 
 
-def run(records: list[Record], settings: dict | None = None, model=None):
+def run(
+    records: list[Record],
+    settings: dict[str, object] | None = None,
+    model: Model | None = None,
+) -> TagRecordsOutput:
     return (
         TrendsTagRecords()
         .run(

@@ -29,7 +29,23 @@ from contract.manifest import (
 from contract.store import Store, StoreError
 from usecase.run import ROOT, load_block
 
-BLOCK_DIRS = find_block_dirs(ROOT)
+
+def block_dirs_for_checks(root: Path) -> list[Path]:
+    """Include incomplete blocks while ignoring folders left with only bytecode."""
+    result = []
+    for folder in find_block_dirs(root):
+        entries = list(folder.iterdir())
+        if (
+            len(entries) == 1
+            and entries[0].name == "__pycache__"
+            and entries[0].is_dir()
+        ):
+            continue
+        result.append(folder)
+    return result
+
+
+BLOCK_DIRS = block_dirs_for_checks(ROOT)
 IDS = [str(d.relative_to(ROOT)) for d in BLOCK_DIRS]
 
 # Imports a block may not use. Any other pip library is fine (pandas, sklearn,
@@ -63,6 +79,23 @@ def test_manifest_schema_file_is_current() -> None:
 
 def test_the_sample_blocks_are_found() -> None:
     assert any("sample_reviews" in i for i in IDS)
+
+
+def test_block_discovery_ignores_cache_folders_but_keeps_incomplete_blocks(
+    tmp_path: Path,
+) -> None:
+    removed = tmp_path / "blocks" / "removed"
+    (removed / "__pycache__").mkdir(parents=True)
+    (removed / "__pycache__" / "block.pyc").write_bytes(b"cached")
+    incomplete = tmp_path / "blocks" / "incomplete"
+    incomplete.mkdir()
+    (incomplete / "block.py").write_text("", encoding="utf-8")
+    empty = tmp_path / "blocks" / "empty"
+    empty.mkdir()
+    found = block_dirs_for_checks(tmp_path)
+    assert removed not in found
+    assert incomplete in found
+    assert empty in found
 
 
 @pytest.mark.parametrize("block_dir", BLOCK_DIRS, ids=IDS)

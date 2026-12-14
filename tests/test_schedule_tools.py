@@ -36,11 +36,10 @@ def test_every_tool_is_there_and_described_for_the_agent() -> None:
 def test_titles_are_listed_only_for_planned_themes() -> None:
     theme = sorted(WEEK.planned)[0]
     films = TOOLS["list_titles"](ListTitles(theme=theme, kind="film"))
+    assert isinstance(films, list)
     assert films and all(f["kind"] == "film" and f["theme"] == theme for f in films)
-    assert (
-        "not a planned theme"
-        in TOOLS["list_titles"](ListTitles(theme="censor board"))["error"]
-    )  # skipped by the 20% rule
+    skipped = TOOLS["list_titles"](ListTitles(theme="censor board"))
+    assert isinstance(skipped, dict) and "not a planned theme" in skipped["error"]
 
 
 def test_a_series_gives_its_episodes_in_order_and_the_next_one() -> None:
@@ -50,16 +49,19 @@ def test_a_series_gives_its_episodes_in_order_and_the_next_one() -> None:
         if r["kind"] == "episode" and r["theme"] in WEEK.planned
     )
     out = TOOLS["series_episodes"](SeriesEpisodes(series_id=series))
+    assert isinstance(out, dict)
     numbers = [int(e["episode_no"]) for e in out["episodes"]]
     assert (
         numbers == sorted(numbers) and out["next_episode"] == numbers[0]
     )  # nothing played yet: the series opens with its first
-    assert "error" in TOOLS["series_episodes"](SeriesEpisodes(series_id="S999"))
+    missing = TOOLS["series_episodes"](SeriesEpisodes(series_id="S999"))
+    assert isinstance(missing, dict) and "error" in missing
 
 
 def test_fresh_films_are_those_not_aired_for_enough_days_before_the_date() -> None:
     day = str(WEEK.first_day)
     fresh = TOOLS["fresh_films"](FreshFilms(days=14, on_date=day))
+    assert isinstance(fresh, list)
     assert fresh and all(f["theme"] in WEEK.planned for f in fresh)
     last = {r["title_id"]: r["days_since"] for r in TRACK}
     assert all(
@@ -68,12 +70,12 @@ def test_fresh_films_are_those_not_aired_for_enough_days_before_the_date() -> No
     never = TOOLS["fresh_films"](
         FreshFilms(days=400, on_date=day)
     )  # only films that never aired wait that long
+    assert isinstance(never, list)
     assert never and all(not last[f["title_id"]] for f in never)
-    assert (
-        TOOLS["film_record"](FilmRecord(title_id=fresh[0]["title_id"]))["title"]
-        == fresh[0]["title"]
-    )
-    assert "error" in TOOLS["film_record"](FilmRecord(title_id="T9999"))
+    record = TOOLS["film_record"](FilmRecord(title_id=fresh[0]["title_id"]))
+    assert isinstance(record, dict) and record["title"] == fresh[0]["title"]
+    missing = TOOLS["film_record"](FilmRecord(title_id="T9999"))
+    assert isinstance(missing, dict) and "error" in missing
 
 
 def test_the_break_plan_matches_the_calculator_and_the_gap_tool_returns_episodes_that_fit() -> (
@@ -83,12 +85,15 @@ def test_the_break_plan_matches_the_calculator_and_the_gap_tool_returns_episodes
     plan = TOOLS["break_plan"](
         BreakPlan(title_id=film["title_id"], daypart="prime time")
     )
+    assert isinstance(plan, dict)
     assert (
         plan["on_air_minutes"] == on_air_minutes(float(film["duration_min"]), 15, 10)
         and plan["break_at_film_minutes"][0] == 15
     )
-    assert "error" in TOOLS["break_plan"](BreakPlan(title_id="nope"))
+    missing = TOOLS["break_plan"](BreakPlan(title_id="nope"))
+    assert isinstance(missing, dict) and "error" in missing
     gap = TOOLS["fill_gap"](FillGap(minutes=45))
+    assert isinstance(gap, list)
     assert gap and all(
         g["needs_minutes"] <= 45
         and g["kind"] == "episode"
@@ -105,6 +110,7 @@ def test_check_day_reports_what_is_wrong_with_a_short_draft() -> None:
         if r["kind"] == "film" and r["theme"] in WEEK.planned
     )
     out = TOOLS["check_day"](CheckDay(day=0, draft=[{"title_id": film}]))
+    assert isinstance(out, dict)
     assert (
         not out["ok"]
         and any("before 24:00" in e for e in out["errors"])
@@ -114,4 +120,5 @@ def test_check_day_reports_what_is_wrong_with_a_short_draft() -> None:
         "a film must start in the first 10 minutes of prime time" in e
         for e in out["errors"]
     )  # the first day is a Sunday
-    assert "error" in TOOLS["check_day"](CheckDay(day=9, draft=[]))
+    missing = TOOLS["check_day"](CheckDay(day=9, draft=[]))
+    assert isinstance(missing, dict) and "error" in missing

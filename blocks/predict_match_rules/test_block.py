@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from contract.block import make_context
 
-from .block import MatchRulesInput, PredictMatchRules
+from .block import MatchRulesInput, MatchRulesOutput, PredictMatchRules
 
 EVENT = {
     "event_id": "E1",
@@ -31,7 +31,9 @@ THEMES = [
 ]
 
 
-def run(settings: dict | None = None, event: dict = EVENT):
+def run(
+    settings: dict[str, object] | None = None, event: dict[str, str] = EVENT
+) -> MatchRulesOutput:
     inputs = MatchRulesInput(
         events=[{"channel_id": "FC01", "events": [event]}],
         themes=[{"channel_id": "FC01", "themes": THEMES}],

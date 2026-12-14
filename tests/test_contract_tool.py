@@ -16,7 +16,7 @@ CHANNEL = {
 
 
 def _write(path: Path, rows: list[dict[str, str]]) -> None:
-    with path.open("w", newline="") as f:
+    with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
@@ -25,7 +25,8 @@ def _write(path: Path, rows: list[dict[str, str]]) -> None:
 def _tool(tmp_path: Path) -> ContractTool:
     (tmp_path / "contracts").mkdir()
     (tmp_path / "contracts/C1.md").write_text(
-        "# Licence C1\n\n## Clauses\n\n§1.1 The Licensor grants FAST in IN.\n\n§4.1 Payment terms.\n"
+        "# Licence C1\n\n## Clauses\n\n§1.1 The Licensor grants FAST in IN.\n\n§4.1 Payment terms.\n",
+        encoding="utf-8",
     )
     contract = {
         "rights_holder": "H",

@@ -5,7 +5,7 @@ import pytest
 from contract.block import make_context
 from usecase.run import ROOT
 
-from .block import LoadSearchesInput, TrendsLoadSearches
+from .block import LoadSearchesInput, LoadSearchesOutput, TrendsLoadSearches
 
 pytestmark = pytest.mark.skipif(
     not (ROOT / "data/out/live").is_dir(),
@@ -13,7 +13,9 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def run(settings: dict | None = None, regions: list[str] | None = None):
+def run(
+    settings: dict[str, object] | None = None, regions: list[str] | None = None
+) -> LoadSearchesOutput:
     inputs = LoadSearchesInput(source_dir="data/out/live", regions=regions or ["IN-TN"])
     return (
         TrendsLoadSearches().run(inputs, make_context(settings=settings or {})).output

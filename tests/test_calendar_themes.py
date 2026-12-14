@@ -5,7 +5,7 @@ from fastlib import calendar_themes as ct  # noqa: E402
 
 def ev(
     i: str, d: str, kind: str, lang: str = "ta", state: str = "IN-TN", end: str = ""
-) -> dict:
+) -> dict[str, str]:
     return {
         "event_id": i,
         "date": d,

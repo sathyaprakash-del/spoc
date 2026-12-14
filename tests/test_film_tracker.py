@@ -92,6 +92,6 @@ def test_fresh_films_are_those_not_aired_for_enough_days_and_never_aired_counts(
         "B",
         "C",
     ]  # best average hours first, never aired last
-    assert (
-        film_record(rows, "A")["title"] == "Film A" and film_record(rows, "Z") is None
-    )
+    record = film_record(rows, "A")
+    assert record is not None and record["title"] == "Film A"
+    assert film_record(rows, "Z") is None

@@ -43,12 +43,20 @@ def test_the_channel_plays_back_to_back_for_the_whole_period_without_a_24_hour_r
     )  # no gaps inside a day
     last_end: dict[str, datetime] = {}
     for a in airs:
+        title_id = a["title_id"]
+        duration = a["duration_min"]
+        assert isinstance(title_id, str) and isinstance(duration, (int, float, str))
         start = datetime.fromisoformat(f"{a['date']}T{a['start']}")
-        assert a["title_id"] not in last_end or start - last_end[
-            a["title_id"]
-        ] >= timedelta(hours=24)
-        last_end[a["title_id"]] = start + timedelta(minutes=float(a["duration_min"]))
-    played = [int(a["episode_no"]) for a in airs if a["series_id"] == "S1"]
+        assert title_id not in last_end or start - last_end[title_id] >= timedelta(
+            hours=24
+        )
+        last_end[title_id] = start + timedelta(minutes=float(duration))
+    played = []
+    for airing in airs:
+        if airing["series_id"] == "S1":
+            number = airing["episode_no"]
+            assert isinstance(number, (str, int))
+            played.append(int(number))
     assert played == [
         i % 12 + 1 for i in range(len(played))
     ]  # episode 1, 2, ... 12, then 1 again
@@ -68,10 +76,12 @@ def test_a_popular_title_plays_more_often_than_a_resting_one_and_more_airings_me
     assert plays["F0"] == max(plays.values()) and min(plays.values()) < max(
         plays.values()
     )  # the rotation is not a fixed loop
-    hours = {
-        tid: sum(a["viewing_hours"] for a in airs if a["title_id"] == tid)
-        for tid in plays
-    }
+    hours = dict.fromkeys(plays, 0.0)
+    for airing in airs:
+        title_id = airing["title_id"]
+        viewing_hours = airing["viewing_hours"]
+        assert isinstance(title_id, str) and isinstance(viewing_hours, (int, float))
+        hours[title_id] += viewing_hours
     assert hours["F0"] == max(hours.values())
 
 

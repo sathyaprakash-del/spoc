@@ -119,9 +119,12 @@ def test_removed_themes_are_tried_on_titles_nobody_holds_and_what_is_missing_is_
     assert len(added) == 29 and "T0" not in {
         r["title_id"] for r in added
     }  # 29 x 160 min = 77 h, 46% of the week
+    accepted = plan["accepted"]
+    rescued = plan["rescued"]
+    assert isinstance(accepted, list) and isinstance(rescued, list)
     assert (
-        plan["accepted"][-1]["theme"] == "politics"
-        and plan["rescued"][0]["share_percent"] > 20
+        accepted[-1]["theme"] == "politics"
+        and rescued[0]["share_percent"] > 20
         and plan["open_slot_percent"] == 0.0
     )
     few = {
@@ -130,10 +133,9 @@ def test_removed_themes_are_tried_on_titles_nobody_holds_and_what_is_missing_is_
         "open_slot_percent": 40.0,
     }  # too few titles: not rescued, the open slot stays
     assert rescue(few, [], history, candidates, titles[:5], usable, RULE, n=2) == []
-    assert (
-        few["not_rescued"][0]["theme"] == "politics"
-        and few["open_slot_percent"] == 40.0
-    )
+    not_rescued = few["not_rescued"]
+    assert isinstance(not_rescued, list)
+    assert not_rescued[0]["theme"] == "politics" and few["open_slot_percent"] == 40.0
 
 
 def test_the_brief_states_the_rules_the_plan_and_the_break_calculation() -> None:

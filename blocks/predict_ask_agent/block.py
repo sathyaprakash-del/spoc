@@ -96,7 +96,9 @@ class PredictAskAgent(Block[AskAgentInput, AskAgentOutput]):
         self, inputs: AskAgentInput, ctx: BlockContext
     ) -> BlockResult[AskAgentOutput]:
         s = Settings.model_validate(ctx.settings)
-        if not s.use_agent or ctx.model is None:
+        settings = s.model_dump()
+        max_themes = int(settings["predict_max_themes"])
+        if not settings["use_agent"] or ctx.model is None:
             ctx.note(
                 "the agent is off or no model is available: the rules decide alone"
             )
@@ -143,7 +145,7 @@ class PredictAskAgent(Block[AskAgentInput, AskAgentOutput]):
                 if (
                     a.event_id in ids
                     and a.themes
-                    and len(a.themes) <= s.predict_max_themes
+                    and len(a.themes) <= max_themes
                     and all(t in themes for t in a.themes)
                 ):
                     picks.append(Pick(event_id=a.event_id, themes=a.themes, why=a.why))

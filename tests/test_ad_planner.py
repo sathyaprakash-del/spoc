@@ -8,6 +8,8 @@ DEMAND = {
     "extra_over_expected": 2,
     "min_share_of_expected": 0.8,
 }
+
+
 TIERS = {
     "tiers": {
         "gold": {"price": 300},
@@ -66,7 +68,9 @@ def test_a_valid_agent_answer_is_used_and_a_bad_one_falls_back() -> None:
 
 
 def test_tier_split_adds_up_and_follows_the_peak_mix() -> None:
-    n = ad_planner.split_ads(19, TIERS["peak_mix"])
+    peak_mix = TIERS["peak_mix"]
+    assert isinstance(peak_mix, dict)
+    n = ad_planner.split_ads(19, peak_mix)
     assert sum(n.values()) == 19 and n["gold"] > n["silver"] > n["bronze"]
     off = ad_planner.split_ads(19, ad_planner.target_mix("late night", TIERS))
     assert off["bronze"] > off["gold"]

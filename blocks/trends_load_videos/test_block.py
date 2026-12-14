@@ -5,7 +5,7 @@ import pytest
 from contract.block import make_context
 from usecase.run import ROOT
 
-from .block import LoadVideosInput, TrendsLoadVideos
+from .block import LoadVideosInput, LoadVideosOutput, TrendsLoadVideos
 
 pytestmark = pytest.mark.skipif(
     not (ROOT / "data/out/live").is_dir(),
@@ -13,7 +13,9 @@ pytestmark = pytest.mark.skipif(
 )
 
 
-def run(settings: dict | None = None, regions: list[str] | None = None):
+def run(
+    settings: dict[str, object] | None = None, regions: list[str] | None = None
+) -> LoadVideosOutput:
     inputs = LoadVideosInput(source_dir="data/out/live", regions=regions or ["IN-TN"])
     return TrendsLoadVideos().run(inputs, make_context(settings=settings or {})).output
 

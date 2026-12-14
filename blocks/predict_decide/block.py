@@ -104,6 +104,7 @@ class PredictDecide(Block[DecideInput, DecideOutput]):
 
     def run(self, inputs: DecideInput, ctx: BlockContext) -> BlockResult[DecideOutput]:
         s = Settings.model_validate(ctx.settings)
+        max_themes = int(s.model_dump()["predict_max_themes"])
         first = date.fromisoformat(inputs.first_day)
         held = {c.channel_id: {h.theme: h for h in c.themes} for c in inputs.themes}
         rules = {
@@ -129,9 +130,7 @@ class PredictDecide(Block[DecideInput, DecideOutput]):
                 )
                 by[source] += 1
                 d = date.fromisoformat(e.date)
-                for t in (chosen.themes[: s.predict_max_themes] if chosen else []) or [
-                    ""
-                ]:
+                for t in (chosen.themes[:max_themes] if chosen else []) or [""]:
                     h = held.get(ch.channel_id, {}).get(t)
                     rows.append(
                         Row(
@@ -142,11 +141,11 @@ class PredictDecide(Block[DecideInput, DecideOutput]):
                     )  # fmt: skip
             result.append(ChannelRows(channel_id=ch.channel_id, rows=rows))
         summary = f"decided by the agent {by['agent']}, by the rules {by['rule']}, no theme {by['none']}"
-        for cid, h in held.items():
-            for r in next((c.rows for c in result if c.channel_id == cid), []):
-                if r.theme and r.theme not in h:
+        for cid, channel_themes in held.items():
+            for row in next((c.rows for c in result if c.channel_id == cid), []):
+                if row.theme and row.theme not in channel_themes:
                     raise ValueError(
-                        f"{cid}: {r.theme!r} is not a theme the channel holds"
+                        f"{cid}: {row.theme!r} is not a theme the channel holds"
                     )
         ctx.note(summary)
         return ctx.result(DecideOutput(rows=result, summary=summary))

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 
 from contract.block import make_context
 from contract.model import FakeModel
 
-from .block import AskAgentInput, PredictAskAgent
+from .block import AskAgentInput, AskAgentOutput, PredictAskAgent
 
 EVENT = {
     "event_id": "E1",
@@ -27,7 +28,9 @@ THEMES = [
 ]
 
 
-def ask(answer: dict | None, settings: dict | None = None):
+def ask(
+    answer: Mapping[str, object] | None, settings: dict[str, object] | None = None
+) -> AskAgentOutput:
     model = (
         FakeModel([json.dumps({"tool": "final_answer", "args": answer})])
         if answer

@@ -13,10 +13,10 @@ def test_the_settings_have_defaults_and_bounds() -> None:
 def test_an_input_outside_the_workspace_is_refused() -> None:
     import pytest
 
-    from .block import FastIn
+    from fastlib.runtime import FastPromptIn
 
     ctx = make_context(
         settings={"run_dir": "/tmp/x"} if "run_dir" in Settings.model_fields else {}
     )
     with pytest.raises((ValueError, FileNotFoundError)):
-        FastAdPlan().run(FastIn(workspace="../../etc"), ctx)
+        FastAdPlan().run(FastPromptIn(workspace="../../etc"), ctx)

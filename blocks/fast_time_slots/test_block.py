@@ -1,20 +1,22 @@
 from __future__ import annotations
 
 import shutil
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
 from contract.block import make_context
 from fastlib import runtime as fast_blocks
+from fastlib.runtime import FastIn
 
-from .block import FastIn, FastTimeSlots, Settings
+from .block import FastTimeSlots, Settings
 
 RUN = "runs/fast/_test_time_slots"
 
 
 @pytest.fixture
-def workspace():
+def workspace() -> Iterator[Path]:
     ws = fast_blocks.new_workspace(RUN)
     yield ws
     shutil.rmtree(ws, ignore_errors=True)
@@ -22,7 +24,8 @@ def workspace():
 
 def test_the_settings_have_defaults_and_bounds() -> None:
     s = Settings()
-    assert s.channel_language == "ta" and s.model_dump()["dayparts"]
+    values = s.model_dump()
+    assert values["channel_language"] == "ta" and values["dayparts"]
     with pytest.raises(ValueError):
         Settings(channel_language="xx")
 

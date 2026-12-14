@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -106,7 +108,9 @@ def test_a_workspace_or_channel_that_does_not_exist_is_refused(
     assert client.get("/api/media/fast/fast/overview?language=xx").status_code == 422
 
 
-def test_the_signed_in_browser_session_reaches_the_fast_endpoints(tmp_path) -> None:
+def test_the_signed_in_browser_session_reaches_the_fast_endpoints(
+    tmp_path: Path,
+) -> None:
     """The session cookie is only sent under /api/media, so the FAST endpoints must live there."""
     from demo.media_api.app import create_app
 
@@ -151,7 +155,7 @@ def test_the_predict_results_are_listed_for_the_channels_of_a_language(
 
 
 def test_the_trends_output_is_counted_and_its_records_can_be_filtered(
-    client: TestClient, tmp_path, monkeypatch
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     file = tmp_path / "trends.csv"
     file.write_text(

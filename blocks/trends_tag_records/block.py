@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -58,7 +59,7 @@ class TrendsTagRecords(Block[TagRecordsInput, TagRecordsOutput]):
     ) -> BlockResult[TagRecordsOutput]:
         s = Settings.model_validate(ctx.settings)
         records = inputs.records
-        cache: dict = {}
+        cache: dict[str, Any] = {}
         path = (ROOT / inputs.source_dir / "theme_cache.json").resolve()
         if s.use_cache and path.is_file() and (ROOT / "data").resolve() in path.parents:
             cache = json.loads(path.read_text(encoding="utf-8"))

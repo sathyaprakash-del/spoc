@@ -8,7 +8,7 @@ from data.rewrite_rights import main, restyle, short_themes  # noqa: E402
 
 
 def _write(path: Path, rows: list[dict[str, str]]) -> None:
-    with path.open("w", newline="") as f:
+    with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
@@ -39,7 +39,8 @@ def test_only_date_cases_are_rewritten_and_everything_changes_together(
     out.mkdir()
     for cid in ("C1", "C2"):
         (src / "contracts" / f"{cid}.md").write_text(
-            "# x\n\n§1.1 The licence period starts on 1 March 2025 and ends on 4 June 2026, inclusive.\n"
+            "# x\n\n§1.1 The licence period starts on 1 March 2025 and ends on 4 June 2026, inclusive.\n",
+            encoding="utf-8",
         )
     base = {
         "rights_holder": "H",
@@ -85,7 +86,8 @@ def test_only_date_cases_are_rewritten_and_everything_changes_together(
     _write(out / "FC1_theme_movies_stage5.csv", stage5)
     log = main("FC1", src, out)
     decisions = {
-        r["title_id"]: r for r in csv.DictReader((src / "rights_decisions.csv").open())
+        r["title_id"]: r
+        for r in csv.DictReader((src / "rights_decisions.csv").open(encoding="utf-8"))
     }
     assert [decisions[t]["rights"] for t in ("T1", "T2", "T3")] == [
         "cleared",
@@ -94,24 +96,26 @@ def test_only_date_cases_are_rewritten_and_everything_changes_together(
     ]  # the OTT-only contract stays blocked
     assert decisions["T1"]["rewritten"] == "yes" and decisions["T3"]["rewritten"] == ""
     scope = {
-        r["contract_id"]: r for r in csv.DictReader((src / "contract_scope.csv").open())
+        r["contract_id"]: r
+        for r in csv.DictReader((src / "contract_scope.csv").open(encoding="utf-8"))
     }
     assert (
         scope["C1"]["window_end"] == "2027-12-31"
         and scope["C1"]["case"] == "clear"
         and scope["C2"]["case"] == "ott_exclusive"
     )
-    assert (
-        "ends on 31 December 2027" in (src / "contracts/C1.md").read_text()
-        and "4 June 2026" in (src / "contracts/C2.md").read_text()
-    )
+    assert "ends on 31 December 2027" in (src / "contracts/C1.md").read_text(
+        encoding="utf-8"
+    ) and "4 June 2026" in (src / "contracts/C2.md").read_text(encoding="utf-8")
     assert {(r["kind"], r["id"]) for r in log} == {
         ("contract text", "C1"),
         ("contract", "C1"),
         ("decision", "T1"),
         ("decision", "T2"),
     }
-    assert len(list(csv.DictReader((src / "rewrite_log.csv").open()))) == len(log)
+    assert len(
+        list(csv.DictReader((src / "rewrite_log.csv").open(encoding="utf-8")))
+    ) == len(log)
 
 
 def test_the_theme_sentence_holds_at_most_three_story_words() -> None:

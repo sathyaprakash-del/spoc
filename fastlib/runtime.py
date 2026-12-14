@@ -13,6 +13,8 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from contract.block import BlockContext, BlockResult
+
 FAST = Path(__file__).resolve().parent
 ROOT = FAST.parent
 
@@ -315,7 +317,9 @@ STAGES = {
 }  # fmt: skip
 
 
-def run_stage(stage: str, inputs: FastIn, ctx, s: BaseModel) -> Any:
+def run_stage(
+    stage: str, inputs: FastIn, ctx: BlockContext, s: BaseModel
+) -> BlockResult[FastOut]:
     """Opens the workspace, runs one stage for the channels of the chosen language, records what it did."""
     run = open_workspace(inputs, s)
     src, out = run / "in", run / "out"
