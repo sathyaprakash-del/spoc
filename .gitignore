@@ -3,6 +3,24 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+
+# Test suites, fixtures and standalone test runners stay local.
+tests/
+test/
+__tests__/
+test_*.py
+*_test.py
+test.py
+conftest.py
+*.test.*
+*.spec.*
+test-*.js
+test-*.jsx
+test-*.mjs
+test-*.cjs
+test-*.ts
+test-*.tsx
+
 .env
 # The saved collection of the Trends finder and the Trends pipeline's file are generated
 data/out/live/
