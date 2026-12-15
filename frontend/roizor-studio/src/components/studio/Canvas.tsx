@@ -556,7 +556,9 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
   // Which side ports a line actually meets: a connector to the step below leaves the card's bottom and enters the
   // next one's top, so those cards' side dots stay hidden (the out dot shows on hover, as the handle to drag)
   // Steps nothing leads into yet (the trigger aside) get a short dashed stub at their input, until they're connected
-  const unlinked = graph.nodes.filter((n) => defOf(n).kind !== "trigger" && !graph.edges.some((e) => e.to === n.id));
+  // A step with no way in but a way out is where the flow starts (there's no trigger block): no stub for it
+  const starts = new Set(graph.nodes.filter((n) => defOf(n).kind !== "trigger" && !graph.edges.some((e) => e.to === n.id) && graph.edges.some((e) => e.from === n.id)).map((n) => n.id));
+  const unlinked = graph.nodes.filter((n) => defOf(n).kind !== "trigger" && !graph.edges.some((e) => e.to === n.id) && !starts.has(n.id));
   const linkedIn = new Set([...edges.filter(({ geo, to }) => geo.end[0] === to.x).map(({ to }) => to.id), ...unlinked.map((n) => n.id)]);
   const linkedOut = new Set(edges.filter(({ geo, from }) => geo.start[0] === from.x + NODE_W).map(({ from }) => from.id));
   const cls = (edge: FlowEdge, active: boolean) =>
@@ -591,7 +593,7 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
         aria-roledescription="canvas"
       >
         <div className="flow-world" data-glide={glide || undefined} style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})` }}>
-          {stageNames.map((name, i) => (
+          {stageNames.map((name, i) => stageCounts[i] === 0 && stageCounts.slice(i).every((c) => c === 0) && steps.length > 0 ? null : (
             <div key={name} className="flow-stage" style={{ transform: `translate(${(i + 1) * COL_W}px, 0px)`, width: NODE_W }}>
               <StageHeader number={i + 1} title={name} steps={stageCounts[i]} />
             </div>
@@ -674,6 +676,7 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
                   selected={selected === node.id}
                   run={run[node.id]}
                   runMs={runMs[node.id]}
+                  start={starts.has(node.id)}
                   onSelect={() => {
                     pickedHere.current = flow.selected !== node.id;
                     flow.select(node.id);
@@ -733,8 +736,12 @@ export function Canvas({ flow, run = {}, runMs = {}, checks = null, simulated, o
       <div className="flow-overlay flow-overlay--top">
         <div className="canvas-chips">
           <Badge title="Steps are the cards in the stages; the trigger and the failure path aren't counted">{steps.length === 1 ? "1 step" : `${steps.length} steps`}</Badge>
-          <Badge tone="purple" title="AI explains the numbers; it never decides or changes data">{`${ai} AI ${ai === 1 ? "step" : "steps"}`}</Badge>
-          <Badge title={kindChanges ? "It writes to a target system, only after an approval" : "Read-only: it never changes a system"}>{approvals === 1 ? "1 approval" : `${approvals} approvals`}</Badge>
+          {ai > 0 && <Badge tone="purple" title="AI explains the numbers; it never decides or changes data">{`${ai} AI ${ai === 1 ? "step" : "steps"}`}</Badge>}
+          {approvals > 0 ? (
+            <Badge title="It writes to a target system, only after an approval">{approvals === 1 ? "1 approval" : `${approvals} approvals`}</Badge>
+          ) : (
+            !kindChanges && <Badge title="Read-only: it never changes a system">Read-only</Badge>
+          )}
           <span className="canvas-chips__sep" aria-hidden />
           {/* One readiness chip: the first thing still open. The rest of the state is in its tooltip, and in full under Manage */}
           {(() => {

@@ -17,8 +17,10 @@ import { MessageActions } from "@/components/ui/message-actions";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TextArea } from "@/components/ui/text-area";
 import { ThinkingLoader } from "@/components/ui/thinking-loader";
+import { Tooltip } from "@/components/ui/tooltip";
 import { ToolCallCard, ToolCallGroup } from "@/components/ui/tool-call-card";
 import { answer, capabilities, suggestionsFor, type AssistantAction, type AssistantContext, type Reply } from "@/lib/assistant";
+import { AnswerChart } from "./AnswerChart";
 import { CheckIcon, SparklesIcon, XIcon } from "@/lib/icons";
 import { Icon } from "./Icon";
 import { readableSource, sourceHref, type AskOptions } from "@/lib/assistantApi";
@@ -143,6 +145,73 @@ export function CitationSource({ citation }: { citation: { title: string; uri: s
   </>;
 }
 
+/** The shortest time an answer "thinks" before it shows, behind the skeleton */
+const MIN_THINKING_MS = 1000;
+
+/** Grey lines where the answer will be, while it's on its way */
+function AnswerSkeleton() {
+  return (
+    <div className="assistant__skeleton" aria-hidden="true">
+      <span /><span /><span />
+    </div>
+  );
+}
+
+/** A fresh answer types out at least this fast (characters a millisecond)… */
+const TYPE_MIN_RATE = 0.09;
+/** …and never takes longer than this, however long it is */
+const TYPE_MAX_MS = 1500;
+
+/** A half-typed `**bold` or `code` would show its markers until it closes: close it for now */
+function closeMarkup(text: string) {
+  let out = text;
+  if ((out.split("**").length - 1) % 2) out += "**";
+  if ((out.replace(/\*\*/g, "").split("`").length - 1) % 2) out += "`";
+  return out;
+}
+
+/** The answer's text and its points, typed out fast when the answer has just arrived; what comes after it (the
+ *  changes to apply, links, sources) shows once the typing is done. An answer seen before shows whole */
+function TypedAnswer({ text, points, ordered, fresh, onType, after }: {
+  text: string; points: string[]; ordered: boolean; fresh: boolean; onType: () => void; after: ReactNode;
+}) {
+  const total = text.length + points.reduce((n, p) => n + p.length, 0);
+  const [animate] = useState(() => fresh && total > 0 && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  const [n, setN] = useState(animate ? 0 : total);
+  const typed = useRef(onType);
+  typed.current = onType;
+  useEffect(() => {
+    if (!animate) return;
+    const rate = Math.max(TYPE_MIN_RATE, total / TYPE_MAX_MS);
+    const start = performance.now();
+    let frame = requestAnimationFrame(function step(t) {
+      const next = Math.min(total, Math.round((t - start) * rate));
+      setN(next);
+      typed.current();
+      if (next < total) frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const typing = n < total;
+  let left = Math.max(0, n - text.length);
+  const shownPoints = points.map((p) => { const part = p.slice(0, left); left = Math.max(0, left - p.length); return part; }).filter(Boolean);
+  const List = ordered ? "ol" : "ul";
+  return (
+    <>
+      <div className="assistant__answer" data-typing={typing || undefined}>
+        <AssistantReply text={closeMarkup(text.slice(0, n))} />
+      </div>
+      {shownPoints.length > 0 && (
+        <List className="assistant__points" aria-label={ordered ? "Steps" : "Answer details"}>
+          {shownPoints.map((p, i) => <li key={i}><ReplyInline text={closeMarkup(p)} /></li>)}
+        </List>
+      )}
+      {!typing && <div className="assistant__after">{after}</div>}
+    </>
+  );
+}
+
 export function AssistantPanel<A extends { label: string } = AssistantAction>({ engine, messages, onMessages, onAction, onShowStep, onClose, headerActions, history }: {
   engine: AssistantEngine<A>;
   messages: Message<A>[];
@@ -175,7 +244,8 @@ export function AssistantPanel<A extends { label: string } = AssistantAction>({ 
     const entry = inflight.get(requestId);
     if (!entry || entry.owner !== self.current) return;
     inflight.delete(requestId);
-    commit(all.current.map((m) => m.request === requestId && m.pending ? { ...m, reply, pending: false, progress: undefined, readyAt: Date.now(), took: Date.now() - entry.started } : m));
+    // A fast answer still waits out the skeleton, so it doesn't flash in
+    commit(all.current.map((m) => m.request === requestId && m.pending ? { ...m, reply, pending: false, progress: "Writing the answer", readyAt: Math.max(Date.now(), entry.started + MIN_THINKING_MS), took: Date.now() - entry.started } : m));
   };
   /** Takes over a request in flight: its progress and answer now land in this panel */
   const attach = (requestId: string) => {
@@ -249,7 +319,7 @@ export function AssistantPanel<A extends { label: string } = AssistantAction>({ 
         commit([...all.current, { id, request: requestId, question, reply: empty, pending: true, progress: "Checking the authorized business context", contextKey: key, readyAt: Infinity, took: 0, applied: [] }]);
         attach(requestId);
       } else {
-        const took = Math.min(2400, 700 + reply.checks.length * 320);
+        const took = Math.min(2400, Math.max(MIN_THINKING_MS, 700 + reply.checks.length * 320));
         commit([...all.current, { id, question, reply, contextKey: key, readyAt: Date.now() + took, took, applied: [] }]);
       }
     } catch (error) {
@@ -275,7 +345,7 @@ export function AssistantPanel<A extends { label: string } = AssistantAction>({ 
         title="Assistant"
         titleBadge={engine.areaLabel && <Badge className="assistant-area-label" tone="purple">{engine.areaLabel}</Badge>}
         subtitle={engine.subtitle ?? "Suggests changes; you apply them"}
-        actions={<>{headerActions}{onClose && <IconButton variant="ghost" size="sm" icon={XIcon} label="Close the assistant" onClick={onClose} />}</>}
+        actions={<>{headerActions}{onClose && <Tooltip content="Close the assistant" side="bottom" delay={300}><IconButton variant="ghost" size="sm" icon={XIcon} label="Close the assistant" onClick={onClose} /></Tooltip>}</>}
       />
       <ScrollArea className="panel__body" fade>
         {history ?? <div className="assistant">
@@ -307,11 +377,12 @@ export function AssistantPanel<A extends { label: string } = AssistantAction>({ 
                       <ThinkingLoader
                         size="sm"
                         variant="plain"
-                        phases={m.pending ? [m.progress ?? "Reading authorized knowledge"] : ["Reading the flow", r.checks.length > 1 ? `Checking ${things(r.checks.length)}` : "Checking the flow", "Writing the answer"]}
-                        phase={m.pending ? 0 : undefined}
+                        phases={m.request ? [m.progress ?? "Reading authorized knowledge"] : ["Reading the flow", r.checks.length > 1 ? `Checking ${things(r.checks.length)}` : "Checking the flow", "Writing the answer"]}
+                        phase={m.request ? 0 : undefined}
                         interval={Math.max(240, Math.round(m.took / 3))}
                       />
                     )}
+                    {!ready && <AnswerSkeleton />}
                     {ready && (
                       <>
                         {r.checks.length > 0 && (
@@ -321,14 +392,14 @@ export function AssistantPanel<A extends { label: string } = AssistantAction>({ 
                             ))}
                           </ToolCallGroup>
                         )}
-                        <div className="assistant__answer">
-                          <AssistantReply text={r.text} />
-                        </div>
-                        {!!r.points?.length && (
-                          /\b(step[ -]by[ -]step|steps|how (do|can|should) i|walk me through)\b/i.test(m.question)
-                            ? <ol className="assistant__points" aria-label="Steps">{r.points.map((p, i) => <li key={i}><ReplyInline text={p} /></li>)}</ol>
-                            : <ul className="assistant__points" aria-label="Answer details">{r.points.map((p, i) => <li key={i}><ReplyInline text={p} /></li>)}</ul>
-                        )}
+                        <TypedAnswer
+                          text={r.text}
+                          points={r.points ?? []}
+                          ordered={/\b(step[ -]by[ -]step|steps|how (do|can|should) i|walk me through)\b/i.test(m.question)}
+                          fresh={now - m.readyAt < 1000}
+                          onType={() => end.current?.scrollIntoView({ block: "nearest" })}
+                          after={<>
+                        {r.chart && <AnswerChart chart={r.chart} />}
                         {r.actions.length > 0 && (
                           <div className="assistant__apply" role="group" aria-label="Suggested changes">
                             {r.actions.map((a, i) => {
@@ -372,6 +443,8 @@ export function AssistantPanel<A extends { label: string } = AssistantAction>({ 
                           </details>
                         )}
                         <MessageActions text={plain} actions={["copy", "feedback"]} label="Answer actions" />
+                          </>}
+                        />
                       </>
                     )}
                   </div>

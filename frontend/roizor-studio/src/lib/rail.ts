@@ -16,11 +16,14 @@ const read = (): boolean | null => {
   }
 };
 
-export function useRailOpen(fallback: boolean): [open: boolean, toggle: () => void] {
-  const [saved, setSaved] = useState<boolean | null>(read);
+export function useRailOpen(fallback: boolean, opts?: { remember?: boolean }): [open: boolean, toggle: () => void] {
+  const remember = opts?.remember ?? true;
+  // A page that doesn't remember (the studio) always opens with `fallback` and keeps a toggle to this visit
+  const [saved, setSaved] = useState<boolean | null>(remember ? read : null);
   const open = saved ?? fallback;
   const toggle = () => {
     const next = !open;
+    if (!remember) return setSaved(next);
     try {
       localStorage.setItem(KEY, next ? "open" : "closed");
     } catch {

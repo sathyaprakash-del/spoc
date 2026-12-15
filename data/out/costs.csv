@@ -1,0 +1,6 @@
+key,value
+impressions_per_viewing_hour,12
+ad_minutes_per_hour,6
+prep_cost_per_hour_cold,1800
+prep_cost_per_hour_warm,900
+stream_cost_per_channel_day,12000

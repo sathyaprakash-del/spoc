@@ -56,6 +56,18 @@ function baseOf(name: string, unit: Unit) {
   }
 }
 
+/** Formats a figure the way a sample reading of the same KPI is written (its %, pts, £ or ×), for a chart's axis
+ *  and tooltips: the same units as its card, without repeating the rules */
+export function formatLike(sample: string) {
+  return (v: number) => {
+    if (sample.endsWith("pts")) return `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)} pts`;
+    if (sample.endsWith("%")) return `${v.toFixed(1)}%`;
+    if (sample.startsWith("£")) return v >= 1e6 ? `£${(v / 1e6).toFixed(2)}M` : `£${(v / 1e3).toFixed(1)}K`;
+    if (sample.endsWith("×")) return `${v.toFixed(2)}×`;
+    return v.toFixed(1);
+  };
+}
+
 export function fmtValue(v: number, unit: Unit, name = "") {
   switch (unit) {
     case "pct":

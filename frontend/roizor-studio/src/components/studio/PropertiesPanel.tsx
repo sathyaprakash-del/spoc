@@ -23,6 +23,7 @@ import { useScope } from "@/lib/intake";
 import { defOf, isStep, kindLabel, needsOf, outputOf, runOrder, stageIndexOf, unsetOf, type ConfigValue, type FieldDef, type FlowEdge, type FlowNode } from "@/lib/flow";
 import type { Flow } from "@/lib/useFlow";
 import { Icon } from "./Icon";
+import { displayTitle } from "@/lib/blockInfo";
 import { KindTile } from "./StepNode";
 
 /** A side panel's header: the thing's icon on a tile, its name and a quiet line, then actions */
@@ -44,12 +45,15 @@ export function PanelHead({ icon, tile, title, titleBadge, subtitle, actions }: 
 }
 
 /** A titled section of a side panel: quiet uppercase heading, optional status on the right */
-export function PanelSection({ title, aside, className, children }: { title?: string; aside?: ReactNode; className?: string; children: ReactNode }) {
+export function PanelSection({ title, count, aside, className, children }: { title?: string; count?: number; aside?: ReactNode; className?: string; children: ReactNode }) {
   return (
     <section className={className ? `psec ${className}` : "psec"} aria-label={title}>
       {title && (
         <header className="psec__head">
-          <h3 className="eyebrow">{title}</h3>
+          <h3 className="eyebrow">
+            {title}
+            {count != null && <span className="psec__count">{count}</span>}
+          </h3>
           {aside}
         </header>
       )}
@@ -114,9 +118,35 @@ function Field({ field, value, missing, onChange }: { field: FieldDef; value: Co
   }
 }
 
+/** One fixed setting from the template: its name (and "Default" when untouched), then the value – a list as tags,
+ *  a path in mono, nothing as a quiet "None". Long values drop under the name instead of running off the panel. */
+function SettingRow({ name, value, description, set, tag }: { name: string; value: unknown; description: string; set: boolean; tag: boolean }) {
+  const label = displayTitle(name.replaceAll("_", " "));
+  const list = Array.isArray(value) ? value.map(String) : typeof value === "string" && value.includes(",") ? value.split(",").map((v) => v.trim()).filter(Boolean) : null;
+  const empty = value === null || value === undefined || value === "" || (list !== null && list.length === 0) || (typeof value === "object" && !Array.isArray(value) && value !== null && Object.keys(value as object).length === 0);
+  const text = empty ? "None" : typeof value === "boolean" ? (value ? "On" : "Off") : typeof value === "object" && !list ? JSON.stringify(value) : String(value);
+  const mono = !empty && !list && typeof value === "string" && /[/_.]/.test(value);
+  const stack = !!list || text.length > 16;
+  return (
+    <div className="pset__row" data-stack={stack || undefined} title={description || undefined}>
+      <dt>
+        <span>{label}</span>
+        {tag && !set && <span className="pset__default">Default</span>}
+      </dt>
+      <dd data-empty={empty || undefined} className={mono ? "mono" : undefined}>
+        {list && !empty ? (
+          <ul className="pset__list">{list.map((v) => <li key={v}>{displayTitle(v.replaceAll("_", " "))}</li>)}</ul>
+        ) : (
+          text
+        )}
+      </dd>
+    </div>
+  );
+}
+
 /** One connection: the other step (click to go to it), a failure tag, and unlink */
 function ConnectionRow({ edge, other, direction, onGo, onRemove }: { edge: FlowEdge; other: FlowNode | undefined; direction: "from" | "to"; onGo: () => void; onRemove: () => void }) {
-  const title = other?.title ?? "Unknown step";
+  const title = other ? displayTitle(other.title) : "Unknown step";
   return (
     <li className="conn-row">
       <span className="conn-row__dir muted small">{direction === "from" ? "From" : "To"}</span>
@@ -164,7 +194,7 @@ export function PropertiesPanel({ flow, node, onClose, runtime }: { flow: Flow; 
       <PanelHead
         icon={def.icon}
         tile={<KindTile type={node.type} />}
-        title={node.title}
+        title={displayTitle(node.title)}
         subtitle={`${kindLabel[def.kind]}${stage != null ? ` · Stage ${stage + 1}, ${stageNames[stage]}` : ""}`}
         actions={
           <>
@@ -187,14 +217,9 @@ export function PropertiesPanel({ flow, node, onClose, runtime }: { flow: Flow; 
         )}
 
         {runtime && runtime.settings.length > 0 && (
-          <PanelSection title="Settings" aside={<span className="small muted">Fixed by the template</span>}>
-            <dl className="setup__facts">
-              {runtime.settings.map((x) => (
-                <div key={x.name} style={{ display: "contents" }} title={x.description}>
-                  <dt>{x.name.replaceAll("_", " ")}</dt>
-                  <dd>{x.value === null || x.value === undefined ? "none" : typeof x.value === "boolean" ? (x.value ? "on" : "off") : String(x.value)}{x.set ? "" : " (default)"}</dd>
-                </div>
-              ))}
+          <PanelSection title="Settings" count={runtime.settings.length} aside={<span className="small muted">{runtime.settings.some((x) => x.set) ? "Fixed by the template" : "All defaults · fixed by the template"}</span>}>
+            <dl className="pset">
+              {runtime.settings.map((x) => <SettingRow key={x.name} {...x} tag={runtime.settings.some((y) => y.set)} />)}
             </dl>
           </PanelSection>
         )}
@@ -223,7 +248,7 @@ export function PropertiesPanel({ flow, node, onClose, runtime }: { flow: Flow; 
           />
         </PanelSection>
 
-        <PanelSection title="Connections" aside={<span className="eyebrow__count small muted">{incoming.length + outgoing.length}</span>}>
+        <PanelSection title="Connections" count={incoming.length + outgoing.length}>
           {(incoming.length > 0 || outgoing.length > 0) && (
             <ul className="conn-list">
               {incoming.map((e) => (
@@ -238,7 +263,7 @@ export function PropertiesPanel({ flow, node, onClose, runtime }: { flow: Flow; 
             size="sm"
             aria-label="Connect to another step"
             placeholder="Connect to…"
-            options={connectable.map((n) => ({ value: n.id, label: n.title, description: kindLabel[defOf(n).kind], icon: <Icon icon={defOf(n).icon} /> }))}
+            options={connectable.map((n) => ({ value: n.id, label: displayTitle(n.title), description: kindLabel[defOf(n).kind], icon: <Icon icon={defOf(n).icon} /> }))}
             value={null}
             onChange={(id) => flow.connect(node.id, id, def.kind === "check" && defOf(byId.get(id)!).kind === "exception" ? "fail" : "out")}
             disabled={!connectable.length}

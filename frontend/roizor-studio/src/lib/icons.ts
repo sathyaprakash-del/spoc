@@ -5,6 +5,8 @@
  */
 import {
   Activity,
+  ArrowDown,
+  ArrowUpRight,
   ArrowDownToLine,
   ArrowUpFromLine,
   Megaphone,
@@ -232,3 +234,5 @@ export const Settings2Icon = lu(Settings2);
 export const CalculatorIcon = lu(Calculator);
 export const ArrowDownToLineIcon = lu(ArrowDownToLine);
 export const ArrowUpFromLineIcon = lu(ArrowUpFromLine);
+export const ArrowDownIcon = lu(ArrowDown);
+export const ArrowUpRightIcon = lu(ArrowUpRight);

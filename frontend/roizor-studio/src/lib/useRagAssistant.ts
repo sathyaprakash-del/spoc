@@ -109,6 +109,8 @@ export function useRagAssistant<A extends { label: string }>(base: AssistantEngi
         checks: citations.map((source) => ({ name: source.live ? "Live business source" : "Knowledge source", summary: `${source.label ? `${source.label} · ` : ""}${source.title}`,
           result: [readableSource(source.excerpt), `Version: ${source.version}`, `Observed: ${source.observed_at}`, source.uri || "UI draft supplied with this question"].join("\n") })),
         followUps: answer.suggested_questions,
+        // The service answers in words; a chart of the figures asked about is drawn here, from the page's own data
+        chart: local?.chart,
         citations: citations.map((source) => ({ sourceId: source.source_id, title: `${source.label ? `${source.label} · ` : ""}${source.title}`, uri: source.uri, version: source.version, excerpt: source.excerpt })),
       };
     },

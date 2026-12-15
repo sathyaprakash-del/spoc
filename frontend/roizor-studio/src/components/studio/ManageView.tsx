@@ -21,6 +21,7 @@ import { blockersOf, readinessOf, scheduleOf, stageOf } from "@/lib/lifecycle";
 import type { Spec } from "@/lib/spec";
 import { Insight, SectionLabel, StatTabs, TileIcon, tabIdOf } from "./Dashboard";
 import { Icon } from "./Icon";
+import { Placeholder } from "./Placeholder";
 
 const when = (t: number) => new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -285,7 +286,7 @@ export function ManageView({ spec, graph, owner, onOwner, tested, running, onTes
                     ))}
                   </ol>
                 ) : (
-                  <p className="muted small">Nothing yet.</p>
+                  <Placeholder icon={HistoryIcon} size="sm" title="No history yet" text="Each change to the stage (tested, sandbox, live) is listed here." />
                 )}
               </CardContent>
             </>

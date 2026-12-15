@@ -8,7 +8,7 @@
  * the canvas to place it.
  */
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
-import { ArrowLeftIcon, BadgeCheckIcon, ChevronDownIcon, ChevronRightIcon, ArrowRightIcon, GripIcon, PlusIcon, SearchIcon, TableIcon, XIcon } from "@/lib/icons";
+import { ArrowLeftIcon, BadgeCheckIcon, ChevronDownIcon, ChevronRightIcon, CircleCheckIcon, ArrowRightIcon, GripIcon, PlusIcon, SearchIcon, TableIcon, XIcon } from "@/lib/icons";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,7 @@ import { PanelSection } from "./PropertiesPanel";
 import { KindTile } from "./StepNode";
 import { FieldHead, SpecField } from "./SpecFields";
 import { displayTitle } from "@/lib/blockInfo";
+import { Placeholder } from "./Placeholder";
 
 /**
  * One block in the library: a bordered row (affectUI's secondary Button) with the block's icon, its name and a
@@ -114,19 +115,40 @@ export function PaletteSection({ group, onAdd, onInspect, inspected, compact, op
           {group.title} <span className="eyebrow__count">{group.types.length}</span>
           {!shown && <span className="muted palette-group__hint">Always available</span>}
         </button>
+      ) : g.tables && !compact ? (
+        // The subject area's head, set apart on a soft well: its name, then the tables its blocks read
+        <header className="palette-group__head">
+          <h3 className="palette-group__name">
+            {g.icon && <span className="palette-group__icon"><Icon icon={g.icon} size={16} /></span>}
+            <span className="palette-group__titles">
+              <span className="palette-group__label">{group.title}</span>
+              <span className="palette-group__meta">{`${group.types.length} blocks · ${g.tables.length} ${g.tables.length === 1 ? "table" : "tables"}`}</span>
+            </span>
+          </h3>
+          <div className="palette-group__reads">
+            <span className="palette-group__reads-label">Reads</span>
+            <ul className="palette-group__tables" aria-label={`Tables in ${group.title}`}>
+              {g.tables.map((t) => (
+                <li key={t} title={t}>
+                  <Icon icon={TableIcon} size={12} />
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </header>
       ) : (
         <h3 className="eyebrow palette-group__title">
           {g.icon && !compact && <Icon icon={g.icon} size={12} />}
           {group.title} <span className="eyebrow__count">{group.types.length}</span>
         </h3>
       )}
-      {g.tables && !compact && (
-        <div className="palette-group__reads small muted">
-          {g.tables.length === 1 ? "Reads the table" : "Reads the tables"}
-          <ul className="palette-group__tables" aria-label={`Tables in ${group.title}`}>
-            {g.tables.map((t) => <li key={t}>{t}</li>)}
-          </ul>
-        </div>
+      {shown && g.tables && !compact && (
+        <p className="palette-group__sub">
+          <span>Blocks</span>
+          <span className="palette-group__count">{group.types.length}</span>
+          <span className="palette-group__drag">Drag onto the canvas</span>
+        </p>
       )}
       {shown && (
         <div className="palette-group__list">
@@ -331,7 +353,7 @@ export function BlockPicker({ onPick }: { onPick: (type: string) => void }) {
           {groups.map((g) => (
             <PaletteSection key={g.id} group={g} onAdd={onPick} compact />
           ))}
-          {!groups.length && <p className="muted small panel__empty">No blocks match “{query}”.</p>}
+          {!groups.length && <Placeholder kind="search" size="sm" title={`No blocks match “${query}”`} text="Try another word, or clear the search to see every block." action={<Button size="sm" variant="secondary" onClick={() => setQuery("")}>Clear search</Button>} />}
         </div>
       </ScrollArea>
     </div>
@@ -348,18 +370,35 @@ export function KpiCard({ title, id, name = title }: { title: string; id: string
 }
 
 /** One step of the Outline's run order: a numbered dot on the line that joins the steps (green when ready, gold
- *  when it needs input, purple while it's selected), its name, and its state in words */
+ *  when it needs input, purple while it's selected) and its name. Only a step that needs input says so in words:
+ *  "Ready" under every step would be noise */
 export function FlowRow({ index, label, ready, current, onSelect }: { index: number; label: string; ready: boolean; current?: boolean; onSelect?: () => void }) {
   return (
     <li className="flow-row" data-state={ready ? "ready" : "needs"} data-current={current || undefined}>
-      <button type="button" className="flow-row__label" onClick={onSelect} aria-current={current ? "step" : undefined}>
+      <button type="button" className="flow-row__label" onClick={onSelect} aria-current={current ? "step" : undefined} aria-label={`${index}. ${label}${ready ? ", ready" : ", needs input"}`}>
         {/* The number comes from data-n, so the button's text starts with the step's name */}
         <span className="flow-row__n" data-n={index} aria-hidden="true" />
         <span className="flow-row__text">
           <span className="flow-row__title">{label}</span>
-          <span className="flow-row__state">{ready ? "Ready" : "Needs input"}</span>
+          {!ready && <span className="flow-row__state">Needs input</span>}
         </span>
+        {ready && <span className="flow-row__ok" aria-hidden="true"><Icon icon={CircleCheckIcon} size={14} /></span>}
       </button>
+    </li>
+  );
+}
+
+/** A KPI of the use case, as one compact row: its icon, its name over the area it comes from, and the field that
+ *  holds it (one line; the whole path on hover) */
+function KpiRow({ kpi }: { kpi: FlowKpi }) {
+  return (
+    <li className="kpi-row" title={`${kpi.name}${kpi.from ? ` · ${kpi.from}` : " · not in the subject area"}\n${kpi.id}`}>
+      <span className="kpi-row__icon"><Icon icon={kpiIcon(kpi.name)} size={15} /></span>
+      <span className="kpi-row__text">
+        <span className="kpi-row__name">{kpi.name}</span>
+        <span className="kpi-row__from">{kpi.from ?? "Not in the subject area"}</span>
+        <code className="kpi-row__id">{kpi.id}</code>
+      </span>
     </li>
   );
 }
@@ -602,7 +641,7 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
                 {groups.map((g) => (
                   <PaletteSection key={g.id} group={g} onAdd={onAdd} onInspect={setInspected} inspected={inspected} open={!!q} />
                 ))}
-                {!groups.length && <p className="muted small panel__empty">No blocks match “{query}”.</p>}
+                {!groups.length && <Placeholder kind="search" size="sm" title={`No blocks match “${query}”`} text="Try another word, or clear the search to see every block." action={<Button size="sm" variant="secondary" onClick={() => setQuery("")}>Clear search</Button>} />}
                 {!scope.kind.changesSystem && !q && (
                   <section className="palette-group" aria-label="Write">
                     <h3 className="eyebrow palette-group__title">Write</h3>
@@ -633,31 +672,61 @@ export function LibraryPanel({ flow, onAdd, useCase, onUseCase, validated, secti
               ) : (
                 <>
                   {scope.subjects.map((s) => (
-                    <PanelSection key={s.id} title={s.name} aside={<span className="small muted">{plural(s.goldTables.length, dataAdapter ? "source table" : "gold table")}</span>}>
+                    <section key={s.id} className="data-sec" aria-label={s.name}>
+                      <header className="palette-group__head">
+                        <h3 className="palette-group__name">
+                          <span className="palette-group__icon"><Icon icon={s.icon} size={14} /></span>
+                          <span className="palette-group__label">{s.name}</span>
+                        </h3>
+                        <p className="data-sec__hint">{dataAdapter ? "The tables the pipeline reads. Open one to see its columns and rows." : "Its gold tables, ready to drag onto the canvas as sources."}</p>
+                      </header>
+                      <p className="palette-group__sub">
+                        <span>{dataAdapter ? "Source tables" : "Gold tables"}</span>
+                        <span className="palette-group__count">{s.goldTables.length}</span>
+                      </p>
                       <div className="palette-group__list">
                         {s.goldTables.map((t) => (
                           <TableItem key={t} table={t} onSelect={dataAdapter ? () => dataAdapter.onSelectTable(t) : undefined} />
                         ))}
                       </div>
-                      <p className="muted small">{`KPIs: ${s.kpis.join(" · ")}`}</p>
-                    </PanelSection>
+                    </section>
                   ))}
-                  <PanelSection title="KPIs in this use case" aside={<Badge tone="warning" dot>{`${flowKpis.length} ${dataAdapter ? "in flow" : "in gold"}`}</Badge>}>
-                    {flowKpis.map((k) => (
-                      <KpiCard key={k.id} id={k.id} name={k.name} title={k.from ? `${k.name} · ${k.from}` : `${k.name} · not in the subject area`} />
-                    ))}
-                    {!flowKpis.length && <p className="muted small">Pick a subject area or add KPIs to the spec.</p>}
-                  </PanelSection>
+                  <section className="data-sec" aria-label="KPIs">
+                    <p className="palette-group__sub">
+                      <span>KPIs</span>
+                      <span className="palette-group__count">{flowKpis.length}</span>
+                      <span className="palette-group__drag">{dataAdapter ? "Measured by the pipeline" : "In the gold layer"}</span>
+                    </p>
+                    {flowKpis.length ? (
+                      <ul className="kpi-list">
+                        {flowKpis.map((k) => <KpiRow key={k.id} kpi={k} />)}
+                      </ul>
+                    ) : (
+                      <p className="muted small">Pick a subject area or add KPIs to the spec.</p>
+                    )}
+                  </section>
                 </>
               )}{dataContent}</>)}
             {tab === "outline" && (
-              <PanelSection title="Run order" aside={<span className="small muted">{`${steps.filter((n) => !n.off && !needsOf(n, flow.graph).length).length} of ${steps.length} ready`}</span>}>
+              <section className="data-sec outline-sec" aria-label="Run order">
+                {(() => {
+                  const ready = steps.filter((n) => !n.off && !needsOf(n, flow.graph).length).length;
+                  return (
+                    <header className="outline-sec__head">
+                      <p className="palette-group__sub">
+                        <span>Run order</span>
+                        <span className="palette-group__count">{steps.length}</span>
+                        <span className="palette-group__drag">{ready === steps.length ? "All steps ready" : `${ready} of ${steps.length} ready`}</span>
+                      </p>
+                    </header>
+                  );
+                })()}
                 <ol className="flow-list">
                   {steps.map((n, i) => (
-                    <FlowRow key={n.id} index={i + 1} label={n.title} ready={!n.off && needsOf(n, flow.graph).length === 0} current={flow.selected === n.id} onSelect={() => flow.select(n.id)} />
+                    <FlowRow key={n.id} index={i + 1} label={displayTitle(n.title)} ready={!n.off && needsOf(n, flow.graph).length === 0} current={flow.selected === n.id} onSelect={() => flow.select(n.id)} />
                   ))}
                 </ol>
-              </PanelSection>
+              </section>
             )}
             {tab === "outline" && (
               <fieldset disabled={readOnly} className="panel__editable-fields">

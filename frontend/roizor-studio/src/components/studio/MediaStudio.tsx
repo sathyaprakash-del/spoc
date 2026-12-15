@@ -10,16 +10,16 @@ import { displayTitle } from "@/lib/blockInfo";
 import { Loading } from "./Loading";
 import { Badge } from "@/components/ui/badge";
 import { RunPanel, type RunTab } from "./RunPanel";
+import { RunErrorsTab, RunPayloadTab, RunTimelineTab, RunTriggersTab } from "./MediaRunTabs";
 import { TextField } from "@/components/ui/text-field";
 import { Select } from "@/components/ui/select";
-import { CodeBlock } from "@/components/ui/code-block";
 import { TopBar, type Mode } from "./TopBar";
 import { LibraryPanel } from "./LibraryPanel";
 import { PanelSection, PropertiesPanel } from "./PropertiesPanel";
 import { MediaStudioFrame } from "./MediaStudioFrame";
 import type { Template } from "@/data/taxonomy";
 import { Button } from "@/components/ui/button";
-import { ArrowRightIcon, CircleCheckIcon, CircleXIcon, ClockIcon, DatabaseIcon, RefreshCwIcon, ShieldCheckIcon } from "@/lib/icons";
+import { ArrowRightIcon, CircleCheckIcon, CircleXIcon, ClockIcon, DatabaseIcon, ListChecksIcon, PlayIcon, RefreshCwIcon, ShieldCheckIcon } from "@/lib/icons";
 import { blockTypes } from "@/data/studio-mock";
 import { ScopeContext, scopeOf } from "@/lib/intake";
 import { useFlow } from "@/lib/useFlow";
@@ -28,6 +28,7 @@ import { useSession } from "@/lib/session";
 import { contextVersion } from "@/lib/useRagAssistant";
 import type { AssistantSelection } from "@/lib/assistantApi";
 import type { AssistantEngine } from "./AssistantPanel";
+import { mediaChartAnswer, mediaChartWanted } from "@/lib/mediaCharts";
 import { ScopedAssistantPanel } from "@/components/studio/ScopedAssistantPanel";
 import { draftPreview } from "@/lib/useRagAssistant";
 import {
@@ -41,6 +42,7 @@ import type { Graph } from "@/lib/flow";
 import type { FlowKpi } from "@/lib/intake";
 import type { RunState } from "./StepNode";
 import "@/styles/media.css";
+import { Placeholder } from "./Placeholder";
 export const mediaStarter = (): Spec => ({
   kind: "decision",
   area: "media",
@@ -228,7 +230,9 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
   const [events, setEvents] = useState<MediaEvent[]>([]);
   const proposals: MediaObject[] = [];
   const [evidence, setEvidence] = useState<any>(null);
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  // In a pipeline the Assistant is open from the start, beside the canvas; the left menu starts collapsed
+  // (MediaStudioFrame) to make room for it
+  const [assistantOpen, setAssistantOpen] = useState(true);
   const [mode, setMode] = useState<Mode>("design");
   const [section, setSection] = useState("blocks");
   const [runOpen, setRunOpen] = useState(false);
@@ -571,6 +575,7 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
     intro:
       "Explore the Media template and the selected step. This local guide explains the current screen; runtime contract review is recorded separately in actual runs.",
     starters: [
+      "Show ad revenue by channel",
       "Explain this flow",
       "How does approval work?",
       "Where is the dataset?",
@@ -584,7 +589,14 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
     placeholder: "Ask about the Media flow",
     appliedNote: "",
     stepTitle: (id) => flow.graph.nodes.find((n) => n.id === id)?.title,
-    answer: (q) => ({
+    answer: (q) => {
+      // A question about the pipeline's figures is answered from its output, with a chart; otherwise the guide
+      const want = mediaChartWanted(q);
+      return want ? mediaChartAnswer(q, want).then((r) => r ?? help(q), () => help(q)) : help(q);
+    },
+  };
+  function help(q: string) {
+    return {
       intent: "Media template help",
       text: /approv|launch|write/i.test(q)
         ? "A different programming head approves the exact completed run proposal. Only a current approved proposal can write a local package. Review the proposal in Manage."
@@ -601,9 +613,9 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
       steps: selected ? [selected.id] : [],
       actions: [],
       checks: [],
-      followUps: ["Where is the dataset?", "How does approval work?"],
-    }),
-  };
+      followUps: ["Where is the dataset?", "How does approval work?", "Ad revenue by channel"],
+    };
+  }
   const assistantRun = mode === "report" || mode === "runs" ? active : currentExecution ? active : null;
   const assistantSelection: AssistantSelection = {
     business_area_id: "media", screen: mode === "design" && section === "data" ? "data" : mode,
@@ -725,42 +737,54 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
   });
   const runSeconds = runSteps.reduce((t, x) => t + (x.seconds ?? 0), 0);
   const stepCount = flow.graph.nodes.length;
+  const stepsDone = Math.min(stepCount, runSteps.filter((x) => x.status && x.status !== "running").length);
   const runsView = (
     <main className="media-runs">
       <aside className="surface media-run-history">
         <h2>Run history</h2>
-        {jobs.map((job) => {
-          const st = runState(job.state);
-          return (
-            <button
-              className="media-job"
-              key={job.id}
-              aria-pressed={activeId === job.id}
-              onClick={() => {
-                setActiveId(job.id);
-              }}
-            >
-              <span className="media-job__top">
-                <strong>Revision {job.body.revision}</strong>
-                <Badge tone={st.tone} icon={st.icon}>{st.label}</Badge>
-              </span>
-              <span>{new Date(job.updated * 1000).toLocaleString()}</span>
-            </button>
-          );
-        })}
-        {!jobs.length && !busy && <p className="muted small">No runs yet. Press Test run on the canvas to start one.</p>}
+        <ol className="media-jobs">
+          {jobs.map((job, i) => {
+            const st = runState(job.state);
+            const at = new Date(job.updated * 1000);
+            const today = at.toDateString() === new Date().toDateString();
+            return (
+              <li key={job.id}>
+                <button
+                  className="media-job"
+                  data-tone={st.tone}
+                  aria-pressed={activeId === job.id}
+                  title={`${st.label} · ${at.toLocaleString()}`}
+                  onClick={() => {
+                    setActiveId(job.id);
+                  }}
+                >
+                  <span className="media-job__icon" aria-hidden><Icon icon={st.icon} size={14} /></span>
+                  <span className="media-job__main">
+                    <strong>{`Run ${jobs.length - i}`}</strong>
+                    <span>{`Revision ${job.body.revision} · ${st.label}`}</span>
+                  </span>
+                  <span className="media-job__when">
+                    <time dateTime={at.toISOString()}>{at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                    <span>{today ? "Today" : at.toLocaleDateString([], { day: "numeric", month: "short" })}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        {!jobs.length && !busy && <Placeholder icon={PlayIcon} size="sm" title="No runs yet" text="Press Test run on the canvas to start one." />}
       </aside>
       <section className="surface media-run-detail">
         {!active ? (
-          <p className="muted">Choose a run on the left to see its steps.</p>
+          <Placeholder icon={ListChecksIcon} title="No run selected" text="Choose a run on the left to see its steps." />
         ) : (
           <>
             <div className="media-run-head">
               <div>
                 <h2>
-                  {`Revision ${active.body.revision}`} <Badge tone={runState(active.state).tone} icon={runState(active.state).icon}>{runState(active.state).label}</Badge>
+                  {jobs.some((j) => j.id === active.id) ? `Run ${jobs.length - jobs.findIndex((j) => j.id === active.id)}` : `Revision ${active.body.revision}`} <Badge tone={runState(active.state).tone} icon={runState(active.state).icon}>{runState(active.state).label}</Badge>
                 </h2>
-                <p className="muted small">{`${new Date((events[0]?.at ?? active.updated) * 1000).toLocaleString()} · dry run, nothing is published`}</p>
+                <p className="muted small">{`Revision ${active.body.revision} · ${new Date((events[0]?.at ?? active.updated) * 1000).toLocaleString()} · dry run, nothing is published`}</p>
               </div>
               <span className="media-spacer" />
               {running && (
@@ -784,12 +808,15 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
             </div>
             {active.body.error && <p role="alert" className="media-run-error">{active.body.error}</p>}
             <dl className="media-run-stats">
-              <div><dt>Steps finished</dt><dd>{`${runSteps.filter((x) => x.status && x.status !== "running").length} of ${stepCount}`}</dd></div>
+              <div className="media-run-stats__steps">
+                <dt>Steps finished</dt>
+                <dd>{`${stepsDone} of ${stepCount}`}</dd>
+                <progress className="media-run-progress" data-state={active.state} max={stepCount || 1} value={stepsDone} aria-label="Run progress" />
+              </div>
               <div><dt>Time</dt><dd>{runSeconds ? `${runSeconds.toFixed(1)} s` : "–"}</dd></div>
               <div><dt>Model calls</dt><dd>{active.body.model_calls ?? "–"}</dd></div>
               <div><dt>Model cost</dt><dd>{active.body.cost_usd == null ? "–" : money(active.body.cost_usd)}</dd></div>
             </dl>
-            {running && <progress className="media-run-progress" max={stepCount || 1} value={runSteps.filter((x) => x.status !== "running").length} aria-label="Run progress" />}
             <ol className="media-run-steps">
               {runSteps.map((x, i) => {
                 const tone = x.status === "ok" ? "success" : x.status === "failed" ? "danger" : x.status === "running" ? "info" : "neutral";
@@ -825,32 +852,53 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
               )}
             </div>
             {showLog && (
-              <ol className="media-events">
-                {events.map((event) => (
-                  <li key={event.seq}>
-                    <time>{new Date(event.at * 1000).toLocaleTimeString()}</time>
-                    <span>
-                      {event.body.text ??
-                        `${event.body.step ?? "Run"}: ${event.body.kind} ${event.body.status ?? event.body.state ?? ""}`}
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <section className="media-log" aria-label="Run log">
+                <header className="media-log__head">
+                  <span>Run log</span>
+                  <span className="media-log__count">{`${events.length} lines`}</span>
+                </header>
+                <ol className="media-events">
+                  {events.map((event) => {
+                    const { kind, text, step, status, state, seconds } = event.body;
+                    const name = step ? displayTitle(flow.graph.nodes.find((n) => n.id === step)?.title ?? step) : "";
+                    const tag = kind === "log" ? "Log" : step ? "Step" : "Run";
+                    const line =
+                      text != null
+                        ? String(text).trim().replace(/\/[^\s,]*\/(runs\/media-studio\/)/g, "…/$1").replace(/([0-9a-f]{12})[0-9a-f]{20,}/g, "$1…")
+                        : kind === "step_started"
+                          ? `${name} started`
+                          : kind === "step_finished"
+                            ? `${name} ${status === "failed" ? "failed" : status === "skipped" ? "skipped" : "finished"}${seconds != null ? ` in ${seconds < 1 ? `${Math.round(seconds * 1000)} ms` : `${seconds.toFixed(2)} s`}` : ""}`
+                            : `${String(kind ?? "event").replace(/_/g, " ").replace(/^./, (c: string) => c.toUpperCase())}${state ? ` · ${state}` : ""}`;
+                    const tone = status === "failed" || state === "failed" ? "err" : kind === "step_finished" || state === "complete" ? "ok" : undefined;
+                    return (
+                      <li key={event.seq} data-tag={tag.toLowerCase()} data-tone={tone}>
+                        <time>{new Date(event.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time>
+                        <span className="media-events__tag">{tag}</span>
+                        <span className="media-events__text" title={text != null ? String(text) : undefined}>{line}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
             )}
           </>
         )}
       </section>
     </main>
   );
-  // The FAST pipeline has no approval step: a run writes only into its own folder.
+  // None of the three pipelines has an approval step: a run writes only into its own folder.
+  const output = {
+    fast: { short: "A folder under runs/fast", text: "Each run of the FAST pipeline writes its schedule, ad plan and report into its own folder under runs/fast." },
+    predict: { short: "A folder under runs/predict", text: "Each run of the Predict pipeline writes the coming events and the themes they suggest into its own folder under runs/predict." },
+    trends: { short: "data/out/trends.csv", text: "Each run of the Trends pipeline collects the latest records and rewrites data/out/trends.csv, which the Trends report reads." },
+  }[pipeline];
   const manageView = (
-    <section className="mops__card" aria-labelledby="mops-approvals">
+    <section className="mops__card" aria-labelledby="mops-output">
       <div className="mops__card-head">
         <div>
-          <h2 id="mops-approvals">Lifecycle</h2>
-          <p className="mops__card-sub">
-            A run of the FAST pipeline writes only into its own folder under runs/fast. Nothing leaves the workspace and no approval is needed.
-          </p>
+          <h2 id="mops-output">Where the output goes</h2>
+          <p className="mops__card-sub">{`${output.text} Nothing leaves the workspace, so no approval is needed.`}</p>
         </div>
       </div>
     </section>
@@ -861,6 +909,8 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
     ) : draft ? (
       <MediaOperations
         mode={mode === "runs" ? "runs" : "manage"}
+        pipelineTitle={pipelineTitle}
+        output={output.short}
         jobs={jobs}
         proposals={proposals}
         draft={draft}
@@ -883,7 +933,6 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
           setActiveId(id);
           setMode("report");
         }}
-        onManage={() => setMode("manage")}
       >
         {mode === "runs" ? runsView : manageView}
       </MediaOperations>
@@ -1118,73 +1167,45 @@ export default function MediaStudio({ spec }: { spec: Spec }) {
                     startDisabled={!canEdit || !datasetId || busy || !!running || dirty || !spec.subjectsPicked || !flow.graph.nodes.length}
                     connected={{
                       payload: (
-                        <div className="runpanel__pad">
-                          <CodeBlock
-                            code={JSON.stringify(
-                              {
-                                spec_id: draft.id,
-                                revision: draft.revision,
-                                dataset_id: datasetId,
-                                as_of_date: dataset?.body.meta.as_of_date,
-                                dry_run: true,
-                              },
-                              null,
-                              2,
-                            )}
-                            language="json"
-                            copyable
-                          />
-                        </div>
+                        <RunPayloadTab
+                          facts={[
+                            { label: "Flow", value: `${draft.body.title} · revision ${draft.revision}` },
+                            { label: "Dataset", value: dataset?.body.source ?? datasetId ?? "None chosen", mono: true },
+                            { label: "Data as of", value: dataset?.body.meta.as_of_date ?? "–" },
+                            { label: "Mode", value: "Dry run · nothing is published" },
+                          ]}
+                          request={{
+                            spec_id: draft.id,
+                            revision: draft.revision,
+                            dataset_id: datasetId,
+                            as_of_date: dataset?.body.meta.as_of_date,
+                            dry_run: true,
+                          }}
+                        />
                       ),
                       triggers: (
-                        <div className="runpanel__pad">
-                          <h3>On-demand Media run</h3>
-                          <p>
-                            Test run explicitly starts the saved revision
-                            against its registered snapshot. Launch dates come
-                            from the dataset clock.
-                          </p>
-                        </div>
+                        <RunTriggersTab
+                          facts={[
+                            { label: "Runs", value: `Saved revision ${draft.revision}` },
+                            { label: "Data", value: dataset?.body.meta.as_of_date ? `Snapshot of ${dataset.body.meta.as_of_date}` : "Registered snapshot" },
+                            { label: "Launch dates", value: "Dataset clock" },
+                            { label: "Schedule", value: "None" },
+                          ]}
+                        />
                       ),
                       errors: (
-                        <div className="runpanel__pad">
-                          <h3>Run errors and holds</h3>
-                          <p>
-                            {active?.body.error ||
-                              error ||
-                              "No worker error recorded for the selected run."}
-                          </p>
-                          <p>
-                            NO-GO and unclear rights remain visible in Report.
-                            They are business outcomes, not hidden run failures.
-                          </p>
-                        </div>
+                        <RunErrorsTab
+                          error={active?.body.error || error || undefined}
+                          runLabel={active ? `Revision ${active.body.revision} · ${runState(active.state).label}` : "No run selected"}
+                          onReport={active?.state === "complete" ? () => setMode("report") : undefined}
+                        />
                       ),
                       timeline: (
-                        <div className="runpanel__pad">
-                          <ol>
-                            {events
-                              .filter(
-                                (e) =>
-                                  e.body.kind === "step_started" ||
-                                  e.body.kind === "step_finished",
-                              )
-                              .map((e) => (
-                                <li key={e.seq}>
-                                  <button
-                                    className="ui-button"
-                                    onClick={() => flow.select(e.body.step)}
-                                  >
-                                    {e.body.step}
-                                  </button>{" "}
-                                  ·{" "}
-                                  {e.body.kind === "step_started"
-                                    ? "started"
-                                    : e.body.status}
-                                </li>
-                              ))}
-                          </ol>
-                        </div>
+                        <RunTimelineTab
+                          events={events}
+                          titleOf={(id) => displayTitle(flow.graph.nodes.find((n) => n.id === id)?.title ?? id)}
+                          onShowStep={(id) => flow.select(id)}
+                        />
                       ),
                       runs: runsView,
                     }}

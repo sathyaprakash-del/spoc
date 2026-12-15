@@ -37,7 +37,7 @@ export function MediaStudioFrame({
 }) {
   const narrow = useMedia("(max-width: 1100px)");
   const compact = useMedia("(max-width: 700px)");
-  const [railOpen, toggleRail] = useRailOpen(false);
+  const [railOpen, toggleRail] = useRailOpen(false, { remember: false });
   const [rightTab, setRightTab] = useState<"step" | "assistant">("step");
   const previousAssistant = useRef(assistantOpen);
   useEffect(() => {

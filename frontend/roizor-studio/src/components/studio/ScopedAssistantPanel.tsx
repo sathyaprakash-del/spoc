@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
 import { AssistantHistory } from "./AssistantHistory";
 import { AssistantPanel, type AssistantEngine, type Message } from "./AssistantPanel";
-import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import type { AssistantSelection, DraftPreview } from "@/lib/assistantApi";
-import { PlusIcon } from "@/lib/icons";
+import { Tooltip } from "@/components/ui/tooltip";
+import { HistoryIcon, MessageIcon, PlusIcon } from "@/lib/icons";
 import { useSession } from "@/lib/session";
 import { useRagAssistant } from "@/lib/useRagAssistant";
 
@@ -35,10 +35,17 @@ function AssistantConversation<A extends { label: string }>({ email, ...props }:
   /> : undefined;
 
   return <LiveAssistant key={generation} {...props} history={history} headerActions={<>
-    {email && <Button variant="ghost" size="sm" aria-expanded={historyOpen} aria-controls={historyOpen ? historyId : undefined}
-      onClick={() => setHistoryOpen((open) => !open)}>{historyOpen ? "Chat" : "History"}</Button>}
-    <IconButton variant="ghost" size="sm" icon={PlusIcon} label="New chat"
-      onClick={() => { setHistoryOpen(false); setGeneration((value) => value + 1); }} />
+    {email && (
+      <Tooltip content={historyOpen ? "Back to chat" : "Chat history"} side="bottom" delay={300}>
+        <IconButton variant="ghost" size="sm" icon={historyOpen ? MessageIcon : HistoryIcon} label={historyOpen ? "Back to chat" : "Chat history"}
+          pressed={historyOpen} aria-expanded={historyOpen} aria-controls={historyOpen ? historyId : undefined}
+          onClick={() => setHistoryOpen((open) => !open)} />
+      </Tooltip>
+    )}
+    <Tooltip content="New chat" side="bottom" delay={300}>
+      <IconButton variant="ghost" size="sm" icon={PlusIcon} label="New chat"
+        onClick={() => { setHistoryOpen(false); setGeneration((value) => value + 1); }} />
+    </Tooltip>
   </>} />;
 }
 

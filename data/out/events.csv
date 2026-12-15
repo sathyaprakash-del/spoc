@@ -1,0 +1,53 @@
+event_id,date,territory,kind,description,related_topic
+E001,2026-01-21,NP,award,Arjun Gill wins a lifetime achievement award,80s devotional
+E002,2026-01-30,ZA,anniversary,Anniversary of the 10s documentary era is celebrated,10s documentary
+E003,2026-01-23,SA,release,A new release revives interest in 80s romance and action,80s romance and action
+E004,2026-01-20,MY,sports,National sports final draws record audiences,Kavya Sharma family hits
+E005,2026-01-30,SG,award,Kavya Sharma wins a lifetime achievement award,90s sci-fi
+E006,2026-01-30,MU,anniversary,Anniversary of the Neha Bose drama hits era is celebrated,Neha Bose drama hits
+E007,2026-01-30,GB,award,Divya Bose wins a lifetime achievement award,00s comedy
+E008,2026-01-13,IN,release,A new release revives interest in 90s thriller,90s thriller
+E009,2026-01-19,CA,anniversary,Anniversary of the Neha Joshi horror hits era is celebrated,Neha Joshi horror hits
+E010,2025-09-11,NP,release,A new release revives interest in 10s family,10s family
+E011,2026-01-11,CA,sports,National sports final draws record audiences,Priya Nair horror hits
+E012,2025-11-22,LK,award,Ananya Menon wins a lifetime achievement award,
+E013,2025-08-22,QA,anniversary,Anniversary of the Aarav Kapoor thriller hits era is celebrated,
+E014,2025-11-04,BD,award,Ravi Naidu wins a lifetime achievement award,80s thriller
+E015,2025-07-15,MY,award,Kabir Gill wins a lifetime achievement award,00s devotional
+E016,2026-02-14,US,sports,National sports final draws record audiences,90s horror
+E017,2026-01-29,SA,anniversary,Anniversary of the Ananya Kapoor drama hits era is celebrated,
+E018,2026-03-08,BD,anniversary,Anniversary of the Priya Das romance hits era is celebrated,Priya Das romance hits
+E019,2025-07-11,MY,award,Aarav Kapoor wins a lifetime achievement award,Priya Sharma documentary hits
+E020,2025-08-23,SG,sports,National sports final draws record audiences,10s horror
+E021,2025-11-07,SG,sports,National sports final draws record audiences,Lata Joshi comedy hits
+E022,2026-01-19,BD,release,A new release revives interest in 80s horror,80s horror
+E023,2026-01-15,QA,anniversary,Anniversary of the 00s devotional era is celebrated,
+E024,2025-07-11,LK,award,Divya Gill wins a lifetime achievement award,
+E025,2026-01-18,MY,anniversary,Anniversary of the Aarav Khan devotional hits era is celebrated,
+E026,2025-11-04,LK,award,Neha Bose wins a lifetime achievement award,Ravi Gill documentary hits
+E027,2025-12-28,IN,release,A new release revives interest in Ishaan Sharma family hits,
+E028,2025-10-04,ZA,award,Imran Gill wins a lifetime achievement award,Ravi Gill horror hits
+E029,2025-08-13,GB,award,Kabir Nair wins a lifetime achievement award,90s devotional
+E030,2026-01-22,GB,award,Ananya Banerjee wins a lifetime achievement award,
+E031,2025-10-05,MU,release,A new release revives interest in 00s devotional,
+E032,2025-10-25,BD,release,A new release revives interest in Dev Naidu drama hits,
+E033,2026-01-19,LK,anniversary,Anniversary of the Priya Sharma documentary hits era is celebrated,Priya Sharma documentary hits
+E034,2026-03-03,BD,award,Divya Khan wins a lifetime achievement award,Ravi Gill horror hits
+E035,2025-11-14,LK,anniversary,Anniversary of the Divya Bose horror hits era is celebrated,
+E036,2025-06-29,US,sports,National sports final draws record audiences,
+E037,2025-07-24,NP,award,Anil Nair wins a lifetime achievement award,Lata Joshi comedy hits
+E038,2026-02-24,LK,award,Dev Menon wins a lifetime achievement award,00s comedy
+E039,2025-10-21,AU,sports,National sports final draws record audiences,Kavya Sharma family hits
+E040,2025-12-17,LK,release,A new release revives interest in Neha Joshi horror hits,Neha Joshi horror hits
+E041,2025-10-25,MY,anniversary,Anniversary of the Ananya Banerjee horror hits era is celebrated,Ananya Banerjee horror hits
+E042,2025-09-21,IN,award,Ravi Gill wins a lifetime achievement award,00s family
+E043,2026-01-04,SA,release,A new release revives interest in 80s family,80s family
+E044,2025-09-28,IN,award,Lata Gill wins a lifetime achievement award,90s horror
+E045,2026-01-18,AU,sports,National sports final draws record audiences,10s romance
+E046,2025-07-22,CA,award,Lata Gill wins a lifetime achievement award,10s horror
+E047,2025-07-04,AU,anniversary,Anniversary of the Arjun Gill sci-fi hits era is celebrated,
+E048,2025-10-01,BD,award,Neha Kapoor wins a lifetime achievement award,Priya Das romance hits
+E049,2025-09-01,AE,release,A new release revives interest in Ravi Reddy romance hits,Ravi Reddy romance hits
+E050,2026-01-03,LK,anniversary,Anniversary of the Ravi Reddy family hits era is celebrated,Ravi Reddy family hits
+E051,2025-07-25,IN,anniversary,Anniversary of the Kavya Rao sci-fi hits era is celebrated,Kavya Rao sci-fi hits
+E052,2026-03-13,AU,release,A new release revives interest in 80s horror,

@@ -1,8 +1,8 @@
 /*
  * New use case: the start screen.
  *
- * 1 Start – the Media FAST launch, already set up, as the featured card (it opens the use case in the Studio and
- *   shows what the latest run found); below it, start a new Archive to FAST use case, or describe one in a sentence
+ * 1 Start – the three FAST pipelines that are ready to run: FAST channels, the main pipeline, then Trends and Predict,
+ *   the pipelines that feed it. Below them, describe a new use case in a sentence
  * 2 Define it – the business area that owns the outcome, then the fields the kind needs, each marked needed,
  *   proposed or default
  * Subject areas and the flow are set in the Studio's left panel and canvas.
@@ -10,7 +10,7 @@
  * kind, the area, field values or a draft from a description, which you apply.
  * Nothing runs from here: it only writes the spec, kept as a draft in this browser (src/lib/spec.ts).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { mediaStarter, predictStarter, trendsStarter } from "@/components/studio/MediaStudio";
 
 import { Badge } from "@/components/ui/badge";
@@ -26,12 +26,13 @@ import { FieldHead, SpecField } from "@/components/studio/SpecFields";
 import { IconRail } from "@/components/studio/IconRail";
 import { Logo } from "@/components/studio/Logo";
 import { useCase as sampleUseCase } from "@/data/studio-mock";
-import { areaOf, businessAreas, industry, kindOf, kinds, type IntakeValue, type Kind } from "@/data/taxonomy";
-import { ArrowRightIcon, CalendarIcon, TrendingUpIcon, ChevronLeftIcon, ChevronRightIcon, MediaIcon, SparklesIcon } from "@/lib/icons";
+import { areaOf, businessAreas, industry, kindOf, type IntakeValue, type Kind } from "@/data/taxonomy";
+import { ArrowRightIcon, CalendarIcon, CircleCheckIcon, CircleDashedIcon, CircleXIcon, ClockIcon, DatabaseIcon, MinusIcon, RefreshCwIcon, TrendingUpIcon, ChevronLeftIcon, ChevronRightIcon, MediaIcon, SparklesIcon } from "@/lib/icons";
 import { countStates, draftFromText, fieldsFor, groupFields, resolvedValues, starterGraph, statusOf, suggestedSubjects, titleFrom, valueOf } from "@/lib/intake";
 import { navigate } from "@/lib/router";
 import { useRailOpen } from "@/lib/rail";
 import { useMedia } from "@/lib/useMedia";
+import { mediaApi, type MediaObject } from "@/lib/mediaApi";
 import { useSession } from "@/lib/session";
 import { ScopedAssistantPanel } from "@/components/studio/ScopedAssistantPanel";
 import { draftPreview } from "@/lib/useRagAssistant";
@@ -75,67 +76,130 @@ function fillFrom(text: string, kind: Kind, hadArea: boolean) {
 
 /* ---------- Step 1: pick a kind ---------- */
 
-/** A featured card: a use case that is already set up. The whole card opens it in the Studio; the purple
- *  "Open in Studio" pill on its right only shows that it's clickable */
-function ReadyCard({ title, line, icon, onOpen }: { title: string; line: string; icon: typeof MediaIcon; onOpen: () => void }) {
+/* The three pipelines that are ready to run, as cards of one style: what it is, what it does, how it connects, when
+   it last ran, and a visible Open button (the whole card opens it too). FAST channels, the main pipeline, is the
+   highlighted card (half width, lined up with the cards below); Trends and Predict, which feed it, sit below. Hovering a
+   feed lights up its chip on the FAST card. */
+
+type PipelineId = "fast" | "trends" | "predict";
+type Pipe = { id: PipelineId; title: string; line: string; icon: typeof MediaIcon; open: () => void };
+type Run = { id: string; pipeline: PipelineId; state: string; at: number };
+/** The person's runs, newest first; undefined while loading, null if the Media service can't be reached */
+type Runs = Run[] | undefined | null;
+
+/** Loads the person's runs of the three pipelines (older runs of retired pipelines carry no pipeline and are left out) */
+function useRuns(email: string | undefined): Runs {
+  const [runs, setRuns] = useState<Runs>(undefined);
+  useEffect(() => {
+    if (!email) return;
+    let live = true;
+    (async () => {
+      try {
+        await mediaApi("/session", "POST", { email });
+        const all = await mediaApi<MediaObject[]>("/runs");
+        const mine = all
+          .filter((r) => ["fast", "trends", "predict"].includes(r.body.pipeline))
+          .map((r) => ({ id: r.id, pipeline: r.body.pipeline as PipelineId, state: r.state, at: r.updated * 1000 }))
+          .sort((a, b) => b.at - a.at);
+        if (live) setRuns(mine);
+      } catch {
+        if (live) setRuns(null);
+      }
+    })();
+    return () => { live = false; };
+  }, [email]);
+  return runs;
+}
+
+const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto", style: "short" });
+/** "5 minutes ago", "yesterday", "3 days ago" */
+function ago(at: number) {
+  const s = (at - Date.now()) / 1000;
+  const steps: [Intl.RelativeTimeFormatUnit, number][] = [["second", 60], ["minute", 60], ["hour", 24], ["day", 7], ["week", 4.35], ["month", 12], ["year", Infinity]];
+  let v = s;
+  for (const [unit, size] of steps) {
+    if (Math.abs(v) < size) return unit === "second" ? "just now" : rtf.format(Math.round(v), unit);
+    v /= size;
+  }
+  return "";
+}
+const when = (at: number) => new Date(at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+const stateLook: Record<string, { label: string; tone: string; icon: typeof MediaIcon }> = {
+  complete: { label: "Complete", tone: "good", icon: CircleCheckIcon },
+  failed: { label: "Failed", tone: "bad", icon: CircleXIcon },
+  cancelled: { label: "Cancelled", tone: "muted", icon: MinusIcon },
+  running: { label: "Running", tone: "busy", icon: RefreshCwIcon },
+  queued: { label: "Queued", tone: "busy", icon: ClockIcon },
+};
+const lookOf = (state: string) => stateLook[state] ?? { label: state, tone: "muted", icon: CircleDashedIcon };
+
+/** A card's last-run line: its state icon, "Last run 2 hours ago" (the exact time on hover), and the run count */
+function LastRun({ pipe, runs }: { pipe: Pipe; runs: Runs }) {
+  if (runs === undefined) return <span className="onb-pc__run onb-pc__run--loading" aria-label="Loading the last run" />;
+  if (runs === null) return <span className="onb-pc__run" data-tone="muted">Run history unavailable</span>;
+  const mine = runs.filter((r) => r.pipeline === pipe.id);
+  if (!mine.length)
+    return (
+      <span className="onb-pc__run" data-tone="muted">
+        <Icon icon={CircleDashedIcon} size={14} />
+        Not run yet
+      </span>
+    );
+  const last = mine[0];
+  const look = lookOf(last.state);
   return (
-    <button type="button" className="onb-hero" onClick={onOpen} aria-label={`Open the ${title} in the Studio`}>
-      <span className="onb-hero__main">
-        <span className="onb-hero__top">
-          <span className="onb-tile onb-tile--lg" data-kind="media">
-            <Icon icon={icon} size={22} />
-          </span>
-          <Badge tone="success" dot>Ready to run</Badge>
-        </span>
-        <span className="onb-hero__title">{title}</span>
-        <span className="onb-hero__line">{line}</span>
+    <span className="onb-pc__run" data-tone={look.tone} title={`${look.label} · ${when(last.at)} · ${mine.length} ${mine.length === 1 ? "run" : "runs"}`}>
+      <Icon icon={look.icon} size={14} />
+      <span>
+        Last run <strong>{ago(last.at)}</strong>
       </span>
-      <span className="onb-hero__cta">
-        Open in Studio
-        <Icon icon={ArrowRightIcon} size={16} />
-      </span>
-    </button>
+      <span className="onb-pc__runs">{`· ${mine.length} ${mine.length === 1 ? "run" : "runs"}`}</span>
+    </span>
   );
 }
 
-/** A secondary start card: start a new use case of this kind. The whole card goes on to Define it */
-function NewCard({ kind, onOpen }: { kind: Kind; onOpen: () => void }) {
+/** The card every pipeline shares; `children` is what sits between the description and the footer */
+function PipeCard({ pipe, runs, main, onHover, children }: { pipe: Pipe; runs: Runs; main?: boolean; onHover?: (id: PipelineId | null) => void; children: React.ReactNode }) {
   return (
-    <button type="button" className="onb-card" onClick={onOpen} aria-label={`Start a new ${kind.title} use case`}>
-      <span className="onb-card__top">
-        <span className="onb-tile" data-kind={kind.id}>
-          <Icon icon={kind.icon} size={18} />
+    <article
+      className={main ? "onb-pc onb-pc--main" : "onb-pc"}
+      aria-labelledby={`onb-pc-${pipe.id}`}
+      onClick={pipe.open}
+      onMouseEnter={() => onHover?.(pipe.id)}
+      onMouseLeave={() => onHover?.(null)}
+    >
+      <header className="onb-pc__head">
+        <span className="onb-pc__icon">
+          <Icon icon={pipe.icon} size={18} />
         </span>
-        <Badge>New</Badge>
-      </span>
-      <span className="onb-card__title">{kind.title}</span>
-      <span className="onb-card__line">{kind.oneLiner}</span>
-      <span className="onb-card__facts">
-        <span>
-          <span className="onb-card__label">What it changes</span>
-          {kind.sideEffect}
-        </span>
-        <span>
-          <span className="onb-card__label">Switched on by</span>
-          {kind.switchOn}
-        </span>
-      </span>
-      <span className="onb-card__cta">
-        Start from scratch
-        <Icon icon={ArrowRightIcon} size={15} />
-      </span>
-    </button>
+        <h4 id={`onb-pc-${pipe.id}`} className="onb-pc__title">{pipe.title}</h4>
+      </header>
+      <p className="onb-pc__line">{pipe.line}</p>
+      {children}
+      <footer className="onb-pc__foot">
+        <LastRun pipe={pipe} runs={runs} />
+        <Button
+          variant={main ? "primary" : "secondary"}
+          size="sm"
+          iconRight={<Icon icon={ArrowRightIcon} />}
+          onClick={(e) => { e.stopPropagation(); pipe.open(); }}
+          onFocus={() => onHover?.(pipe.id)}
+          onBlur={() => onHover?.(null)}
+          aria-label={`Open ${pipe.title} in the Studio`}
+        >
+          Open
+        </Button>
+      </footer>
+    </article>
   );
 }
 
-/** This build offers one new use case: the FAST channels decision, on the Decision Intelligence kind */
-const shownKinds: Kind[] = kinds
-  .filter((k) => k.id === "decision")
-  .map((k) => ({ ...k, title: "FAST channels", oneLiner: "Plan the week and the ads of themed FAST channels", sideEffect: "Files in its own run folder" }));
-
-function StepKind({ intake, onDraft, onNew }: { intake: Intake; onDraft: (text: string) => void; onNew: (kind: Kind["id"]) => void }) {
+function StepKind({ intake, onDraft }: { intake: Intake; onDraft: (text: string) => void }) {
   const [text, setText] = useState(intake.described ?? "");
   const [busy, setBusy] = useState(false);
+  const [lit, setLit] = useState<PipelineId | null>(null);
+  const runs = useRuns(useSession()?.email);
   const draft = () => {
     if (!text.trim() || busy) return;
     setBusy(true);
@@ -144,54 +208,75 @@ function StepKind({ intake, onDraft, onNew }: { intake: Intake; onDraft: (text: 
       onDraft(text);
     }, 700);
   };
+  const open = (s: Spec) => () => { startUseCase(s); navigate("/"); };
+  const main: Pipe = { id: "fast", title: "FAST channels", line: "Plans a 7-day schedule and the ad breaks for every channel of one language.", icon: MediaIcon, open: open(mediaStarter()) };
+  const feeds: Pipe[] = [
+    { id: "trends", title: "Trends", line: "Collects trending topics from news, Google and YouTube, and tags each one with a theme.", icon: TrendingUpIcon, open: open(trendsStarter()) },
+    { id: "predict", title: "Predict", line: "Finds upcoming festivals and events, and the themes each channel should lean on.", icon: CalendarIcon, open: open(predictStarter()) },
+  ];
   return (
     <div className="onb-start">
-      <ReadyCard
-        title="FAST channels"
-        line="Plan the week of the FAST channels of one language: filter the trending and festival themes, match titles and rights, plan every day with an agent, and plan the ads of every break."
-        icon={MediaIcon}
-        onOpen={() => { startUseCase(mediaStarter()); navigate("/"); }}
-      />
-      <ReadyCard
-        title="Trends"
-        line="Build trends.csv: what the regions searched, watched and read (news, Google, YouTube, trending lists), each record with a theme. The topics feed the FAST channels."
-        icon={TrendingUpIcon}
-        onOpen={() => { startUseCase(trendsStarter()); navigate("/"); }}
-      />
-      <ReadyCard
-        title="Predict"
-        line="Look ahead for festivals, ceremonies and national days, and suggest which themes each channel should lean on. A pipeline of its own that reads a finished FAST run."
-        icon={CalendarIcon}
-        onOpen={() => { startUseCase(predictStarter()); navigate("/"); }}
-      />
-      <p className="onb-divider"><span>Or start something new</span></p>
-      <div className="onb-start__new">
-        {shownKinds.map((k) => (
-          <NewCard key={k.id} kind={k} onOpen={() => onNew(k.id)} />
-        ))}
-        <div className="onb-describe">
-          <div className="onb-describe__head">
-            <span className="onb-tile" data-kind="assist">
-              <Icon icon={SparklesIcon} size={18} />
+      <section className="onb-sec" aria-labelledby="onb-main-title">
+        <h3 id="onb-main-title" className="onb-sec__title">Main pipeline</h3>
+        <div className="onb-sec__grid">
+          <PipeCard pipe={main} runs={runs} main>
+            <span className="onb-pc__chips" aria-label="Takes in">
+              <span className="onb-pc__chips-label">Uses</span>
+              {feeds.map((f) => (
+                <span key={f.id} className="onb-pc__chip onb-pc__chip--plain" data-lit={lit === f.id || undefined}>
+                  <Icon icon={f.icon} size={13} />
+                  {f.title}
+                </span>
+              ))}
+              <span className="onb-pc__chip onb-pc__chip--plain">
+                <Icon icon={DatabaseIcon} size={13} />
+                Catalog
+              </span>
             </span>
+          </PipeCard>
+        </div>
+      </section>
+      <section className="onb-sec" aria-labelledby="onb-feeds-title">
+        <h3 id="onb-feeds-title" className="onb-sec__title">Feeds into FAST channels</h3>
+        <div className="onb-sec__grid">
+          {feeds.map((f) => (
+            <PipeCard key={f.id} pipe={f} runs={runs} onHover={setLit}>
+              <span className="onb-pc__chips">
+                <span className="onb-pc__chip onb-pc__chip--plain">
+                  <Icon icon={ArrowRightIcon} size={13} />
+                  Feeds FAST channels
+                </span>
+              </span>
+            </PipeCard>
+          ))}
+        </div>
+      </section>
+
+      <p className="onb-divider"><span>Or start something new</span></p>
+      <div className="onb-describe onb-describe--wide">
+        <div className="onb-describe__head">
+          <span className="onb-tile" data-kind="assist">
+            <Icon icon={SparklesIcon} size={18} />
+          </span>
+          <span>
             <span className="onb-card__title">Describe it</span>
             <span className="onb-card__line">Write it in a sentence; the Assistant picks the kind and fills in what it can.</span>
-          </div>
-          <TextArea
-            aria-label="Describe the use case"
-            placeholder="e.g. Every Monday, explain gross margin to the Finance team"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onSubmitShortcut={draft}
-            minRows={3}
-            maxRows={6}
-          />
-          <div className="onb-describe__foot">
-            <span className="muted small">⌘ Enter drafts it</span>
-            <Button variant="secondary" size="sm" icon={<Icon icon={SparklesIcon} />} loading={busy} disabled={!text.trim()} onClick={draft}>
-              {busy ? "Drafting" : "Draft it"}
-            </Button>
-          </div>
+          </span>
+        </div>
+        <TextArea
+          aria-label="Describe the use case"
+          placeholder="e.g. Every Monday, explain gross margin to the Finance team"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onSubmitShortcut={draft}
+          minRows={2}
+          maxRows={6}
+        />
+        <div className="onb-describe__foot">
+          <span className="muted small">⌘ Enter drafts it</span>
+          <Button variant="primary" size="sm" icon={<Icon icon={SparklesIcon} />} loading={busy} disabled={!text.trim()} onClick={draft}>
+            {busy ? "Drafting" : "Draft it"}
+          </Button>
         </div>
       </div>
     </div>
@@ -289,11 +374,12 @@ export default function OnboardingPage() {
   const area = areaOf(intake.area);
   const [tried, setTried] = useState(false);
   const first = session?.name.split(" ")[0];
-  /** Narrow (or zoomed in), the Assistant opens over the page, and the rail starts closed (icons only) */
+  /** Narrow (or zoomed in), the Assistant opens over the page */
   const narrow = useMedia("(max-width: 1100px)");
-  const [railOpen, toggleRail] = useRailOpen(!narrow);
-  const [assistantOpen, setAssistantOpen] = useState(() => window.matchMedia("(min-width: 1280px)").matches);
-  /** Open from the start when there's room for it beside the steps */
+  /** The landing page opens with the left menu open (icons and names) and the Assistant closed: it's one click away
+   *  on the sparkle button. Only a phone-sized window starts with the menu closed, so it doesn't cover the page */
+  const [railOpen, toggleRail] = useRailOpen(!window.matchMedia("(max-width: 700px)").matches, { remember: false });
+  const [assistantOpen, setAssistantOpen] = useState(false);
 
   const go = (step: 1 | 2) => setIntake((i) => (i ? { ...i, step } : i));
   const finish = () => {
@@ -390,16 +476,12 @@ export default function OnboardingPage() {
               </h2>
               <p className="muted onb__lead">
                 {intake.step === 1
-                  ? "Open the Media FAST launch that's ready to run, or start a new use case from scratch."
+                  ? "Open one of the FAST pipelines that are ready to run, or describe a new use case in a sentence."
                   : "The business area that owns the outcome, then what this kind needs. Nothing runs from here – this only writes the spec."}
               </p>
 
               {intake.step === 1 ? (
-                <StepKind
-                  intake={intake}
-                  onDraft={startDraft}
-                  onNew={(id) => setIntake((i) => (i ? { ...i, kind: id, step: 2 } : i))}
-                />
+                <StepKind intake={intake} onDraft={startDraft} />
               ) : (
                 kind && <StepDefine intake={intake} kind={kind} showErrors={tried} />
               )}

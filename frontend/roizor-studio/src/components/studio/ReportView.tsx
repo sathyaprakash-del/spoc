@@ -21,11 +21,12 @@ import { Switch } from "@/components/ui/switch";
 import { kindOf } from "@/data/taxonomy";
 import type { FlowNode, Graph } from "@/lib/flow";
 import { AlertIcon, ArrowRightIcon, ChartColumnIcon, CircleCheckIcon, DownloadIcon, SendIcon, SparklesIcon, TrendingDownIcon, TrendingUpIcon, WorkflowIcon } from "@/lib/icons";
-import { periodLabel, reportOf, type Breakdown, type KpiFigure, type Period, type Report } from "@/lib/report";
+import { formatLike, periodLabel, reportOf, type Breakdown, type KpiFigure, type Period, type Report } from "@/lib/report";
 import type { Spec } from "@/lib/spec";
 import { Insight, SectionLabel, StatTabs, TileIcon, TrendChart, tabIdOf } from "./Dashboard";
 import { kpiIcon } from "@/lib/kpiIcon";
 import { Icon } from "./Icon";
+import { Placeholder } from "./Placeholder";
 
 /** A link to the step that makes a part of the report */
 function From({ node, onShowStep, label = "From" }: { node?: FlowNode; onShowStep: (id: string) => void; label?: string }) {
@@ -38,14 +39,7 @@ function From({ node, onShowStep, label = "From" }: { node?: FlowNode; onShowSte
 }
 
 /** A KPI's figures in its own units, for the chart (the same units as its card, without repeating the rules) */
-const fmtOf = (k: KpiFigure) => (v: number) => {
-  const sample = k.value;
-  if (sample.endsWith("pts")) return `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)} pts`;
-  if (sample.endsWith("%")) return `${v.toFixed(1)}%`;
-  if (sample.startsWith("£")) return v >= 1e6 ? `£${(v / 1e6).toFixed(2)}M` : `£${(v / 1e3).toFixed(1)}K`;
-  if (sample.endsWith("×")) return `${v.toFixed(2)}×`;
-  return v.toFixed(1);
-};
+const fmtOf = (k: KpiFigure) => formatLike(k.value);
 
 /** A top list: each row's bar is relative to the largest; for an amount (sales, orders) its share of the total is
  *  written out too – a rate like a margin has no total to share. Each change has an arrow, a sign and a colour, and the
@@ -290,7 +284,7 @@ export function ReportView({ spec, graph, live, onShowStep }: { spec: Spec; grap
                     </p>
                   ))
                 ) : (
-                  <p className="muted small">No AI step writes a summary. Add Explain to the flow to get one in every run.</p>
+                  <Placeholder icon={SparklesIcon} size="sm" title="No summary yet" text="No AI step writes one. Add Explain to the flow to get a summary in every run." />
                 )}
                 <span className="report__froms">
                   <From node={s.explain} onShowStep={onShowStep} label="Written by" />

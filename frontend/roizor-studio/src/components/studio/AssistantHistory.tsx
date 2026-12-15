@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import {
   listConversations, readConversation, type ConversationPage, type ConversationSummary, type SavedTurn,
 } from "@/lib/assistantApi";
+import { HistoryIcon, MessageIcon } from "@/lib/icons";
+import { Placeholder } from "./Placeholder";
 
 export function AssistantHistory({ id, email, area, onClose }: { id: string; email: string; area: string; onClose: () => void }) {
   const [page, setPage] = useState<ConversationPage | null>(null);
@@ -60,8 +62,16 @@ export function AssistantHistory({ id, email, area, onClose }: { id: string; ema
         <h2>History</h2>
         <Button size="sm" variant="ghost" onClick={onClose}>Close</Button>
       </header>
-      {error && <p role="alert">{error}</p>}
-      {loading && <p role="status">Loading history…</p>}
+      {error && (
+        <Placeholder kind="unavailable" icon={HistoryIcon} size="sm"
+          title="Chat history isn't available yet"
+          text="Saved chats need the assistant service, which isn't connected in this workspace. Your current chat still works."
+          action={<>
+            <Button size="sm" variant="secondary" onClick={() => (selected && turns === null ? open(selected) : list(0))}>Try again</Button>
+            <Button size="sm" variant="ghost" onClick={onClose}>Back to chat</Button>
+          </>} />
+      )}
+      {loading && <p className="muted small assistant-history__loading" role="status">Loading history…</p>}
       {selected ? (
         <>
           <Button variant="ghost" size="sm" onClick={() => {
@@ -85,7 +95,11 @@ export function AssistantHistory({ id, email, area, onClose }: { id: string; ema
         </>
       ) : (
         <>
-          {page?.conversations.length === 0 && <p className="muted">No saved conversations in this area yet.</p>}
+          {page?.conversations.length === 0 && (
+            <Placeholder icon={MessageIcon} size="sm" title="No saved chats yet"
+              text="Chats you have with the assistant in this area are saved here."
+              action={<Button size="sm" variant="secondary" onClick={onClose}>Start a chat</Button>} />
+          )}
           <ul className="assistant-history__list">
             {page?.conversations.map((item) => <li key={item.id}>
               <button type="button" onClick={() => open(item)}>
@@ -95,7 +109,6 @@ export function AssistantHistory({ id, email, area, onClose }: { id: string; ema
             </li>)}
           </ul>
           {page?.next_offset != null && <Button size="sm" variant="secondary" disabled={loading} onClick={() => list(page.next_offset!)}>Load earlier chats</Button>}
-          {error && !page && <Button size="sm" variant="secondary" onClick={() => list(0)}>Try again</Button>}
         </>
       )}
     </aside>

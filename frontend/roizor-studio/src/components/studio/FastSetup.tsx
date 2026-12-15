@@ -6,7 +6,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Icon } from "@/components/studio/Icon";
+import { displayTitle } from "@/lib/blockInfo";
+import { ChevronRightIcon } from "@/lib/icons";
 import { mediaApi, type MediaObject } from "@/lib/mediaApi";
+import { Placeholder } from "./Placeholder";
 
 type Setting = {
   name: string;
@@ -28,6 +32,14 @@ type Setup = {
 type Edits = Record<string, Record<string, unknown>>;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** "2026-12-06" -> "6 Dec 2026" */
+const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+/** The launch week as one short range: "13 – 19 Dec 2026" */
+const week = ([a, b]: string[]) => {
+  const [x, y] = [new Date(`${a}T00:00:00`), new Date(`${b}T00:00:00`)];
+  const one = x.getMonth() === y.getMonth() && x.getFullYear() === y.getFullYear();
+  return one ? `${x.getDate()} – ${day(b)}` : `${day(a)} – ${day(b)}`;
+};
 
 function Control({ s, value, onChange, disabled }: { s: Setting; value: unknown; onChange: (v: unknown) => void; disabled: boolean }) {
   const [text, setText] = useState(() => JSON.stringify(value));
@@ -110,7 +122,7 @@ export function FastSetup({
   }, [datasetId, pipeline]);
   useEffect(() => setEdits({}), [draft?.id, draft?.revision]);
 
-  if (error) return <p className="muted small" role="alert">{error}</p>;
+  if (error) return <Placeholder kind="error" size="sm" title="The FAST setup couldn't load" text={error} />;
   if (!setup) return <p className="muted small">Loading the FAST setup…</p>;
 
   const valueOf = (step: Step, s: Setting) => edits[step.id]?.[s.name] ?? saved[step.id]?.[s.name] ?? s.default;
@@ -150,27 +162,54 @@ export function FastSetup({
 
   const d = setup.dataset;
   return (
-    <section className="fset">
-      <h3>Input and settings</h3>
-      <dl className="spec-facts small">
-        <dt>Input</dt>
-        <dd>{d ? `${d.source} · as of ${d.asOf} · launch week ${d.launchWeek[0]} to ${d.launchWeek[1]}` : "Not registered yet: use Register dataset above."}{d?.stale && " · changed since it was registered"}</dd>
-        {d && <><dt>Tables</dt><dd>{Object.entries(d.inventory).map(([k, v]) => `${k} ${v}`).join(" · ")}</dd></>}
-        <dt>Agent</dt>
-        <dd>{setup.model.enabled ? `${setup.model.provider} ${setup.model.id}, budget $${setup.model.budgetUsd}` : "Off: the rules decide alone (turn it on with MEDIA_ENABLE_MODEL=1)"}. {setup.model.role}.</dd>
+    <section className="fset" aria-label="Input and settings">
+      <p className="palette-group__sub"><span>Input and agent</span></p>
+      {/* Each fact as a label over its value: the panel is too narrow for two columns */}
+      <dl className="fset__facts">
+        <div className="fset__fact">
+          <dt>Input</dt>
+          <dd>
+            {d ? (
+              <>
+                <code className="fset__mono">{d.source}</code>
+                <span className="fset__sub">{`As of ${day(d.asOf)} · launch week ${week(d.launchWeek)}`}</span>
+                {d.stale && <span className="fset__warn">Changed since it was registered</span>}
+              </>
+            ) : (
+              "Not registered yet: use Register dataset above."
+            )}
+          </dd>
+        </div>
+        <div className="fset__fact">
+          <dt>Agent</dt>
+          <dd>
+            <span className="fset__agent">
+              <Badge tone={setup.model.enabled ? "success" : "neutral"} dot>{setup.model.enabled ? "On" : "Off"}</Badge>
+              {setup.model.enabled ? `${setup.model.provider} ${setup.model.id} · budget $${setup.model.budgetUsd}` : "The rules decide alone"}
+            </span>
+            {!setup.model.enabled && <span className="fset__sub">Turn it on with <code>MEDIA_ENABLE_MODEL=1</code></span>}
+            <span className="fset__sub">{`When on, ${setup.model.role}.`}</span>
+          </dd>
+        </div>
       </dl>
+      <p className="palette-group__sub fset__head">
+        <span>Step settings</span>
+        <span className="palette-group__count">{setup.workflow.steps.length}</span>
+        <span className="palette-group__drag">Open one to edit</span>
+      </p>
       {setup.workflow.steps.map((step) => (
         <details key={step.id} className="fset__step">
           <summary>
-            <b>{step.block.replace(/^fast_/, "").replaceAll("_", " ")}</b>
-            <span className="muted small"> · {step.settings.length} settings</span>
-            {step.settings.some((s) => changed(step, s)) && <Badge tone="info">changed</Badge>}
+            <span className="fset__chev"><Icon icon={ChevronRightIcon} size={14} /></span>
+            <span className="fset__title">{displayTitle(step.block.replace(/^(fast|predict|trends)_/, "").replaceAll("_", " "))}</span>
+            {step.settings.some((s) => changed(step, s)) && <Badge tone="info">Changed</Badge>}
+            <span className="fset__count">{`${step.settings.length} ${step.settings.length === 1 ? "setting" : "settings"}`}</span>
           </summary>
-          <p className="muted small">{step.description}</p>
+          <p className="fset__desc">{step.description}</p>
           {step.settings.map((s) => (
             <label key={s.name} className="fset__row" data-changed={changed(step, s)}>
               <span className="fset__name">
-                {s.name.replaceAll("_", " ")}
+                {displayTitle(s.name.replaceAll("_", " "))}
                 {s.unit && <small> ({s.unit})</small>}
               </span>
               <Control s={s} value={valueOf(step, s)} disabled={!canEdit || busy} onChange={(v) => set(step, s, v)} />

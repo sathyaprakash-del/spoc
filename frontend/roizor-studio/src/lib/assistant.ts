@@ -6,6 +6,7 @@
  * actions (set a value, connect two steps, add or remove a step, run Validate…) that the person applies with a
  * button: the Assistant never changes anything by itself.
  */
+import { formatLike, type Report } from "@/lib/report";
 import { blockTypes, kpis as registryKpis, outputExamples, type FieldDef } from "@/data/studio-mock";
 import { defOf, isStep, kindLabel, needInputText, needsOf, runOrder, stageIndexOf, stageNames, summaryOf, type ConfigValue, type FlowNode, type Graph } from "@/lib/flow";
 
@@ -42,7 +43,39 @@ export type Reply<A = AssistantAction> = {
   checks: Inspection[];
   /** Questions that make sense next */
   followUps: string[];
+  /** A chart drafted from the figures the answer is about, shown under it */
+  chart?: ReplyChart;
 };
+
+/** A chart in an answer: a KPI over time (area or bars), or one KPI split across a breakdown (bars) */
+export type ReplyChart = {
+  title: string;
+  description?: string;
+  /** area: over time; bars: over time, or across categories when `display` is given; donut: parts of one whole */
+  kind: "area" | "bars" | "donut";
+  /** The series' name, in the key */
+  name: string;
+  labels: string[];
+  series: number[];
+  compare?: number[];
+  compareLabel?: string;
+  /** A sample reading of the KPI ("41.2%", "£1.2M"): the axis and tooltips are written the same way */
+  sample: string;
+  /** Readings by position, when the bars are relative (a breakdown's shares) */
+  display?: string[];
+  /** What the values count, for the axis ticks: $200K, 25%, +1.5 */
+  unit?: "usd" | "gbp" | "pct" | "pts" | "ratio" | "count" | "score";
+};
+
+/** A reading back to its number and unit: "£1.2M", "48.5%", "+0.8 pts", "2.35×" */
+function parseReading(s: string): { v: number; unit: NonNullable<ReplyChart["unit"]> } {
+  const n = parseFloat(s.replace(/[^0-9.\-−]/g, "").replace("−", "-")) || 0;
+  if (s.startsWith("£")) return { v: n * (/M$/.test(s) ? 1e6 : /K$/.test(s) ? 1e3 : 1), unit: "gbp" };
+  if (s.endsWith("pts")) return { v: /^[−-]/.test(s) ? -Math.abs(n) : n, unit: "pts" };
+  if (s.endsWith("%")) return { v: n, unit: "pct" };
+  if (s.endsWith("×")) return { v: n, unit: "ratio" };
+  return { v: n, unit: "count" };
+}
 
 export type AssistantContext = {
   graph: Graph;
@@ -59,6 +92,8 @@ export type AssistantContext = {
   writes?: boolean;
   /** The KPIs this use case reports on (src/lib/intake.ts kpisOf) */
   kpis?: { id: string; title: string }[];
+  /** The Report's figures (sample until it's live): what charts in answers are drawn from */
+  report?: Report;
 };
 
 /* ---------- Reading the question ---------- */
@@ -333,6 +368,10 @@ export function answer(question: string, ctx: AssistantContext): Reply {
       followUps: capabilities.slice(0, 5),
     });
 
+  /* Figures: a KPI's trend, a comparison or a breakdown, answered with a chart */
+  const drawn = ACTION_START.test(q) ? null : chartReply(q, ctx, flowCheck, follow);
+  if (drawn) return drawn;
+
   /* Rename the use case */
   const rename = raw.match(/\brename (?:the )?(?:use case|report|this|it)?\s*(?:to|as)\s+[“"']?(.+?)[”"']?\s*[.?!]?$/i);
   if (rename)
@@ -600,7 +639,8 @@ export function answer(question: string, ctx: AssistantContext): Reply {
       points: [...kpis.map((k) => `${k.title} (${k.id})`), readers.length ? `Read by ${list(readers.map(quote))}.` : "Nothing reads data yet."],
       steps: readers.map((n) => n.id),
       checks: [flowCheck, { name: "read_kpis", summary: `Looked up ${plural(kpis.length, "KPI")}`, args: {}, result: kpis.map((k) => k.id) }],
-      followUps: follow,
+      chart: ctx.report?.kpis[0] ? trendChart(ctx.report.kpis[0], ctx.report, false, false) : undefined,
+      followUps: [...(ctx.report?.kpis[0] ? [`Show the ${ctx.report.kpis[0].name} trend`] : []), ...follow],
     });
   }
 
@@ -702,6 +742,88 @@ export function answer(question: string, ctx: AssistantContext): Reply {
     text: "I'm not sure what you're asking. I can explain the flow or a step, find what's missing and propose fixes, or change settings. Try one of these:",
     followUps: capabilities.slice(0, 5),
     checks: [flowCheck],
+  });
+}
+
+/* ---------- Charts ---------- */
+
+/** Asking for a change, not about figures: "add a chart step", "set the trend window" */
+const ACTION_START = /^(please |can you |could you )?(add|remove|delete|connect|disconnect|rename|set|change|make|turn|switch|enable|disable|send|assign|move|fix|run|validate)\b/;
+/** Asking to see figures */
+const CHART_WORDS =
+  /\b(chart|graph|plot|trend|trends|trending|over time|visuali[sz]e|history|week by week|month by month|compare|comparison|versus|breakdown|split|performance|performing)\b|\bbreak (it |this )?down\b|\bhow (is|are|did|has|have|was|were)\b.*\b(doing|perform|performing|moving|changed|going|trending|looking)\b|\b(going|went|gone) (up|down)\b/;
+const COMPARE_WORDS = /\b(compare|comparison|versus|vs\.?|against|previous|last year|prior|before)\b/;
+
+/** The KPI a question names: the one with most of its name's words in the question */
+function kpiIn(q: string, r: Report) {
+  let best: { k: Report["kpis"][number]; score: number } | null = null;
+  for (const k of r.kpis) {
+    const words = k.name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2 && !STOP.has(w));
+    const hit = words.filter((w) => new RegExp(`\\b${w}`).test(q)).length;
+    const score = words.length ? hit / words.length : 0;
+    if (hit && score >= 0.5 && (!best || score > best.score)) best = { k, score };
+  }
+  return best?.k ?? null;
+}
+
+function trendChart(k: Report["kpis"][number], r: Report, compare: boolean, bars: boolean): ReplyChart {
+  return {
+    title: `${k.name} trend`, description: `Weekly, the last ${k.series.length} weeks${compare ? `, against the ${r.compareLabel.toLowerCase()}` : ""}`,
+    kind: bars ? "bars" : "area", name: k.name, labels: k.labels, series: k.series,
+    compare: compare ? k.compare : undefined, compareLabel: r.compareLabel, sample: k.value,
+  };
+}
+
+/** An answer about figures, with its chart; null when the question isn't about figures this report has */
+function chartReply(q: string, ctx: AssistantContext, flowCheck: Inspection, follow: string[]): Reply | null {
+  const r = ctx.report;
+  if (!r?.kpis.length) return null;
+  const named = kpiIn(q, r);
+  if (!named && !CHART_WORDS.test(q)) return null;
+  const k = named ?? r.kpis[0];
+  const sample = ctx.live ? "" : " These are sample figures until the use case goes live.";
+  const lookup: Inspection = { name: "read_report", summary: `Read ${k.name} for the last ${k.series.length} weeks`, args: { kpi: k.id, period: "week" }, result: k.series.map((v, i) => `${k.labels[i]}: ${formatLike(k.value)(v)}`) };
+  const others = r.kpis.filter((x) => x !== k).slice(0, 1).map((x) => `How is ${x.name} doing?`);
+
+  // One KPI split by a breakdown: "margin by channel", "break it down by category"
+  const b = r.breakdowns.find((x) => q.includes(x.by.toLowerCase())) ?? (/\b(breakdown|split|break (it |this )?down)\b/.test(q) ? r.breakdowns[0] : undefined);
+  if (b && /\b(by|per|across|breakdown|split|break)\b/.test(q)) {
+    const top = b.rows[0];
+    const low = b.rows.at(-1)!;
+    return reply({
+      intent: "chart",
+      text: `**${b.kpi}** by ${b.by.toLowerCase()} this week: **${top.label}** leads at ${top.value}, and **${low.label}** is lowest at ${low.value}.${sample}`,
+      points: b.rows.map((x) => `${x.label}: ${x.value} (${x.delta} ${r.vs})`),
+      checks: [flowCheck, { name: "read_breakdown", summary: `Split ${b.kpi} by ${b.by.toLowerCase()}`, args: { kpi: b.kpi, by: b.by }, result: b.rows.map((x) => `${x.label}: ${x.value}`) }],
+      chart: {
+        title: `${b.kpi} by ${b.by.toLowerCase()}`, description: "This week, largest first", kind: "bars", name: b.kpi,
+        labels: b.rows.map((x) => x.label), series: b.rows.map((x) => parseReading(x.value).v), sample: top.value, display: b.rows.map((x) => x.value),
+        unit: parseReading(top.value).unit,
+      },
+      followUps: [`Show the ${b.kpi} trend`, ...r.breakdowns.filter((x) => x !== b).map((x) => `${b.kpi} by ${x.by.toLowerCase()}`), ...others, ...follow],
+    });
+  }
+
+  // The KPI over time
+  const fmt = formatLike(k.value);
+  const hi = k.series.indexOf(Math.max(...k.series));
+  const lo = k.series.indexOf(Math.min(...k.series));
+  const compare = COMPARE_WORDS.test(q);
+  return reply({
+    intent: "chart",
+    text: `**${k.name}** is ${k.value} this week, ${k.delta} ${r.vs}: ${k.good ? "a good move" : "a move the wrong way"}${k.lowerIsBetter ? ", as lower is better" : ""}.${sample}`,
+    points: [
+      `Highest: ${k.labels[hi]} at ${fmt(k.series[hi])}`,
+      `Lowest: ${k.labels[lo]} at ${fmt(k.series[lo])}`,
+      ...(compare ? [`${r.compareLabel}: ${fmt(k.compare.at(-1)!)} in ${k.labels.at(-1)}`] : []),
+    ],
+    checks: [flowCheck, lookup],
+    chart: trendChart(k, r, compare, /\bbars?\b/.test(q)),
+    followUps: [
+      ...(compare ? [] : [`Compare ${k.name} with the ${r.compareLabel.toLowerCase()}`]),
+      ...r.breakdowns.slice(0, 1).map((x) => `${x.kpi} by ${x.by.toLowerCase()}`),
+      ...others, ...follow,
+    ],
   });
 }
 

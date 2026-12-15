@@ -89,6 +89,13 @@
   /* Cards on the canvas: a soft drop shadow in light */
   --card-tray: #f0f0f0;
   --details-bg: #f3f2f5;          /* a soft gray for chips, small wells and hovers on white panels */
+  /* Category colours for charts in answers, in order: violet, tangerine, teal, magenta, ochre, indigo, slate, rust.
+     Each is at least 3:1 on its panel in both themes; neighbours differ in hue and lightness, so they stay apart
+     for colour-blind readers too */
+  --chart-1: #7c4dff; --chart-2: #d1620f; --chart-3: #0f7f86; --chart-4: #b23a92;
+  --chart-5: #9a7400; --chart-6: #3b2a9e; --chart-7: #5b6478; --chart-8: #a8462e;
+  --skeleton-bg: #ebe9ef;         /* the assistant's loading lines, and the shimmer that sweeps them */
+  --skeleton-shine: #f8f7fa;
   --card-tray-selected: #e6e6e6;
   /* A block's 1px edge, so its grey tray doesn't merge into the grey canvas (1.38:1 on the canvas, as dark's edge is),
      then its soft shadow */
@@ -211,6 +218,10 @@
   /* Cards: a 1px border instead of a shadow */
   --card-tray: #241e30;
   --details-bg: #1b1624;          /* chips, small wells and hovers, a step below the panel */
+  --chart-1: #a98bff; --chart-2: #ff9a52; --chart-3: #4cc7cf; --chart-4: #e57cc8;
+  --chart-5: #e2b84a; --chart-6: #8a7dff; --chart-7: #a3acbf; --chart-8: #f08a6c;
+  --skeleton-bg: #241d30;
+  --skeleton-shine: #322941;
   --card-tray-selected: #2c2539;
   --card-lift: 0 0 0 1px #332c40;
   --card-lift-hover: 0 0 0 1px #4a4158;
@@ -288,4 +299,9 @@
 
 /* Anything focusable without a ring of its own gets the theme's, not the browser's default (which can vanish on
    dark). Zero specificity, so every component's own ring still wins */
+/* Placeholders: the kind tints the icon tile – a failure in red, a finished list in green, the rest neutral */
+.placeholder { --ui-est-title: var(--page-ink); --ui-est-text: var(--page-muted); --ui-est-icon: var(--page-muted); --ui-est-tile: var(--page-surface); --ui-est-tile-line: var(--page-line); }
+.placeholder[data-kind="error"] { --ui-est-icon: var(--chip-count-danger-fg); --ui-est-tile: var(--chip-count-danger-bg); }
+.placeholder[data-kind="done"] { --ui-est-icon: var(--chip-ok-fg); --ui-est-tile: var(--chip-ok-bg); }
+.placeholder[data-kind="unavailable"] { --ui-est-tile: var(--details-bg); }
 :where(:focus-visible) { outline: 2px solid var(--page-focus); outline-offset: 2px; }

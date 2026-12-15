@@ -1,0 +1,23 @@
+{
+  "statement": 7,
+  "seed": 42,
+  "as_of_date": "2026-02-01",
+  "params": {
+    "launch_offset_days": 7,
+    "launch_days": 7,
+    "currency": "INR",
+    "genres": [
+      "sci-fi",
+      "drama",
+      "comedy",
+      "thriller",
+      "romance",
+      "action",
+      "horror",
+      "family",
+      "devotional",
+      "documentary"
+    ],
+    "schema_version": 1
+  }
+}

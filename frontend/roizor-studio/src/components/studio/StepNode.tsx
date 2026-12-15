@@ -53,6 +53,8 @@ export type StepNodeProps = {
   runMs?: number;
   /** Called by the title button and by the "Set: …" button */
   onSelect?: () => void;
+  /** Nothing leads into it but it leads on: where the flow starts */
+  start?: boolean;
 };
 
 /** A step's status, as its card and its properties show it */
@@ -82,7 +84,7 @@ export function StepRibbon({ needs = [], unset, off, kind, run, runMs }: { needs
     : ["ready", "Ready", CircleDashedIcon];
   return (
     <span className="step__ribbon" data-tone={tone} role="status">
-      <span className="step__ribbon-icon" aria-hidden><Icon icon={icon} size={12} /></span>
+      <span className="step__ribbon-icon" aria-hidden><Icon icon={icon} size={10} /></span>
       {text}
     </span>
   );
@@ -91,12 +93,12 @@ export function StepRibbon({ needs = [], unset, off, kind, run, runMs }: { needs
 const tables = (n: number) => (n === 1 ? "1 table" : `${n} tables`);
 
 /** The step's inputs at a glance: how many tables it reads and writes (hover for their names) and its key setting */
-function StepIO({ io }: { io: NonNullable<(typeof blockTypes)[string]["io"]> }) {
+function StepIO({ io, start }: { io: NonNullable<(typeof blockTypes)[string]["io"]>; start?: boolean }) {
   return (
     <div className="step__io">
-      <span className="step__io-item" title={io.reads.length ? `Reads:\n${io.reads.join("\n")}` : "Works on what the steps before it hand on"}>
+      <span className="step__io-item" title={io.reads.length ? `Reads:\n${io.reads.join("\n")}` : start ? "The first step: the flow starts here" : "Works on what the steps before it hand on"}>
         <Icon icon={ArrowDownToLineIcon} size={14} />
-        {io.reads.length ? `Reads ${tables(io.reads.length)}` : "Uses earlier steps"}
+        {io.reads.length ? `Reads ${tables(io.reads.length)}` : start ? "Starts the flow" : "Uses earlier steps"}
       </span>
       <span className="step__io-item" title={io.writes.length ? `Writes:\n${io.writes.join("\n")}` : "Hands its result to the next step"}>
         <Icon icon={ArrowUpFromLineIcon} size={14} />
@@ -123,7 +125,7 @@ function StepIO({ io }: { io: NonNullable<(typeof blockTypes)[string]["io"]> }) 
  * or the step's inputs (what it reads and writes, and its key setting). The tray is always there, so every card is
  * the same height and nothing jumps when its status changes or a run finishes.
  */
-export function StepNode({ type, title, description, summary, needs = [], unset, off, selected, run, runMs, onSelect }: StepNodeProps) {
+export function StepNode({ type, title, description, summary, needs = [], unset, off, selected, run, runMs, onSelect, start }: StepNodeProps) {
   const def = blockTypes[type];
   const kind = def?.kind ?? "automated";
   const label = `${kindLabel[kind]}: ${displayTitle(title)}${needs.length ? " – needs input" : ""}`;
@@ -153,7 +155,7 @@ export function StepNode({ type, title, description, summary, needs = [], unset,
                 {needs[0]}
               </Button>
             ) : def?.io ? (
-              <StepIO io={def.io} />
+              <StepIO io={def.io} start={start} />
             ) : (
               <code className="step__summary" title={summary}>{summary}</code>
             )}

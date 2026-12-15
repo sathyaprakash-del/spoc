@@ -217,7 +217,7 @@ function thisPage(s: Setup): Reply<SetupAction> {
       intent: "page",
       text: "This is step 1 of 4: choose where to start. Open a pipeline that is already set up (FAST channels, Predict or Trends), or start a new use case.",
       points: [
-        "At the top, the pipelines ready to run: press a card to open it in the Studio. Below, FAST channels starts a new one from scratch.",
+        "At the top, the pipelines ready to run, FAST channels, the main pipeline, then Trends and Predict, which feed it their themes. Open any of them to open it in the Studio.",
         "Or describe it: write the use case in a sentence, and Draft it picks the kind and fills in what it can.",
       ],
       actions: k ? [{ type: "step", step: 2, label: "Continue" }] : [],
